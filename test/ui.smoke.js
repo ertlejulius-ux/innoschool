@@ -43,6 +43,20 @@ function pruefe(bed, text) { if (!bed) throw new Error('Prüfung fehlgeschlagen:
   // Kalender-Ansichten
   for (const a of ['woche', 'liste', 'monat']) { await geh('#/kalender'); klick($(`[data-a=kal-ansicht][data-ansicht=${a}]`)); await warte(); pruefe($('.ev') || $('table'), 'Kalender ' + a); }
   // Termindetail, Projekt, Schule
+  // Handy-Bedienung: untere Navigation, „Mehr“-Blatt, Tag antippen im Monat, Kartenliste
+  await geh('#/start');
+  pruefe($('.org-nav') && $$('.org-nav a').length === 4 && $('.org-nav button[data-a=menue]'), 'Organisation: untere Navigation mit vier Bereichen und „Mehr“');
+  klick($('.org-nav button[data-a=menue]')); await warte();
+  pruefe($('.blatt') && $$('.blatt a').length === 6, '„Mehr“-Blatt zeigt die übrigen sechs Bereiche');
+  klick($('.blatt-hinten')); await warte();
+  pruefe(!$('.blatt'), '„Mehr“-Blatt schließt per Tipp daneben');
+  await geh('#/kalender?ansicht=monat');
+  const tag = $('.tag-knopf[data-datum]:not([data-datum=""])');
+  pruefe(tag && $('.tagesliste'), 'Monat: Tagesliste und antippbare Tage vorhanden');
+  klick(tag); await warte();
+  pruefe($('.tag.gewaehlt') && $('.tagesliste h2'), 'Monat: angetippter Tag wird gewählt');
+  await geh('#/kalender?ansicht=liste');
+  pruefe($('.kartentabelle td[data-l=Datum]'), 'Liste: Zeilen tragen Beschriftungen für die Kartenansicht');
   await geh('#/kalender?ansicht=liste');
   const terminLink = $('td a[href^="#/termin/"]');
   await geh(terminLink.getAttribute('href'));

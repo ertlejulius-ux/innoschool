@@ -371,7 +371,7 @@ document.addEventListener('change', (ev) => {
 
 AKT['schliessen'] = () => schliessen();
 AKT['neu-laden'] = async () => { schliessen(); await neuLaden(); };
-AKT['menue'] = () => { S.ui.menue = !S.ui.menue; const s = $('.seitenleiste'); if (s) s.classList.toggle('offen', S.ui.menue); };
+AKT['menue'] = () => { S.ui.menue = !S.ui.menue; render(); };
 AKT['abmelden'] = () => { S.backend.abmelden(); S.daten = null; render(); };
 AKT['kopieren'] = async (el) => {
   const quelle = el.dataset.text !== undefined ? el.dataset.text : ($(el.dataset.von) ? $(el.dataset.von).textContent : '');
@@ -395,13 +395,46 @@ AKT['ics-neu'] = async () => { await tu('person.icsNeu', {}, 'Neuer Kalender-Lin
 const ANSICHTEN_ORG = {};
 const ANSICHTEN_TEAM = {};
 
+// Einfache Symbole (eigene Zeichnungen, keine externen Dateien)
+const IKONEN = {
+  start: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
+  kalender: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  ausschreiben: '<path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/>',
+  post: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 7 9-7"/>',
+  mehr: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
+  offen: '<path d="M6 16v-5a6 6 0 0112 0v5l2 2H4z"/><path d="M10 21h4"/>',
+  einsaetze: '<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',
+  material: '<path d="M4 4h10a4 4 0 014 4v12H8a4 4 0 01-4-4z"/><path d="M4 16a4 4 0 014-4h10"/>',
+  aufgaben: '<path d="M9 6h12M9 12h12M9 18h12"/><path d="M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17"/>'
+};
+function ikon(name) { return `<svg class="ik" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${IKONEN[name] || ''}</svg>`; }
+
+// App-Installation (Startbildschirm) – Hinweis nur auf Handys, solange noch nicht installiert
+window.addEventListener('beforeinstallprompt', (ev) => { ev.preventDefault(); S.installEvent = ev; });
+function installHinweis() {
+  const ua = navigator.userAgent || '';
+  const standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
+  if (standalone || speicher('innoschool-install-weg') || !/Android|iPhone|iPad|iPod/i.test(ua)) return '';
+  const ios = /iPhone|iPad|iPod/i.test(ua);
+  const text = S.installEvent ? 'Mit einem Tipp als App auf den Startbildschirm – schneller geöffnet, ohne Adressleiste.'
+    : ios ? 'Tippe unten auf „Teilen“ und wähle „Zum Home-Bildschirm“.'
+      : 'Tippe oben im Browser auf das Menü (⋮) und wähle „App installieren“ oder „Zum Startbildschirm hinzufügen“.';
+  return `<div class="hinweis info"><span style="display:flex;flex-direction:column;gap:2px;flex:1 1 200px"><b>Als App installieren</b><span class="klein">${text}</span></span>
+    <span class="zeile">${S.installEvent ? '<button class="k primaer klein-k" data-a="install">Installieren</button>' : ''}<button class="k leise-k klein-k" data-a="install-weg">Ausblenden</button></span></div>`;
+}
+AKT['install'] = async () => { const ev = S.installEvent; if (!ev) return; S.installEvent = null; ev.prompt(); try { await ev.userChoice; } catch (e) { /* egal */ } render(); };
+AKT['install-weg'] = () => { speicher('innoschool-install-weg', '1'); render(); };
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+}
+
 function demoLeiste() {
   if (S.backend.name !== 'demo') return '';
   const personen = werte(Demo.db.personen).sort((a, b) => (a.rolle === b.rolle ? a.name.localeCompare(b.name) : a.rolle === 'organisation' ? -1 : 1));
   const aktuell = speicher('innoschool-demo-person');
   const token = Demo.db.demoTokens[aktuell];
   return `<div class="demo-leiste" role="region" aria-label="Demo-Modus">
-    <span><b>Demo-Modus</b> – Daten nur in diesem Browser</span>
+    <span><b>Demo-Modus</b><span class="demo-lang"> – Daten nur in diesem Browser</span></span>
     <label>Ansicht als <select data-change="demo-person">${personen.map((p) => opt(p.id, p.name + ' (' + (p.rolle === 'organisation' ? 'Organisation' : 'Team') + ')', aktuell)).join('')}</select></label>
     ${token ? `<a href="#/e/${att(token)}" style="color:#fff;text-decoration:underline">Letzten persönlichen Link öffnen</a>` : ''}
     <button data-a="demo-reset">Demo zurücksetzen</button>
@@ -449,25 +482,37 @@ function layoutOrg(inhalt) {
   ];
   const aktivMap = { termin: 'kalender', 'termin-neu': 'kalender', projekt: 'projekte', schule: 'schulen' };
   const aktiv = aktivMap[r] || r;
+  // Handy: vier Hauptbereiche unten, alles andere unter „Mehr“
+  const unten = [['start', 'Start', 'start', neueMeldungen], ['kalender', 'Kalender', 'kalender', 0], ['ausschreibung', 'Ausschreiben', 'ausschreiben', 0], ['postausgang', 'Post', 'post', vorgemerkt]];
+  const mehr = nav.filter(([p]) => !unten.some((u) => u[0] === p));
+  const inMehr = mehr.some(([p]) => p === aktiv);
+  const sheet = S.ui.menue ? `<div class="blatt-hinten" data-a="menue"></div>
+    <div class="blatt" role="dialog" aria-label="Weitere Bereiche">
+      ${mehr.map(([p, t]) => `<a href="#/${p}" class="${aktiv === p ? 'aktiv' : ''}" ${aktiv === p ? 'aria-current="page"' : ''}>${t}</a>`).join('')}
+      <div class="blatt-fuss"><span>${esc(ich() ? ich().name : '')} · Organisation</span>${S.backend.name === 'server' ? '<a href="#" data-a="abmelden">Abmelden</a>' : ''}</div>
+    </div>` : '';
   return `<div class="layout">
-    <aside class="seitenleiste${S.ui.menue ? ' offen' : ''}">
+    <aside class="seitenleiste">
       <div class="marke"><b>${esc((S.daten.einstellungen.app && S.daten.einstellungen.app.appName) || 'InnoSchool')}</b><span>Einsatzplanung</span></div>
-      <button class="k menue-knopf klein-k" data-a="menue" aria-label="Menü">☰ Menü</button>
       <nav aria-label="Hauptnavigation">${nav.map(([p, t, z]) => `<a href="#/${p}" class="${aktiv === p ? 'aktiv' : ''}" ${aktiv === p ? 'aria-current="page"' : ''}><span>${t}</span>${z ? `<span class="zaehler">${z}</span>` : ''}</a>`).join('')}</nav>
       <div class="fuss"><span>${esc(ich() ? ich().name : '')} · Organisation</span>${S.backend.name === 'server' ? '<a href="#" data-a="abmelden">Abmelden</a>' : ''}</div>
     </aside>
     <main class="inhalt" id="inhalt">${inhalt}</main>
-  </div>`;
+  </div>
+  <nav class="org-nav" aria-label="Schnellnavigation">
+    ${unten.map(([p, t, ik, z]) => `<a href="#/${p}" class="${aktiv === p ? 'aktiv' : ''}" ${aktiv === p ? 'aria-current="page"' : ''}>${ikon(ik)}<span>${t}</span>${z ? `<b class="punkt">${z}</b>` : ''}</a>`).join('')}
+    <button class="${inMehr || S.ui.menue ? 'aktiv' : ''}" data-a="menue" aria-expanded="${S.ui.menue ? 'true' : 'false'}">${ikon('mehr')}<span>Mehr</span></button>
+  </nav>${sheet}`;
 }
 function layoutTeam(inhalt) {
   const r = S.route.pfad[0];
   const offen = teamOffene().length;
-  const nav = [['start', 'Start'], ['offen', 'Offen' + (offen ? ' (' + offen + ')' : '')], ['einsaetze', 'Einsätze'], ['materialien', 'Material'], ['aufgaben', 'Aufgaben']];
+  const nav = [['start', 'Start', 'start', 0], ['offen', 'Offen', 'offen', offen], ['einsaetze', 'Einsätze', 'einsaetze', 0], ['materialien', 'Material', 'material', 0], ['aufgaben', 'Aufgaben', 'aufgaben', 0]];
   return `<div class="team">
     <header class="team-kopf"><b>${esc((S.daten.einstellungen.app && S.daten.einstellungen.app.appName) || 'InnoSchool')}</b>
       <span class="zeile klein"><span class="leise">${esc(ich() ? ich().name : '')}</span>${S.backend.name === 'server' ? '<a href="#" data-a="abmelden">Abmelden</a>' : ''}</span></header>
     <main class="team-inhalt" id="inhalt">${inhalt}</main>
-    <nav class="team-nav" aria-label="Navigation">${nav.map(([p, t]) => `<a href="#/${p}" class="${r === p ? 'aktiv' : ''}" ${r === p ? 'aria-current="page"' : ''}>${t}</a>`).join('')}</nav>
+    <nav class="team-nav" aria-label="Navigation">${nav.map(([p, t, ik, z]) => `<a href="#/${p}" class="${r === p ? 'aktiv' : ''}" ${r === p ? 'aria-current="page"' : ''}>${ikon(ik)}<span>${t}</span>${z ? `<b class="punkt">${z}</b>` : ''}</a>`).join('')}</nav>
   </div>`;
 }
 

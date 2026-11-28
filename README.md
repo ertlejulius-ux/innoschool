@@ -14,7 +14,8 @@ Gemeinsamer Workshopkalender für InnoSchool: Termine eintragen, Teammitglieder 
 4. [Erreichbarkeit: lokal oder EU-Webserver](#erreichbarkeit-lokal-oder-eu-webserver)
 5. [Backup und Wiederherstellung](#backup-und-wiederherstellung)
 6. [Updates](#updates)
-7. [Sicherheit und Datenschutz](#sicherheit-und-datenschutz)
+7. [Auf dem Handy](#auf-dem-handy)
+8. [Sicherheit und Datenschutz](#sicherheit-und-datenschutz)
 8. [Aufbau und Entwicklung](#aufbau-und-entwicklung)
 9. [Grenzen und nächste Schritte](#grenzen-und-nächste-schritte)
 
@@ -166,6 +167,18 @@ git pull
 docker compose up -d --build          # bzw. mit -f compose.https.yml / compose.tunnel.yml
 ```
 Die PocketBase-Version steht im `Dockerfile` (`PB_VERSION`); der Download wird gegen die offizielle Prüfsumme geprüft. Laut PocketBase-Changelog ist 0.40.6 die letzte Version, die auf GitHub erscheint; künftige Versionen kommen von einem neuen Download-Host. Vor einem Versionssprung die Release Notes lesen.
+
+## Auf dem Handy
+
+Die Oberfläche ist für das Handy gebaut: untere Navigation, große Tippflächen, der Monatskalender mit Punkten und den Terminen des angetippten Tages als Karten, die Terminliste als Karten, Formulare als Blatt von unten.
+
+**Als App installieren** (Symbol auf dem Startbildschirm, öffnet ohne Adressleiste):
+- **iPhone/iPad (Safari):** Teilen-Symbol › „Zum Home-Bildschirm“.
+- **Android (Chrome):** Menü (⋮) › „App installieren“ bzw. „Zum Startbildschirm hinzufügen“.
+
+Die App speichert nur die Oberfläche zwischen, niemals Daten: Termine, Anmeldung und Dateien kommen immer frisch vom Server. Ohne Internet öffnet sich daher die Hülle, aber es sind keine Termine zu sehen. Die Installation braucht HTTPS (mit der Installation per Skript gegeben).
+
+Symbole neu erzeugen: `python3 scripts/icons.py` (benötigt Pillow), danach `npm run build`.
 
 ## Sicherheit und Datenschutz
 

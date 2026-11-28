@@ -151,16 +151,33 @@ function kalEintrag(t) {
     <span class="fett">${L.BESETZUNG[b.status].symbol} ${esc(t.beginn)}</span><span class="t">${esc(schuleZuTermin(t) ? schuleZuTermin(t).name : '')} ${esc(t.klasse || '')}</span>
     ${b.status !== 'abgesagt' ? `<span class="fett">${b.bestaetigt}/${b.benoetigt}</span>` : ''}</a>`;
 }
-function tagZelle(datum, termine, monat) {
+function tagZelle(datum, termine, monat, gewaehlt) {
   const h = heute();
   const ft = L.feiertag(datum);
   const wt = L.wochentagIndex(datum);
   const frei = ft || wt === 0 || wt === 6;
-  const klassen = ['tag', frei ? 'frei' : '', monat && datum.slice(0, 7) !== monat ? 'anderer' : '', datum === h ? 'heute' : ''].join(' ');
+  const klassen = ['tag', frei ? 'frei' : '', monat && datum.slice(0, 7) !== monat ? 'anderer' : '', datum === h ? 'heute' : '', datum === gewaehlt ? 'gewaehlt' : ''].join(' ');
+  const punkte = termine.slice(0, 4).map((t) => `<i class="p b-${besetzung(t).status}"></i>`).join('') + (termine.length > 4 ? '<i class="mehr">+</i>' : '');
+  const beschr = fd(datum, 'lang') + ', ' + (termine.length ? termine.length + (termine.length === 1 ? ' Termin' : ' Termine') : 'keine Termine');
   return `<div class="${klassen}">
     <div class="kopf"><span class="nr">${+datum.slice(8)}</span><span class="notiz">${esc(ft)}</span>${datum >= h ? `<a class="neu" href="${link('termin-neu', { datum })}" aria-label="Neuer Termin am ${att(fd(datum, 'zahl'))}">+</a>` : ''}</div>
+    <span class="punkte" aria-hidden="true">${punkte}</span>
     ${termine.map(kalEintrag).join('')}
+    <button class="tag-knopf" data-a="kal-tag" data-datum="${att(datum)}" aria-label="${att(beschr)}"></button>
   </div>`;
+}
+// Handy: Termine des gewählten Tages als große Karten unter dem Monatsraster
+function tagesListe(datum, ts) {
+  const h = heute();
+  return `<section class="tagesliste" aria-label="Termine am ${att(fd(datum, 'zahl'))}">
+    <div class="tl-kopf"><h2>${esc(fd(datum, 'lang'))}</h2>${L.feiertag(datum) ? `<span class="klein leise">${esc(L.feiertag(datum))}</span>` : ''}</div>
+    ${ts.length ? ts.map((t) => {
+      const s = schuleZuTermin(t);
+      const namen = bestaetigteNamen(t);
+      return `<a class="tcard" href="#/termin/${att(t.id)}"><span class="zeit">${esc(zeit(t))}</span><span class="was"><b>${esc(s ? s.name : '')}${t.klasse ? ' · ' + esc(t.klasse) : ''}</b><span class="klein leise">${esc(formatName(t.format))}${namen.length ? ' · ' + esc(namen.join(', ')) : ''}</span></span>${chip(t)}</a>`;
+    }).join('') : '<p class="leer">An diesem Tag ist nichts geplant.</p>'}
+    ${datum >= h ? `<a class="k" href="${link('termin-neu', { datum })}">+ Termin an diesem Tag</a>` : ''}
+  </section>`;
 }
 function kalMonat(j, m) {
   const erster = `${j}-${String(m).padStart(2, '0')}-01`;
@@ -168,16 +185,22 @@ function kalMonat(j, m) {
   const alle = kalFilterAnwenden(werte(S.daten.termine)).sort(sortTermine);
   const proTag = {};
   alle.forEach((t) => { (proTag[t.datum] = proTag[t.datum] || []).push(t); });
-  let html = '<div class="tabelle-box"><div class="monat"><div class="kopfzeile-tage">' + ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((d) => `<div>${d}</div>`).join('') + '</div>';
   const monat = erster.slice(0, 7);
+  const k = S.ui.kal;
+  const h = heute();
+  // Sichtbarer Bereich des Rasters (inkl. Tage der Nachbarmonate), damit dort angetippte Tage gewählt bleiben
+  let ende = start;
+  for (let w = 0; w < 6; w++) { const ws = L.plusTage(start, w * 7); if (w > 3 && ws.slice(0, 7) !== monat) break; ende = L.plusTage(ws, 6); }
+  const gewaehlt = k.tag && k.tag >= start && k.tag <= ende ? k.tag : (h.slice(0, 7) === monat ? h : erster);
+  let html = '<div class="tabelle-box"><div class="monat"><div class="kopfzeile-tage">' + ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((d) => `<div>${d}</div>`).join('') + '</div>';
   for (let w = 0; w < 6; w++) {
     const wochenStart = L.plusTage(start, w * 7);
     if (w > 3 && wochenStart.slice(0, 7) !== monat) break;
     html += '<div class="woche">';
-    for (let d = 0; d < 7; d++) { const datum = L.plusTage(wochenStart, d); html += tagZelle(datum, proTag[datum] || [], monat); }
+    for (let d = 0; d < 7; d++) { const datum = L.plusTage(wochenStart, d); html += tagZelle(datum, proTag[datum] || [], monat, gewaehlt); }
     html += '</div>';
   }
-  return html + '</div></div>';
+  return html + '</div></div>' + tagesListe(gewaehlt, proTag[gewaehlt] || []);
 }
 function kalWoche() {
   const k = S.ui.kal;
@@ -200,26 +223,27 @@ function kalListe() {
   return `
   <div class="zeile" style="justify-content:space-between">
     <label class="check"><input type="checkbox" data-change="kal-vergangen" ${k.vergangen ? 'checked' : ''}> Vergangene Termine anzeigen</label>
-    <div class="zeile">${auswahl.size ? `<span class="klein">${auswahl.size} ausgewählt</span><button class="k leise-k klein-k" data-a="kal-auswahl-weg">Auswahl aufheben</button>` : '<span class="klein leise">Termine ankreuzen, um mehrere gemeinsam auszuschreiben.</span>'}
-      <button class="k primaer" data-a="kal-ausschreiben" ${auswahl.size ? '' : 'disabled'}>Ausgewählte ausschreiben</button></div>
+    <div class="zeile">${auswahl.size ? `<span class="klein">${auswahl.size} ausgewählt</span><button class="k leise-k klein-k" data-a="kal-auswahl-weg">Auswahl aufheben</button>` : '<span class="klein leise kal-hinweis">Termine ankreuzen, um mehrere gemeinsam auszuschreiben.</span>'}
+      <button class="k primaer kal-auswahlknopf" data-a="kal-ausschreiben" ${auswahl.size ? '' : 'disabled'}>Ausgewählte ausschreiben</button></div>
   </div>
-  <div class="tabelle-box"><table>
+  <div class="tabelle-box"><table class="kartentabelle">
     <thead><tr><th><span class="sr">Auswahl</span></th><th>Datum</th><th>Zeit</th><th>Schule · Klasse</th><th>Format</th><th>Besetzung</th><th>Bestätigt</th><th>Verantwortlich</th></tr></thead>
     <tbody>${alle.map((t) => {
       const s = schuleZuTermin(t);
       const kannAuswaehlen = t.status !== 'abgesagt' && t.datum >= h;
       return `<tr class="${t.datum < h ? 'vergangen' : ''}">
         <td>${kannAuswaehlen ? `<input type="checkbox" aria-label="Auswählen" data-change="kal-auswahl" value="${att(t.id)}" ${auswahl.has(t.id) ? 'checked' : ''}>` : ''}</td>
-        <td style="white-space:nowrap"><a href="#/termin/${att(t.id)}" class="fett">${esc(fd(t.datum, 'kurz'))}</a></td>
-        <td style="white-space:nowrap">${esc(zeit(t))}</td>
-        <td>${esc(s ? s.name : '')}${t.klasse ? ' · ' + esc(t.klasse) : ''}</td>
-        <td>${esc(formatName(t.format))}</td>
-        <td>${chip(t)}</td>
-        <td>${esc(bestaetigteNamen(t).join(', '))}</td>
-        <td>${esc(L.vorname(pname(t.verantwortlich)))}</td></tr>`;
+        <td data-l="Datum" style="white-space:nowrap"><a href="#/termin/${att(t.id)}" class="fett">${esc(fd(t.datum, 'kurz'))}</a></td>
+        <td data-l="Zeit" style="white-space:nowrap">${esc(zeit(t))}</td>
+        <td data-l="Schule" class="schule">${esc(s ? s.name : '')}${t.klasse ? ' · ' + esc(t.klasse) : ''}</td>
+        <td data-l="Format">${esc(formatName(t.format))}</td>
+        <td data-l="Besetzung">${chip(t)}</td>
+        <td data-l="Bestätigt">${esc(bestaetigteNamen(t).join(', '))}</td>
+        <td data-l="Verantwortlich">${esc(L.vorname(pname(t.verantwortlich)))}</td></tr>`;
     }).join('') || '<tr><td colspan="8" class="leer">Keine Termine für diese Auswahl.</td></tr>'}</tbody>
   </table></div>`;
 }
+AKT['kal-tag'] = (el) => { S.ui.kal.tag = el.dataset.datum; render(); };
 AKT['kal-ansicht'] = (el) => { S.ui.kal.ansicht = el.dataset.ansicht; geh('#/kalender'); };
 AKT['kal-heute'] = () => { S.ui.kal.monat = heute().slice(0, 7); S.ui.kal.woche = L.montagDerWoche(heute()); render(); };
 AKT['kal-blaettern'] = (el) => {
@@ -726,7 +750,7 @@ ANSICHTEN_ORG.ausschreibung = (r) => {
       </section>
     </div>
   </div>
-  <div class="hinweis info" style="position:sticky;bottom:12px;background:#fff;color:var(--text);border-color:var(--rand);box-shadow:0 6px 20px rgba(0,0,0,.08)">
+  <div class="hinweis info klebeleiste">
     <span><b>${empf.length} Empfänger</b> · ${nEmail} per E-Mail, ${nWa} per WhatsApp · ${gewaehlt.length} ${gewaehlt.length === 1 ? 'Termin' : 'Termine'}</span>
     <span class="zeile"><a class="k leise-k" href="#/kalender">Abbrechen</a><button class="k primaer" data-a="as-senden" ${gewaehlt.length && empf.length ? '' : 'disabled'}>${nEmail ? nEmail + ' E-Mail' + (nEmail === 1 ? '' : 's') + ' senden' : 'Ausschreibung erstellen'}${nWa ? ' + ' + nWa + '× WhatsApp' : ''}</button></span>
   </div>`;

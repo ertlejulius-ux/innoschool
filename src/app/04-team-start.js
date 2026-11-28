@@ -21,6 +21,7 @@ ANSICHTEN_TEAM.start = () => {
   const p = ich();
   return `
   <h1 style="padding:0 4px">Hallo ${esc(L.vorname(p.name))}!</h1>
+  ${installHinweis()}
   ${offen.length ? `<a href="#/offen" class="hinweis warn" style="text-decoration:none"><span style="display:flex;flex-direction:column"><b>${offen.length} ${offen.length === 1 ? 'Anfrage wartet' : 'Anfragen warten'} auf deine Antwort</b><span class="klein">${offen.some((e) => e.status === 'zugeteilt') ? 'Du wurdest eingeplant – bitte bestätigen.' : 'Kannst du?'}</span></span><span aria-hidden="true" style="font-size:20px">›</span></a>` : ''}
   <section style="display:flex;flex-direction:column;gap:10px" aria-labelledby="t-eins">
     <h2 id="t-eins" style="padding:0 4px">Meine nächsten Einsätze</h2>
