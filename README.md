@@ -16,8 +16,8 @@ Gemeinsamer Workshopkalender für InnoSchool: Termine eintragen, Teammitglieder 
 6. [Updates](#updates)
 7. [Auf dem Handy](#auf-dem-handy)
 8. [Sicherheit und Datenschutz](#sicherheit-und-datenschutz)
-8. [Aufbau und Entwicklung](#aufbau-und-entwicklung)
-9. [Grenzen und nächste Schritte](#grenzen-und-nächste-schritte)
+9. [Aufbau und Entwicklung](#aufbau-und-entwicklung)
+10. [Grenzen und nächste Schritte](#grenzen-und-nächste-schritte)
 
 ## Funktionen
 
