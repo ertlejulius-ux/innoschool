@@ -236,14 +236,15 @@ function status(e) {
   var db = ladeDb($app);
   var hatOrg = false;
   for (var id in db.personen) if (db.personen[id].rolle === 'organisation') hatOrg = true;
-  return e.json(200, { app: 'innoschool', version: L.VERSION, einrichtungNoetig: !hatOrg, einrichtungsCode: !hatOrg && !!$os.getenv('SETUP_CODE') });
+  return e.json(200, { app: 'innoschool', version: L.VERSION, einrichtungNoetig: !hatOrg, einrichtungsCode: !hatOrg });
 }
 
 function einrichten(e) {
   try {
     var b = body(e);
     var code = $os.getenv('SETUP_CODE');
-    if (code && String(b.code || '') !== code) throw L.IsFehler('verboten', 'Der Einrichtungscode stimmt nicht.');
+    if (!code) throw L.IsFehler('verboten', 'Die Ersteinrichtung ist gesperrt: In der Datei .env fehlt SETUP_CODE.');
+    if (String(b.code || '') !== code) throw L.IsFehler('verboten', 'Der Einrichtungscode stimmt nicht.');
     var passwort = String(b.passwort || '');
     if (passwort.length < 10) throw L.IsFehler('pflicht', 'Das Passwort braucht mindestens 10 Zeichen.');
     $app.runInTransaction(function (tx) {
@@ -358,6 +359,8 @@ function einstellungenAusUmgebung() {
     s.smtp.tls = tls;
     geaendert = true;
   }
+  // Bremse gegen automatisiertes Durchprobieren (Anmeldecodes, Passwörter, Links)
+  try { if (!s.rateLimits.enabled) { s.rateLimits.enabled = true; geaendert = true; } } catch (err) { $app.logger().warn('InnoSchool: Rate-Limit nicht aktivierbar', 'fehler', String(err)); }
   if (geaendert) $app.save(s);
 }
 

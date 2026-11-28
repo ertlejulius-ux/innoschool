@@ -53,7 +53,7 @@ function aufbauen() {
   g.Record = Record;
   g.MailerMessage = class { constructor(o) { Object.assign(this, o); } };
   g.$security = { randomStringWithAlphabet: (n, a) => { const b = crypto.randomBytes(n); let s = ''; for (let i = 0; i < n; i++) s += a[b[i] % a.length]; return s; } };
-  g.$os = { getenv: () => '' };
+  g.$os = { getenv: (k) => (k === 'SETUP_CODE' ? 'testcode' : '') };
   g.$apis = { requireAuth: () => 'auth' };
   g.routerAdd = (m, p, h, mw) => { routen[m + ' ' + p] = { h, auth: mw === 'auth' }; };
   g.cronAdd = (id, expr, h) => { routen['CRON ' + id] = { h }; };
@@ -94,11 +94,13 @@ test('Server-Hooks: Einrichtung, Ausschreibung, Link-Antwort, Bestätigung, Kale
   let r = S.aufruf('GET', '/api/is/status');
   assert.equal(r.data.app, 'innoschool');
   assert.equal(r.data.einrichtungNoetig, true);
-  r = S.aufruf('POST', '/api/is/setup', { body: { name: 'Anna Berger', email: 'anna@example.at', passwort: 'kurz' } });
+  assert.equal(S.aufruf('POST', '/api/is/setup', { body: { name: 'Anna Berger', email: 'anna@example.at', passwort: 'langes-passwort', code: 'falsch' } }).status, 403);
+  assert.equal(S.aufruf('POST', '/api/is/setup', { body: { name: 'Anna Berger', email: 'anna@example.at', passwort: 'langes-passwort' } }).status, 403);
+  r = S.aufruf('POST', '/api/is/setup', { body: { name: 'Anna Berger', email: 'anna@example.at', passwort: 'kurz', code: 'testcode' } });
   assert.equal(r.status, 400);
-  r = S.aufruf('POST', '/api/is/setup', { body: { name: 'Anna Berger', email: 'anna@example.at', passwort: 'langes-passwort', appUrl: 'https://einsatz.example.at' } });
+  r = S.aufruf('POST', '/api/is/setup', { body: { name: 'Anna Berger', email: 'anna@example.at', passwort: 'langes-passwort', appUrl: 'https://einsatz.example.at', code: 'testcode' } });
   assert.equal(r.status, 200, JSON.stringify(r.data));
-  assert.equal(S.aufruf('POST', '/api/is/setup', { body: { name: 'X', email: 'x@example.at', passwort: 'langes-passwort' } }).status, 409);
+  assert.equal(S.aufruf('POST', '/api/is/setup', { body: { name: 'X', email: 'x@example.at', passwort: 'langes-passwort', code: 'testcode' } }).status, 409);
   assert.equal(S.aufruf('GET', '/api/is/state').status, 401);
   r = S.aufruf('GET', '/api/is/state', { als: 'anna@example.at' });
   assert.equal(r.status, 200);
@@ -175,7 +177,7 @@ test('Server-Hooks: Einrichtung, Ausschreibung, Link-Antwort, Bestätigung, Kale
 
 test('Server-Hooks: Fehler in der Logik schreibt nichts', () => {
   const S = aufbauen();
-  S.aufruf('POST', '/api/is/setup', { body: { name: 'Anna', email: 'anna@example.at', passwort: 'langes-passwort' } });
+  S.aufruf('POST', '/api/is/setup', { body: { name: 'Anna', email: 'anna@example.at', passwort: 'langes-passwort', code: 'testcode' } });
   const vorher = S.store().eintraege.size;
   const r = S.aufruf('POST', '/api/is/action', { als: 'anna@example.at', body: { aktion: 'termin.speichern', daten: { schule: 'gibtsnicht' } } });
   assert.equal(r.status, 400);

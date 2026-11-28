@@ -85,7 +85,7 @@ docker compose up -d --build   # Standard: HTTP auf Port 8090
 
 **Ersteinrichtung**
 
-1. `APP_URL` im Browser öffnen. Beim ersten Aufruf erscheint die **Ersteinrichtung**: Name, E-Mail und Passwort der ersten Organisationsperson eintragen. Ist in `.env` ein `SETUP_CODE` gesetzt (empfohlen), wird er dabei abgefragt – so kann niemand Fremdes die Einrichtung vorwegnehmen.
+1. `APP_URL` im Browser öffnen. Beim ersten Aufruf erscheint die **Ersteinrichtung**: Name, E-Mail und Passwort der ersten Organisationsperson eintragen. Dabei wird der `SETUP_CODE` aus der `.env` abgefragt. Ist keiner gesetzt, bleibt die Einrichtung gesperrt – so kann niemand Fremdes sie vorwegnehmen.
 2. Für die **Server-Verwaltung** (Mail, Backups, Ratenbegrenzung) einen Verwaltungszugang anlegen:
    ```bash
    docker compose exec innoschool /pb/pocketbase superuser upsert admin@innoschool.at 'EIN-LANGES-PASSWORT' --dir=/pb/pb_data
@@ -176,6 +176,9 @@ Die PocketBase-Version steht im `Dockerfile` (`PB_VERSION`); der Download wird g
 - Dateien sind geschützt (Download nur mit kurzlebigem Token und passender Berechtigung).
 - Keine Tracker, keine externen Schriften oder Skripte, Content-Security-Policy in der Seite.
 - Deaktivierte Personen verlieren sofort den Zugriff.
+- Ersteinrichtung nur mit `SETUP_CODE`; Anfragen werden vom Server gebremst (Rate-Limit), um automatisiertes Durchprobieren von Codes zu erschweren.
+- Die Server-Verwaltung unter `/_/` ist nur mit dem Admin-Passwort aus der Installation zugänglich. Passwort gut aufbewahren und nicht weitergeben.
+- Wer sich nur an Stufe 1 hält (Anmeldung), sollte die Konten sparsam vergeben und Ausgeschiedene sofort deaktivieren. Für zusätzlichen Schutz: Cloudflare Access (Variante B) oder VPN.
 - Für die DSGVO: Auftragsverarbeitungsverträge mit Hoster und Maildienst, Eintrag im Verarbeitungsverzeichnis, kurze Datenschutzinformation fürs Team. Löschfristen sind festzulegen (z. B. Kontaktdaten inaktiver Schulen nach 3 Jahren prüfen).
 
 ## Aufbau und Entwicklung
