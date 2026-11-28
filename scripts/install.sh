@@ -89,13 +89,17 @@ echo "Baue und starte die App (das dauert beim ersten Mal 1–2 Minuten) …"
 docker compose -f docker-compose.yml -f compose.https.yml up -d --build
 
 echo "Warte, bis die App läuft …"
+LAEUFT=nein
 for i in $(seq 1 60); do
-  if docker compose exec -T innoschool wget -q -O /dev/null http://127.0.0.1:80/api/health 2>/dev/null; then break; fi
+  if docker compose exec -T innoschool /bin/sh /pb/healthcheck.sh >/dev/null 2>&1; then LAEUFT=ja; break; fi
   sleep 2
 done
+[ "$LAEUFT" = ja ] || echo "Hinweis: Die App meldet sich noch nicht. Ich mache trotzdem weiter; Details: docker compose logs --tail 50"
 
 ADMIN_PASS=$(zufall 20)
-docker compose exec -T innoschool /pb/pocketbase superuser upsert "$ADMIN_EMAIL" "$ADMIN_PASS" --dir=/pb/pb_data >/dev/null
+if ! docker compose exec -T innoschool /pb/pocketbase superuser upsert "$ADMIN_EMAIL" "$ADMIN_PASS" --dir=/pb/pb_data >/dev/null; then
+  ADMIN_PASS="(konnte nicht angelegt werden – siehe README: superuser upsert)"
+fi
 
 # Tägliches Backup um 02:00
 mkdir -p backups
@@ -109,7 +113,7 @@ cat <<EOF
    (das HTTPS-Zertifikat wird beim ersten Aufruf geholt – kann 10–30 Sekunden dauern)
 2. Ersteinrichtung: Name, E-Mail, Passwort der ersten Organisationsperson.
    Einrichtungscode: $SETUP_CODE
-3. Server-Verwaltung (Mail testen, Rate limits einschalten): https://$DOMAIN/_/
+3. Server-Verwaltung (Mail testen, Einstellungen): https://$DOMAIN/_/
    E-Mail:   $ADMIN_EMAIL
    Passwort: $ADMIN_PASS
    → Bitte sofort sicher notieren; es wird nicht noch einmal angezeigt.
