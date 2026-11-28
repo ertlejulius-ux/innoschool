@@ -106,7 +106,9 @@ fi
 
 # Tägliches Backup um 02:00
 mkdir -p backups
-( crontab -l 2>/dev/null | grep -v 'innoschool && sh scripts/backup.sh'; echo "0 2 * * * cd $ZIEL && sh scripts/backup.sh >> $ZIEL/backups/backup.log 2>&1" ) | crontab -
+# (ohne bestehende Crontab liefert "crontab -l" einen Fehler; das darf das Skript nicht abbrechen)
+CRON_ALT=$(crontab -l 2>/dev/null | grep -v 'scripts/backup.sh' || true)
+printf '%s\n%s\n' "$CRON_ALT" "0 2 * * * cd $ZIEL && sh scripts/backup.sh >> $ZIEL/backups/backup.log 2>&1" | crontab - || echo "Hinweis: Das tägliche Backup konnte nicht eingerichtet werden (crontab)."
 
 cat <<EOF
 
