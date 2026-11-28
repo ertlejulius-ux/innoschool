@@ -63,6 +63,16 @@ Die Demo speichert nur im Browser. Für den Einsatz mit dem Team braucht es den 
 
 ## Installation auf einem Server
 
+**Schnellster Weg (ca. 20 Minuten):** einen kleinen Ubuntu-Server mieten, einen DNS-Eintrag `einsatz.deine-domain.at → Server-IP` anlegen, per SSH verbinden und ausführen:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/ertlejulius-ux/innoschool/main/scripts/install.sh | sudo bash
+```
+
+Das Skript fragt nach Domain und Mailzugang, installiert Docker, startet die App mit HTTPS, richtet tägliche Backups ein und zeigt am Ende Einrichtungscode und Verwaltungszugang an.
+
+**Manuell:**
+
 Voraussetzungen: ein Linux-Rechner mit Docker und Docker Compose ab Version 2.24, 1 GB RAM, wenige GB Speicher.
 
 ```bash
