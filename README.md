@@ -160,12 +160,23 @@ Das Skript hält den Dienst an, legt die bisherigen Daten als Kopie beiseite, sp
 
 ## Updates
 
+Einfach (macht Sicherung, Update und Neustart in einem Schritt, die Daten bleiben erhalten):
+
+```bash
+cd /opt/innoschool && sudo bash scripts/update.sh
+```
+
+Von Hand:
+
 ```bash
 cd /opt/innoschool
 sh scripts/backup.sh
 git pull
-docker compose up -d --build          # bzw. mit -f compose.https.yml / compose.tunnel.yml
+docker compose -f docker-compose.yml -f compose.https.yml up -d --build   # ohne Domain: nur "docker compose up -d --build"
 ```
+
+Änderungen am Programm: Quelltexte liegen in `src/`; `index.html` und `server/pb_public/index.html` werden daraus mit `npm run build` gebaut und mit eingecheckt. Der Server holt sich Änderungen erst beim Update (es gibt keine automatische Übernahme).
+
 Die PocketBase-Version steht im `Dockerfile` (`PB_VERSION`); der Download wird gegen die offizielle Prüfsumme geprüft. Laut PocketBase-Changelog ist 0.40.6 die letzte Version, die auf GitHub erscheint; künftige Versionen kommen von einem neuen Download-Host. Vor einem Versionssprung die Release Notes lesen.
 
 ## Auf dem Handy
