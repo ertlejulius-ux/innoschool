@@ -1,0 +1,24 @@
+# InnoSchool Einsatzplanung
+# Start:   docker compose up -d --build
+# Logs:    docker compose logs -f
+#
+# Standard: HTTP auf Port 8090 (lokales Netz, eigener Reverse-Proxy oder Tunnel).
+# Varianten (siehe README):
+#   EU-Webserver mit eigenem HTTPS:  docker compose -f docker-compose.yml -f compose.https.yml up -d --build
+#   Eigener Server + Cloudflare Tunnel: docker compose -f docker-compose.yml -f compose.tunnel.yml up -d --build
+services:
+  innoschool:
+    build: .
+    image: innoschool-einsatzplanung:latest
+    container_name: innoschool
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "${HTTP_PORT:-8090}:8090"
+    volumes:
+      - ./pb_data:/pb/pb_data
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

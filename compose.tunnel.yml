@@ -1,0 +1,15 @@
+# Variante B: eigener Server zu Hause/im Büro, erreichbar über einen Cloudflare Tunnel
+# (keine Portfreigabe im Router nötig). Tunnel-Token in .env: CLOUDFLARE_TUNNEL_TOKEN
+# Im Cloudflare-Dashboard den öffentlichen Hostnamen auf http://innoschool:8090 zeigen lassen.
+services:
+  innoschool:
+    ports: !override []
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: innoschool-tunnel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN}
+    depends_on:
+      - innoschool
