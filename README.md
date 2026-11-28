@@ -179,7 +179,7 @@ Die PocketBase-Version steht im `Dockerfile` (`PB_VERSION`); der Download wird g
 - Ersteinrichtung nur mit `SETUP_CODE`; Anfragen werden vom Server gebremst (Rate-Limit), um automatisiertes Durchprobieren von Codes zu erschweren.
 - Die Server-Verwaltung unter `/_/` ist nur mit dem Admin-Passwort aus der Installation zugänglich. Passwort gut aufbewahren und nicht weitergeben.
 - Wer sich nur an Stufe 1 hält (Anmeldung), sollte die Konten sparsam vergeben und Ausgeschiedene sofort deaktivieren. Für zusätzlichen Schutz: Cloudflare Access (Variante B) oder VPN.
-- Für die DSGVO: Auftragsverarbeitungsverträge mit Hoster und Maildienst, Eintrag im Verarbeitungsverzeichnis, kurze Datenschutzinformation fürs Team. Löschfristen sind festzulegen (z. B. Kontaktdaten inaktiver Schulen nach 3 Jahren prüfen).
+- Für die DSGVO: Auftragsverarbeitungsverträge mit Hoster und Maildienst, Eintrag im Verarbeitungsverzeichnis, kurze Datenschutzinformation fürs Team. Löschfristen sind festzulegen (z. B. Kontaktdaten inaktiver Schulen nach 3 Jahren prüfen). Protokoll und Nachrichtenverlauf werden automatisch nach 400 Tagen entfernt.
 
 ## Aufbau und Entwicklung
 

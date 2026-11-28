@@ -46,7 +46,8 @@ function ladeDb(app) {
     var typ = r.getString('typ');
     if (!db[typ]) continue;
     var obj;
-    try { obj = JSON.parse(r.getString('daten') || '{}'); } catch (e) { continue; }
+    try { obj = JSON.parse(r.getString('daten') || '{}'); }
+    catch (e) { $app.logger().error('InnoSchool: Eintrag nicht lesbar und übersprungen', 'id', r.id, 'typ', typ); continue; }
     if (typ === 'einstellungen') { obj.id = 'app'; db.einstellungen.app = obj; continue; }
     obj.id = r.id;
     db[typ][r.id] = obj;
@@ -95,14 +96,18 @@ function speichern(app, db, aenderungen) {
 function effekteInTransaktion(app, effekte) {
   for (var i = 0; i < effekte.length; i++) {
     var e = effekte[i];
-    if (e.typ === 'login.anlegen') loginAnlegen(app, e.email, e.name, e.rolle, null);
+    if (e.typ === 'login.anlegen') { if (e.aktiv !== false) loginAnlegen(app, e.email, e.name, e.rolle, null); }
     else if (e.typ === 'login.aendern') {
       var u = loginFinden(app, e.alteEmail) || loginFinden(app, e.email);
-      if (!u) { loginAnlegen(app, e.email, e.name, e.rolle, null); continue; }
+      if (!u) { if (e.aktiv) loginAnlegen(app, e.email, e.name, e.rolle, null); continue; } // Inaktive bekommen keinen neuen Login
       if (u.email() !== e.email) u.setEmail(e.email);
       u.set('name', e.name);
       u.set('rolle', e.aktiv ? e.rolle : '');
-      if (!e.aktiv) u.setPassword(zufall(40)); // alte Passwörter sperren
+      if (!e.aktiv) {
+        u.setPassword(zufall(40)); // altes Passwort sperren
+        // bereits ausgestellte Anmeldungen ungültig machen (sonst bleiben sie bis zu 60 Tage gültig)
+        try { u.refreshTokenKey(); } catch (err) { $app.logger().warn('InnoSchool: Anmeldungen nicht widerrufbar', 'fehler', String(err)); }
+      }
       app.save(u);
     } else if (e.typ === 'dateien.freigabe') {
       var ds = app.findRecordsByFilter('dateien', 'material = {:m}', '', 0, 0, { m: e.material });
@@ -137,7 +142,7 @@ function loginAnlegen(app, email, name, rolle, passwort) {
 // Mails (nach dem Speichern)
 // --------------------------------------------------------------------------
 function textZuHtml(text) {
-  var sicher = String(text || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  var sicher = String(text || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   sicher = sicher.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1">$1</a>');
   return '<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#1B1F24">' + sicher.replace(/\n/g, '<br>') + '</div>';
 }

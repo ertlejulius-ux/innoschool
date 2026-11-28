@@ -333,3 +333,46 @@ test('Ersteinrichtung nur einmal möglich', () => {
   assert.equal(L.werte(db.personen)[0].email, 'anna@example.at');
   assert.throws(() => L.ersteinrichtung(db, { name: 'X', email: 'x@example.at' }, ctx(null)), { code: 'schon_eingerichtet' });
 });
+
+test('Sicherheit: Aktionsnamen wie constructor liefern keine internen Daten', () => {
+  const db = neuDb();
+  const lea = team(db, 'Lea');
+  ['constructor', 'toString', 'hasOwnProperty', '__proto__', 'valueOf', 'system.mailErgebnis'].forEach((name) => {
+    assert.throws(() => tun(db, lea, name, {}), (e) => e.istFehler === true, name);
+  });
+});
+
+test('Sicherheit: Objekt-Namen als Kennung oder Wert werden abgelehnt', () => {
+  const db = neuDb();
+  const t = terminAm(db, '2026-12-03', '10:00');
+  const lea = team(db, 'Lea');
+  assert.throws(() => tun(db, lea, 'team.antwort', { termin: 'constructor', antwort: 'ja' }), (e) => e.code === 'ungueltig');
+  assert.throws(() => tun(db, org(db), 'termin.speichern', { id: '__proto__', version: 1 }), (e) => e.code === 'ungueltig');
+  const roh = JSON.parse('{"termin":"' + t.id + '","antwort":"ja","__proto__":{"x":1}}');
+  assert.throws(() => tun(db, lea, 'team.antwort', roh), (e) => e.code === 'ungueltig');
+  assert.equal({}.x, undefined, 'kein Prototype-Pollution');
+});
+
+test('Termin: nicht existierende Kalendertage werden abgelehnt, Reihen sind begrenzt', () => {
+  const db = neuDb();
+  const basis = terminAm(db, '2026-12-04');
+  const schule = L.werte(db.schulen)[0];
+  const felder = { schule: schule.id, format: basis.format, datum: '2026-12-15', beginn: '09:00', ende: '11:00', benoetigt: 2 };
+  assert.throws(() => tun(db, org(db), 'termin.speichern', Object.assign({}, felder, { datum: '2026-02-31' })), (e) => e.code === 'pflicht');
+  assert.throws(() => tun(db, org(db), 'termin.speichern', Object.assign({}, felder, { datum: '2026-13-01' })), (e) => e.code === 'pflicht');
+  const viele = []; for (let i = 0; i < 61; i++) viele.push({ datum: '2027-01-05' });
+  assert.throws(() => tun(db, org(db), 'termin.speichern', Object.assign({}, felder, { weitere: viele })), (e) => e.code === 'ungueltig');
+  assert.throws(() => tun(db, org(db), 'termin.speichern', Object.assign({}, felder, { weitere: [null] })), (e) => e.code === 'ungueltig');
+  assert.ok(tun(db, org(db), 'termin.speichern', felder).ergebnis.id);
+});
+
+test('Tägliche Automatik entfernt Protokoll und Nachrichten nach 400 Tagen', () => {
+  const db = neuDb();
+  db.protokoll.alt1 = { id: 'alt1', zeit: '2025-01-01T10:00:00.000Z', aktion: 'x', objekt: 'x', text: '' };
+  db.protokoll.neu1 = { id: 'neu1', zeit: '2026-11-01T10:00:00.000Z', aktion: 'x', objekt: 'x', text: '' };
+  db.nachrichten.alt2 = { id: 'alt2', erstellt: '2025-01-01T10:00:00.000Z', status: 'gesendet', person: '', termine: [] };
+  const r = L.taeglich(db, ctx({ system: true }));
+  assert.ok(!db.protokoll.alt1 && db.protokoll.neu1);
+  assert.ok(!db.nachrichten.alt2);
+  assert.ok(r.aenderungen.some((a) => a.typ === 'protokoll' && a.id === 'alt1' && a.op === 'del'));
+});

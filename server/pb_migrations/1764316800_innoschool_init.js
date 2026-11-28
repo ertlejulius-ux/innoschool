@@ -44,8 +44,9 @@ migrate((app) => {
   const dateien = new Collection({
     type: 'base',
     name: 'dateien',
-    listRule: orgRegel + ' || (@request.auth.id != "" && team = true)',
-    viewRule: orgRegel + ' || (@request.auth.id != "" && team = true)',
+    // Team nur mit aktiver Rolle: deaktivierte Personen haben rolle = "" und verlieren sofort den Dateizugriff
+    listRule: orgRegel + ' || (@request.auth.rolle = "team" && team = true)',
+    viewRule: orgRegel + ' || (@request.auth.rolle = "team" && team = true)',
     createRule: orgRegel,
     updateRule: orgRegel,
     deleteRule: orgRegel,

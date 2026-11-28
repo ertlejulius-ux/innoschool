@@ -339,7 +339,14 @@ dialog .dlg-kopf { display: flex; justify-content: space-between; align-items: c
   }
   function eindeutig(a) { var s = {}; var r = []; a.forEach(function (x) { if (!s[x]) { s[x] = 1; r.push(x); } }); return r; }
   function vorname(name) { return txt(name).split(/\s+/)[0] || ''; }
-  function istDatum(s) { return /^\d{4}-\d{2}-\d{2}$/.test(s || ''); }
+  // Echtes Kalenderdatum (lehnt z. B. 2026-02-31 ab, das sonst still auf den 3. März springen würde)
+  function istDatum(s) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(s || '')) return false;
+    var p = String(s).split('-');
+    var j = parseInt(p[0], 10), m = parseInt(p[1], 10), t = parseInt(p[2], 10);
+    var d = new Date(Date.UTC(j, m - 1, t));
+    return d.getUTCFullYear() === j && d.getUTCMonth() === m - 1 && d.getUTCDate() === t;
+  }
   function istZeit(s) { return /^([01]\d|2[0-3]):[0-5]\d$/.test(s || ''); }
   function minuten(z) { var p = String(z || '0:0').split(':'); return zahl(p[0]) * 60 + zahl(p[1]); }
   function zeitAusMinuten(m) { m = ((m % 1440) + 1440) % 1440; var h = Math.floor(m / 60); var mi = m % 60; return (h < 10 ? '0' : '') + h + ':' + (mi < 10 ? '0' : '') + mi; }
@@ -995,7 +1002,10 @@ dialog .dlg-kopf { display: flex; justify-content: space-between; align-items: c
     if (!basis.ort) basis.ort = schule.adresse || '';
     if (!basis.verantwortlich) basis.verantwortlich = buchung.verantwortlich;
     var ids = [];
-    var reihe = [{ datum: basis.datum, beginn: basis.beginn, ende: basis.ende, klasse: basis.klasse }].concat(Array.isArray(p.weitere) ? p.weitere : []);
+    var weitere = Array.isArray(p.weitere) ? p.weitere : [];
+    pruefe(weitere.length <= 60, 'ungueltig', 'Eine Reihe kann höchstens 60 weitere Termine enthalten.');
+    weitere.forEach(function (w) { pruefe(w && typeof w === 'object', 'ungueltig', 'Ungültiger Reihentermin.'); });
+    var reihe = [{ datum: basis.datum, beginn: basis.beginn, ende: basis.ende, klasse: basis.klasse }].concat(weitere);
     reihe.forEach(function (r, i) {
       var felder = i === 0 ? basis : terminFelder(T, zuweisen({}, basis, { datum: r.datum, beginn: r.beginn || basis.beginn, ende: r.ende || basis.ende, klasse: r.klasse !== undefined ? r.klasse : basis.klasse }), null);
       if (i > 0 && !txt(p.titel)) felder.titel = '';
@@ -1504,9 +1514,27 @@ dialog .dlg-kopf { display: flex; justify-content: space-between; align-items: c
   // Dispatcher
   // ------------------------------------------------------------------
   // ctx: { actor, jetzt (ISO), neueId(), zufall(n), appUrl, demo }
+  // Namen, die jedes Objekt von Haus aus hat (constructor, toString, __proto__ …).
+  // Sie dürfen weder als Aktion noch als Kennung oder Wert in den Nutzdaten vorkommen:
+  // db.termine['constructor'] wäre sonst „vorhanden“ und Aktionen könnten interne Objekte liefern.
+  var OBJEKT_NAMEN = Object.getOwnPropertyNames(Object.prototype);
+  function pruefeNutzdaten(x, tiefe) {
+    pruefe(tiefe <= 8, 'ungueltig', 'Die Eingabe ist zu stark verschachtelt.');
+    if (typeof x === 'string') {
+      pruefe(OBJEKT_NAMEN.indexOf(x) < 0, 'ungueltig', 'Ungültige Eingabe.');
+    } else if (x && typeof x === 'object') {
+      for (var k in x) {
+        if (!Object.prototype.hasOwnProperty.call(x, k)) continue;
+        pruefe(k !== '__proto__', 'ungueltig', 'Ungültige Eingabe.');
+        pruefeNutzdaten(x[k], tiefe + 1);
+      }
+    }
+  }
+
   function ausfuehren(db, aktion, nutzdaten, ctx) {
-    var fn = AKTIONEN[aktion];
-    pruefe(fn, 'unbekannt', 'Unbekannte Aktion: ' + aktion);
+    var fn = Object.prototype.hasOwnProperty.call(AKTIONEN, aktion) ? AKTIONEN[aktion] : null;
+    pruefe(typeof fn === 'function', 'unbekannt', 'Unbekannte Aktion.');
+    pruefeNutzdaten(nutzdaten, 0);
     var T = hulle(db, ctx);
     var ergebnis = fn(T, nutzdaten || {});
     return { ergebnis: ergebnis || {}, effekte: T.effekte, aenderungen: T.aenderungen() };
@@ -1693,6 +1721,11 @@ dialog .dlg-kopf { display: flex; justify-content: space-between; align-items: c
     werte(db.einladungen).forEach(function (ein) {
       if (ein.gueltigBis && tageZwischen(ein.gueltigBis, heute) > 60) T.del('einladungen', ein.id);
     });
+    // Verlauf begrenzen: Protokoll und Nachrichten nach 400 Tagen entfernen.
+    // Das hält die App schnell (jede Anfrage lädt alle Einträge) und dient der Datensparsamkeit.
+    var grenze = plusTage(heute, -400);
+    werte(db.protokoll).forEach(function (x) { if (x.zeit && String(x.zeit).slice(0, 10) < grenze) T.del('protokoll', x.id); });
+    werte(db.nachrichten).forEach(function (x) { if (x.erstellt && String(x.erstellt).slice(0, 10) < grenze) T.del('nachrichten', x.id); });
     return { ergebnis: { erinnert: erinnert, sammelmails: sammel }, effekte: T.effekte, aenderungen: T.aenderungen() };
   }
 
