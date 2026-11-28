@@ -30,7 +30,10 @@ apt-get install -y -qq ca-certificates curl git openssl cron >/dev/null
 
 SERVER_IP=$(curl -4 -fsS --max-time 10 https://ifconfig.me 2>/dev/null || true)
 DNS_IP=$(getent ahostsv4 "$DOMAIN" 2>/dev/null | awk '{print $1; exit}' || true)
-if [ -n "$SERVER_IP" ] && [ "$SERVER_IP" != "$DNS_IP" ]; then
+# Ubuntu trägt den eigenen Servernamen intern als 127.x ein (Datei /etc/hosts). Das ist nicht die öffentliche
+# Adresse; dann den öffentlichen DNS fragen (Cloudflare), sonst gäbe es einen Fehlalarm.
+case "$DNS_IP" in 127.*) DNS_IP=$(curl -4 -fsS --max-time 8 -H 'accept: application/dns-json' "https://cloudflare-dns.com/dns-query?name=$DOMAIN&type=A" 2>/dev/null | grep -o '"data":"[0-9.]*"' | head -n1 | cut -d'"' -f4 || true) ;; esac
+if [ -n "$SERVER_IP" ] && [ -n "$DNS_IP" ] && [ "$SERVER_IP" != "$DNS_IP" ]; then
   echo
   echo "Achtung: $DOMAIN zeigt auf '${DNS_IP:-nichts}', dieser Server hat die Adresse $SERVER_IP."
   echo "Bitte beim Domain-Anbieter einen A-Eintrag $DOMAIN → $SERVER_IP anlegen, sonst klappt das HTTPS-Zertifikat nicht."
