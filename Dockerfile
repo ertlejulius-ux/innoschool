@@ -1,4 +1,4 @@
-# InnoSchool Einsatzplanung – ein Container mit PocketBase, API-Hooks und der Single-File-Oberfläche
+# InnoSchool Einsatzplanung – PocketBase mit API-Hooks und der Oberfläche
 FROM alpine:3.20
 
 ARG PB_VERSION=0.40.6
@@ -9,23 +9,18 @@ RUN apk add --no-cache ca-certificates tzdata unzip wget curl \
  && wget -q "https://github.com/pocketbase/pocketbase/releases/download/v${PB_VERSION}/pocketbase_${PB_VERSION}_linux_${TARGETARCH}.zip" \
  && wget -q "https://github.com/pocketbase/pocketbase/releases/download/v${PB_VERSION}/checksums.txt" \
  && grep "pocketbase_${PB_VERSION}_linux_${TARGETARCH}.zip" checksums.txt | sha256sum -c - \
- && mkdir -p /pb \
- && unzip -q "pocketbase_${PB_VERSION}_linux_${TARGETARCH}.zip" pocketbase -d /pb \
- && rm -f /tmp/*.zip /tmp/checksums.txt \
- && chmod +x /pb/pocketbase
+ && mkdir -p /pb && unzip -q "pocketbase_${PB_VERSION}_linux_${TARGETARCH}.zip" pocketbase -d /pb \
+ && rm -f /tmp/*.zip /tmp/checksums.txt && chmod +x /pb/pocketbase
 
 COPY server/pb_hooks /pb/pb_hooks
 COPY server/pb_migrations /pb/pb_migrations
 COPY server/pb_public /pb/pb_public
-COPY docker/entrypoint.sh /pb/entrypoint.sh
-COPY docker/healthcheck.sh /pb/healthcheck.sh
+COPY docker/entrypoint.sh docker/healthcheck.sh docker/pb.sh /pb/
+RUN chmod +x /pb/pb.sh
 
 ENV TZ=Europe/Vienna
 WORKDIR /pb
 VOLUME /pb/pb_data
 EXPOSE 8090 80 443
-
-HEALTHCHECK --interval=60s --timeout=5s --start-period=20s --retries=3 \
-  CMD ["/bin/sh", "/pb/healthcheck.sh"]
-
+HEALTHCHECK --interval=60s --timeout=5s --start-period=20s --retries=3 CMD ["/bin/sh", "/pb/healthcheck.sh"]
 ENTRYPOINT ["/bin/sh", "/pb/entrypoint.sh"]

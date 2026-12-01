@@ -1,24 +1,28 @@
 # InnoSchool Einsatzplanung
-# Start:   docker compose up -d --build
-# Logs:    docker compose logs -f
-#
-# Standard: HTTP auf Port 8090 (lokales Netz, eigener Reverse-Proxy oder Tunnel).
-# Varianten (siehe README):
-#   EU-Webserver mit eigenem HTTPS:  docker compose -f docker-compose.yml -f compose.https.yml up -d --build
-#   Eigener Server + Cloudflare Tunnel: docker compose -f docker-compose.yml -f compose.tunnel.yml up -d --build
+# Installation und Updates laufen über die Skripte (siehe README):
+#   sudo bash scripts/install.sh    sudo bash scripts/update.sh
 services:
   innoschool:
     build: .
-    image: innoschool-einsatzplanung:latest
+    image: innoschool-einsatzplanung:2
     container_name: innoschool
     restart: unless-stopped
     env_file: .env
+    environment:
+      PUSH_DIENST: http://push:3000
     ports:
       - "${HTTP_PORT:-8090}:8090"
     volumes:
       - ./pb_data:/pb/pb_data
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
+    depends_on:
+      - push
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
+
+  # Versendet Handy-Mitteilungen (nur intern erreichbar)
+  push:
+    build: ./push
+    image: innoschool-push:2
+    container_name: innoschool-push
+    restart: unless-stopped
+    env_file: .env
+    logging: { driver: json-file, options: { max-size: "5m", max-file: "2" } }

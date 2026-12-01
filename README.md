@@ -1,239 +1,94 @@
 # InnoSchool Einsatzplanung
 
-Gemeinsamer Workshopkalender für InnoSchool: Termine eintragen, Teammitglieder zuteilen oder Workshops ausschreiben, Meldungen bestätigen – und jederzeit sehen, wo noch Personen fehlen. Teammitglieder antworten über einen persönlichen Link am Smartphone, ohne Passwort.
+Workshop-Termine planen und besetzen – fürs Handy gemacht.
 
-- **Eine Datei für die Oberfläche:** [`index.html`](index.html) enthält die komplette Anwendung (Organisation, Team, persönliche Links).
-- **Ein Container für den Betrieb:** [PocketBase](https://pocketbase.io) liefert Datenbank, Anmeldung, Dateiablage, Mailversand und Backups. Gestartet wird alles mit Docker Compose.
-- **Demo ohne Server:** `index.html` direkt im Browser öffnen → Demo-Modus mit Beispieldaten, gespeichert nur in diesem Browser.
+- **Koordination** legt Termine an (Workshop, Schule, Ansprechperson, Auto). In den ersten 48 Stunden hat die Koordination Vorrecht, danach gilt für alle: **wer zuerst zusagt, ist dabei**.
+- **Team** öffnet einmal seinen persönlichen Link, danach bleibt das Handy angemeldet. Kein Passwort, kein Code.
+- **Automatik**: neue Termine an alle, Nachfassen 7 Tage vorher, Warnung an die Koordination 3 Tage vorher, Erinnerungen 2 Tage vorher und am Vortag um 18 Uhr – als Mitteilung aufs Handy und per E-Mail. WhatsApp-Gruppennachrichten werden fertig vorbereitet.
+- Dazu: Projekte mit Aufgaben, Materialbibliothek mit Versionen, Nachrichten, Protokoll.
+
+Anleitungen zum Ausdrucken/Weitergeben: [`docs/Anleitung-Koordination.pdf`](docs/Anleitung-Koordination.pdf) und [`docs/Anleitung-Team.pdf`](docs/Anleitung-Team.pdf).
 
 ## Inhalt
+1. [Installation auf dem Server](#1-installation-auf-dem-server)
+2. [Alte Installation entfernen](#2-alte-installation-entfernen)
+3. [Admin-Zugang und Passwort](#3-admin-zugang-und-passwort)
+4. [Updates](#4-updates)
+5. [E-Mail-Versand](#5-e-mail-versand)
+6. [Backups](#6-backups)
+7. [Technik](#7-technik)
 
-1. [Funktionen](#funktionen)
-2. [Demo ausprobieren](#demo-ausprobieren)
-3. [Installation auf einem Server](#installation-auf-einem-server)
-4. [Erreichbarkeit: lokal oder EU-Webserver](#erreichbarkeit-lokal-oder-eu-webserver)
-5. [Backup und Wiederherstellung](#backup-und-wiederherstellung)
-6. [Updates](#updates)
-7. [Auf dem Handy](#auf-dem-handy)
-8. [Sicherheit und Datenschutz](#sicherheit-und-datenschutz)
-9. [Aufbau und Entwicklung](#aufbau-und-entwicklung)
-10. [Grenzen und nächste Schritte](#grenzen-und-nächste-schritte)
+## 1. Installation auf dem Server
 
-## Funktionen
-
-**Kalender und Termine**
-- Monats-, Wochen- und Listenansicht, Filter nach Teammitglied, Schule und Besetzungsstatus, österreichische Feiertage.
-- Neuer Termin mit fünf Pflichtfeldern; Schule übernimmt Adresse und Kontakt, Format übernimmt Dauer, Teamgröße und Materialien.
-- Buchungen mit mehreren Terminen (Workshopreihe) in einem Schritt.
-- Terminstatus (geplant/abgesagt) und Besetzungsstatus getrennt; der Besetzungsstatus wird automatisch berechnet:
-  `! noch nicht ausgeschrieben` · `○ offen` · `◐ teilweise besetzt` · `✓ vollständig besetzt` · `✕ abgesagt`.
-- Schutz vor stillem Überschreiben: Haben beide Organisationspersonen denselben Termin offen, sieht die zweite beim Speichern einen Hinweis.
-
-**Besetzung**
-- **Direkte Zuteilung:** Die Person wird angefragt und muss zusagen; erst dann zählt sie als besetzt. Eine mündliche Zusage kann die Organisation eintragen.
-- **Ausschreibung:** mehrere Termine an ausgewählte Personen oder das ganze Team; Teammitglieder melden Interesse, die Organisation bestätigt. Optional je Ausschreibung: „sofort verbindlich“ (wer zuerst kommt).
-- Pro Termin sichtbar: bestätigt, zugeteilt (wartet auf Zusage), interessiert, eingeladen (mit „Link geöffnet“), kann nicht.
-- **Keine Überbesetzung, keine Doppelbuchung** – auch bei gleichzeitigen Anmeldungen. Bestätigungen laufen am Server in einer Transaktion; Überschneidungen werden geprüft und angezeigt.
-- Änderungen (Datum, Zeit, Ort) und Absagen merken Benachrichtigungen für alle Betroffenen vor; die Organisation prüft und sendet.
-
-**Kommunikation**
-- E-Mail über einen frei wählbaren SMTP-Dienst, mit Vorschau vor dem Versand und Postausgang mit Status.
-- WhatsApp: vorbereiteter Text mit persönlichem Link zum Öffnen in WhatsApp oder Kopieren. Manuell Geteiltes wird ehrlich als „manuell geteilt“ angezeigt – ohne Zustellnachweis.
-- Persönliche, befristete Links (gültig bis zum Termin, höchstens 14 Tage einstellbar). In der Datenbank liegt nur ein Hash des Links.
-- Anpassbare Vorlagen für alle Nachrichten.
-
-**Automatik (ohne KI)**
-- Erinnerung an bestätigte Teammitglieder vor dem Einsatz (Standard: 2 Tage vorher).
-- Tägliche Sammelmail an die Organisation, wenn Termine in den nächsten 14 Tagen unbesetzt sind.
-- Hinweis an die verantwortliche Person, wenn jemand einen bestätigten Einsatz zurückzieht.
-- Persönliches Kalender-Abo (iCal) für Teammitglieder.
-
-**Projekte und Materialien**
-- Projektübersicht als Board oder Liste mit Status, Zeitraum, Beteiligten, Aufgaben (Zuständigkeit, Fälligkeit, Kommentare), verknüpften Terminen und Dateien.
-- Materialbibliothek mit Kategorien, Schlagwörtern, Suche, Versionen („aktuell“/„veraltet“), Freigabe fürs Team und Verknüpfung mit Formaten, Terminen und Projekten – einmal hochladen, überall verwenden.
-
-**Rollen und Startseiten**
-- Organisation: Startseite mit unbesetzten Terminen, neuen Meldungen, nächsten Workshops und Projekten; alles verwalten; Protokoll aller Änderungen.
-- Team: meine nächsten Einsätze (mit Adresse, Kontakt, Kolleg:innen, Materialien), offene Anfragen, meine Meldungen, Materialien, Aufgaben.
-
-## Demo ausprobieren
-
-`index.html` herunterladen und im Browser öffnen. Oben in der schwarzen Leiste kann man zwischen Personen wechseln (Organisation oder Team) und den zuletzt erzeugten persönlichen Link öffnen. „Demo zurücksetzen“ erzeugt die Beispieldaten neu.
-
-Die Demo speichert nur im Browser. Für den Einsatz mit dem Team braucht es den Server.
-
-## Installation auf einem Server
-
-**Schnellster Weg (ca. 20 Minuten):** einen kleinen Ubuntu-Server mieten, einen DNS-Eintrag `einsatz.deine-domain.at → Server-IP` anlegen, per SSH verbinden und ausführen:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/ertlejulius-ux/innoschool/main/scripts/install.sh | sudo bash
-```
-
-Das Skript fragt nach Domain und Mailzugang, installiert Docker, startet die App mit HTTPS, richtet tägliche Backups ein und zeigt am Ende Einrichtungscode und Verwaltungszugang an.
-
-**Manuell:**
-
-Voraussetzungen: ein Linux-Rechner mit Docker und Docker Compose ab Version 2.24, 1 GB RAM, wenige GB Speicher.
+Voraussetzung: Ubuntu/Debian-Server, A-Eintrag der Domain (`@`) zeigt auf die Server-IP.
 
 ```bash
 git clone https://github.com/ertlejulius-ux/innoschool.git /opt/innoschool
-cd /opt/innoschool
-cp .env.example .env
-nano .env                      # APP_URL, Mailversand (SMTP) und ggf. DOMAIN eintragen
-docker compose up -d --build   # Standard: HTTP auf Port 8090
+sudo bash /opt/innoschool/scripts/install.sh
 ```
 
-**Ersteinrichtung**
+Das Skript fragt nach Domain, deinem Namen, deiner E-Mail und einem Passwort (leer lassen = wird erzeugt), installiert Docker, startet die App mit HTTPS, richtet tägliche Backups ein und zeigt am Ende deinen Zugang an. Der Zugang steht auch in `/opt/innoschool/ZUGANG.txt` (`sudo cat /opt/innoschool/ZUGANG.txt`).
 
-1. `APP_URL` im Browser öffnen. Beim ersten Aufruf erscheint die **Ersteinrichtung**: Name, E-Mail und Passwort der ersten Organisationsperson eintragen. Dabei wird der `SETUP_CODE` aus der `.env` abgefragt. Ist keiner gesetzt, bleibt die Einrichtung gesperrt – so kann niemand Fremdes sie vorwegnehmen.
-2. Für die **Server-Verwaltung** (Mail, Backups, Ratenbegrenzung) einen Verwaltungszugang anlegen:
-   ```bash
-   docker compose exec innoschool /pb/pocketbase superuser upsert admin@innoschool.at 'EIN-LANGES-PASSWORT' --dir=/pb/pb_data
-   ```
-   Danach ist die Verwaltung unter `APP_URL/_/` erreichbar.
-3. In der Verwaltung prüfen bzw. einstellen:
-   - **Settings › Mail settings:** Absender und SMTP (werden aus `.env` übernommen, falls dort gesetzt). „Send test email“ nutzen.
-   - **Settings › Application:** Application URL = `APP_URL`.
-   - **Settings › Rate limits:** aktivieren (schützt Anmeldung und persönliche Links vor Durchprobieren).
-   - **Settings › Backups:** automatische Sicherung, z. B. täglich 02:00, 7 Stück behalten.
-4. In der App unter **Team** die Teammitglieder anlegen, unter **Einstellungen** die Workshopformate und unter **Schulen** die Schulen.
+Danach: `https://DEINE-DOMAIN` öffnen → **„Koordination/Admin: mit Passwort anmelden“**.
 
-Teammitglieder melden sich mit ihrer E-Mail-Adresse über einen **Anmeldecode** an (kein Passwort nötig). Das Handy bleibt 60 Tage angemeldet. Über „Zum Startbildschirm hinzufügen“ verhält sich die Seite wie eine App.
+## 2. Alte Installation entfernen
 
-## Erreichbarkeit: lokal oder EU-Webserver
-
-Teammitglieder öffnen Links von unterwegs. Der Server muss deshalb **aus dem Internet erreichbar** sein, rund um die Uhr. Dieselbe Anwendung läuft in allen Varianten:
-
-| Variante | Aufwand | Kosten | Wann sinnvoll |
-| --- | --- | --- | --- |
-| **A. EU-Webserver mit eigenem HTTPS** (empfohlen) | gering | kleiner VPS, grob 6–15 €/Monat (Ende 2026) | Echtbetrieb |
-| B. Eigener Server + Cloudflare Tunnel | gering | 0 € zusätzlich | Rechner läuft ohnehin 24/7, US-Dienst als Durchleitung akzeptabel |
-| C. Eigener Server + Portfreigabe | mittel | 0 € zusätzlich | öffentliche IP vorhanden, Router lässt sich konfigurieren |
-| D. Eigener Server + WireGuard zu Mini-VPS | hoch | wie A | Daten sollen zu Hause bleiben, ohne US-Dienst |
-
-**Variante A – EU-Webserver (z. B. Hetzner, netcup, IONOS):**
-1. VPS mit Ubuntu oder Debian bestellen (2 vCPU, 2–4 GB RAM reichen), Docker installieren.
-2. DNS-Eintrag `einsatz.innoschool.at` → IP des Servers.
-3. In `.env`: `DOMAIN=einsatz.innoschool.at` und `APP_URL=https://einsatz.innoschool.at`.
-4. Start mit automatischem Let's-Encrypt-Zertifikat:
-   ```bash
-   docker compose -f docker-compose.yml -f compose.https.yml up -d --build
-   ```
-5. Firewall: nur 22, 80, 443 offen. Auftragsverarbeitungsvertrag mit dem Hoster abschließen.
-
-**Variante B – eigener Server mit Cloudflare Tunnel:** Im Cloudflare-Dashboard unter Zero Trust einen Tunnel anlegen, den Token als `CLOUDFLARE_TUNNEL_TOKEN` in `.env` eintragen, öffentlichen Hostnamen auf `http://innoschool:8090` zeigen lassen. Start:
-```bash
-docker compose -f docker-compose.yml -f compose.tunnel.yml up -d --build
-```
-Keine Portfreigabe nötig, funktioniert auch ohne öffentliche IP. Achtung: Der Verkehr wird bei Cloudflare (US-Unternehmen) entschlüsselt weitergeleitet.
-
-**Variante C – Portfreigabe:** Router leitet 80/443 an den Server weiter, DynDNS-Name als `DOMAIN`, Start wie bei A. Voraussetzung ist eine öffentliche IPv4/IPv6-Adresse (bei vielen Anschlüssen nicht vorhanden). Das Heimnetz ist dann von außen erreichbar.
-
-**Variante D – WireGuard zu Mini-VPS:** Ein kleiner EU-VPS nimmt Port 443 an und reicht den verschlüsselten Verkehr per WireGuard und TCP-Durchleitung (z. B. HAProxy im TCP-Modus) an den eigenen Server weiter; HTTPS endet erst zu Hause. Datenschutzfreundlich, aber zwei Systeme zu pflegen.
-
-**Nur im lokalen Netz testen:** `docker compose up -d --build`, dann `http://<server-ip>:8090`. Links funktionieren dann nur im selben Netz.
-
-## Backup und Wiederherstellung
-
-Alle Daten liegen im Ordner `pb_data/` (Datenbank, hochgeladene Dateien, Einstellungen).
-
-**Sicherung (zwei Wege, am besten beide):**
-- **In der Server-Verwaltung** (`/_/` › Settings › Backups): automatische ZIP-Sicherungen nach Zeitplan, optional direkt auf S3-kompatiblen Speicher in der EU.
-- **Skript** für Sicherungen inkl. `.env`:
-  ```bash
-  sh scripts/backup.sh                 # legt backups/innoschool_JJJJ-MM-TT_HHMM.tar.gz an (14 werden behalten)
-  crontab -e                           # täglich 02:00:
-  0 2 * * * cd /opt/innoschool && sh scripts/backup.sh >> backups/backup.log 2>&1
-  ```
-  Mit gesetzten `RESTIC_REPOSITORY` und `RESTIC_PASSWORD` wird zusätzlich eine verschlüsselte Kopie außer Haus angelegt (Aufbewahrung 7 Tage, 4 Wochen, 6 Monate). Der Dienst wird dafür wenige Sekunden angehalten.
-
-**Wiederherstellung:**
-```bash
-sh scripts/restore.sh backups/innoschool_2026-12-01_0200.tar.gz
-```
-Das Skript hält den Dienst an, legt die bisherigen Daten als Kopie beiseite, spielt die Sicherung ein und startet neu. Alternativ in der Server-Verwaltung › Backups › „Restore“.
-
-**Auf einen neuen Server umziehen:** Repository klonen, Sicherungsdatei kopieren, `sh scripts/restore.sh <datei>`, DNS umstellen.
-
-**Testen:** Einmal im Quartal eine Sicherung auf einem Testrechner wiederherstellen und prüfen.
-
-## Updates
-
-Einfach (macht Sicherung, Update und Neustart in einem Schritt, die Daten bleiben erhalten):
-
-```bash
-cd /opt/innoschool && sudo bash scripts/update.sh
-```
-
-Von Hand:
+Für einen sauberen Neustart (alle alten Daten werden gelöscht):
 
 ```bash
 cd /opt/innoschool
-sh scripts/backup.sh
-git pull
-docker compose -f docker-compose.yml -f compose.https.yml up -d --build   # ohne Domain: nur "docker compose up -d --build"
+docker compose -f docker-compose.yml -f compose.https.yml down
+cd /
+rm -rf /opt/innoschool
+docker image prune -af
 ```
 
-Änderungen am Programm: Quelltexte liegen in `src/`; `index.html` und `server/pb_public/index.html` werden daraus mit `npm run build` gebaut und mit eingecheckt. Der Server holt sich Änderungen erst beim Update (es gibt keine automatische Übernahme).
+Danach wie in Abschnitt 1 neu installieren.
 
-Die PocketBase-Version steht im `Dockerfile` (`PB_VERSION`); der Download wird gegen die offizielle Prüfsumme geprüft. Laut PocketBase-Changelog ist 0.40.6 die letzte Version, die auf GitHub erscheint; künftige Versionen kommen von einem neuen Download-Host. Vor einem Versionssprung die Release Notes lesen.
+## 3. Admin-Zugang und Passwort
 
-## Auf dem Handy
+- Anmelden: in der App „Koordination/Admin: mit Passwort anmelden“, mit E-Mail und Passwort.
+- Ändern: in der App unter **Mehr → Einstellungen → Passwort für den PC**.
+- Vergessen: `sudo bash /opt/innoschool/scripts/passwort.sh` setzt ein neues (und schreibt es in `ZUGANG.txt`).
+- Koordination (Florian, Elena) kann sich unter Einstellungen ebenfalls ein Passwort für den PC geben. Am Handy reicht der persönliche Link.
+- Technische Datenbank-Verwaltung: `https://DEINE-DOMAIN/_/` mit denselben Daten (im Alltag nicht nötig).
 
-Die Oberfläche ist für das Handy gebaut: untere Navigation, große Tippflächen, der Monatskalender mit Punkten und den Terminen des angetippten Tages als Karten, die Terminliste als Karten, Formulare als Blatt von unten.
+## 4. Updates
 
-**Als App installieren** (Symbol auf dem Startbildschirm, öffnet ohne Adressleiste):
-- **iPhone/iPad (Safari):** Teilen-Symbol › „Zum Home-Bildschirm“.
-- **Android (Chrome):** Menü (⋮) › „App installieren“ bzw. „Zum Startbildschirm hinzufügen“.
+Wenn sich auf GitHub etwas geändert hat:
 
-Die App speichert nur die Oberfläche zwischen, niemals Daten: Termine, Anmeldung und Dateien kommen immer frisch vom Server. Ohne Internet öffnet sich daher die Hülle, aber es sind keine Termine zu sehen. Die Installation braucht HTTPS (mit der Installation per Skript gegeben).
-
-Symbole neu erzeugen: `python3 scripts/icons.py` (benötigt Pillow), danach `npm run build`.
-
-## Sicherheit und Datenschutz
-
-- Ohne Anmeldung oder gültigen persönlichen Link zeigt die App nichts außer der Anmeldeseite. Öffentliche Registrierung ist abgeschaltet.
-- **Rechte werden am Server geprüft:** Alle Änderungen laufen über die InnoSchool-API, die bei jeder Anfrage Rolle und Zuständigkeit prüft. Die Daten-Collection ist für direkte Zugriffe gesperrt.
-- Persönliche Links enthalten nur ein zufälliges Token; gespeichert wird nur dessen SHA-256-Hash. Links laufen ab und werden beim Erinnern ersetzt.
-- Team sieht von Schulen nur Name, Ort und Zeit; Kontaktdaten erst bei bestätigtem Einsatz. Von Kolleg:innen nur den Vornamen am gemeinsamen Einsatz. Interne Notizen und nicht freigegebene Materialien sieht das Team nicht.
-- Dateien sind geschützt (Download nur mit kurzlebigem Token und passender Berechtigung).
-- Keine Tracker, keine externen Schriften oder Skripte, Content-Security-Policy in der Seite.
-- Deaktivierte Personen verlieren sofort den Zugriff.
-- Ersteinrichtung nur mit `SETUP_CODE`; Anfragen werden vom Server gebremst (Rate-Limit), um automatisiertes Durchprobieren von Codes zu erschweren.
-- Die Server-Verwaltung unter `/_/` ist nur mit dem Admin-Passwort aus der Installation zugänglich. Passwort gut aufbewahren und nicht weitergeben.
-- Wer sich nur an Stufe 1 hält (Anmeldung), sollte die Konten sparsam vergeben und Ausgeschiedene sofort deaktivieren. Für zusätzlichen Schutz: Cloudflare Access (Variante B) oder VPN.
-- Für die DSGVO: Auftragsverarbeitungsverträge mit Hoster und Maildienst, Eintrag im Verarbeitungsverzeichnis, kurze Datenschutzinformation fürs Team. Löschfristen sind festzulegen (z. B. Kontaktdaten inaktiver Schulen nach 3 Jahren prüfen). Protokoll und Nachrichtenverlauf werden automatisch nach 400 Tagen entfernt.
-
-## Aufbau und Entwicklung
-
-```
-index.html                     fertige Single-File-Oberfläche (wird gebaut)
-src/logic.js                   gemeinsame Geschäftslogik – läuft im Browser (Demo) und im Server
-src/app/*.js, app.css          Oberfläche
-src/shell.html                 HTML-Gerüst
-build.mjs                      baut index.html und kopiert die Logik für den Server
-server/pb_hooks/               API-Routen, Transaktionen, Mailversand, Automatik (PocketBase)
-server/pb_migrations/          Datenbankstruktur
-server/pb_public/index.html    Kopie der Oberfläche, die PocketBase ausliefert
-Dockerfile, docker-compose.yml Betrieb; compose.https.yml / compose.tunnel.yml für Varianten A/B
-scripts/backup.sh, restore.sh  Sicherung und Wiederherstellung
-test/                          Tests (Logik, Server-Hooks, Oberfläche)
-```
-
-Bauen und testen (Node.js 20+):
 ```bash
-node build.mjs          # erzeugt index.html und server/pb_public/index.html
-npm test                # Geschäftslogik (Besetzung, Rechte, Links …) und Server-Hooks
-npm install && npm run test:ui   # Oberfläche im Demo-Modus mit jsdom durchklicken
+sudo bash /opt/innoschool/scripts/update.sh
 ```
 
-**Datenhaltung:** Fachliche Einträge (Termine, Personen, Einsätze …) liegen als JSON-Datensätze in der SQLite-Datenbank von PocketBase (Collection `eintraege`), Dateien in der Collection `dateien`. Die Geschäftslogik prüft Beziehungen und Regeln. Das hält die Struktur klein und den Code für Demo und Server identisch.
+Macht zuerst eine Sicherung, holt den neuen Stand, baut neu und startet. Die Daten bleiben erhalten.
 
-**Gleichzeitigkeit:** PocketBase nutzt für Schreibzugriffe genau eine Datenbankverbindung. Jede Aktion lädt die Daten in einer Transaktion, prüft (z. B. „noch ein Platz frei?“, „keine Überschneidung?“) und speichert. Zwei Aktionen können sich also nicht überholen.
+## 5. E-Mail-Versand
 
-## Grenzen und nächste Schritte
+Ohne Mail funktioniert alles, Erinnerungen kommen dann nur als Mitteilung aufs Handy. Einrichten oder ändern:
 
-- **Getestet:** Geschäftslogik und Oberfläche automatisiert; die PocketBase-Anbindung mit einer nachgebauten Laufzeit. Vor dem Echtbetrieb einmal komplett auf dem Zielserver durchspielen (Einrichtung, Ausschreibung, Antwort per Link, Mailversand).
-- **Mengen:** ausgelegt für ein kleines Team und einige hundert Termine pro Jahr.
-- **Später:** automatischer WhatsApp-Versand über die WhatsApp Business Platform (vorher Kosten, Vorlagen-Freigabe und Datenschutz prüfen), KI-Entwürfe (Termin aus Lehrer-Mail, Nachrichten formulieren) über die OpenAI API nur serverseitig und nur als prüfbarer Entwurf, Ersatzliste für volle Termine, Schulferien je Bundesland.
+```bash
+sudo bash /opt/innoschool/scripts/mail.sh
+```
+
+Gefragt werden Absenderadresse, SMTP-Server, Port, Benutzer und Passwort (stehen beim Mail-Anbieter). Test: in der App unter **Nachrichten** eine Nachricht an alle schicken.
+
+## 6. Backups
+
+Täglich um 02:00 nach `/opt/innoschool/backups` (die letzten 14 bleiben). Manuell: `sudo sh scripts/backup.sh`. Zurückspielen: `sudo bash scripts/restore.sh backups/innoschool_DATUM.tar.gz`. Für Sicherheit außer Haus die Backup-Dateien zusätzlich gelegentlich herunterladen.
+
+## 7. Technik
+
+| Teil | Wo |
+|---|---|
+| Logik (Vorrecht, Besetzung, Automatik, Rechte) | `src/logic.js` – läuft im Browser (Demo) und am Server |
+| Oberfläche | `src/app.js`, `src/app.css`, `src/shell.html` → `node build.mjs` baut `index.html` |
+| Server | PocketBase mit `server/pb_hooks` (API unter `/api/is/…`, Automatik jede Minute) |
+| Handy-Mitteilungen | `push/` – kleiner Dienst (Web Push), nur intern erreichbar |
+| Daten | `pb_data/` (SQLite), nicht im Repository |
+
+- `index.html` im Repository ist eine **Demo mit Beispieldaten** (läuft ohne Server, z. B. direkt im Browser).
+- Tests: `npm test`
+- Änderungen an der Oberfläche: in `src/` ändern, `node build.mjs`, committen, am Server `scripts/update.sh`.
+
+**Sicherheit:** keine öffentliche Registrierung; persönliche Links sind 24 Zeichen lang und zufällig, laufen nicht ab, können aber jederzeit neu erzeugt werden (alter Link und alle damit verbundenen Geräte sind dann sofort abgemeldet). Deaktivierte Personen verlieren sofort den Zugriff. Rechte werden am Server geprüft. Fehlversuche bei Link und Passwort werden gebremst. Mitteilungen werden nach 90 Tagen, das Protokoll nach 400 Tagen gelöscht.

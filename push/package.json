@@ -1,0 +1,7 @@
+{
+  "name": "innoschool-push",
+  "private": true,
+  "description": "Versendet Handy-Mitteilungen (Web Push) für die InnoSchool-Einsatzplanung",
+  "main": "dienst.js",
+  "dependencies": { "web-push": "3.6.7" }
+}

@@ -1,6 +1,5 @@
-pb_data/
 .env
-node_modules/
-*.log
-.DS_Store
+ZUGANG.txt
+pb_data/
 backups/
+node_modules/

@@ -1,0 +1,93 @@
+/* Beispieldaten für die Demo (nur im Browser, ohne Server). */
+var DEMO = (function () {
+  function beispiel(jetzt) {
+    var db = IS.neueDb(), H = IS.STUNDE, D = IS.TAG;
+    db.einstellungen.koordTel = '+43 660 0000001';
+    function tag(n) { return IS.datumVon(jetzt + n * D); }
+    db.personen = [
+      { id: 'flo', name: 'Florian Leitner', rolle: 'koordination', vorrecht: true, tel: '+43 660 0000001', email: 'florian@is-orga.at', push: true },
+      { id: 'ele', name: 'Elena Kazarov', rolle: 'koordination', vorrecht: true, tel: '+43 660 0000002', email: 'elena@is-orga.at', push: true },
+      { id: 'jul', name: 'Julius Ertle', rolle: 'admin', vorrecht: false, tel: '+43 660 0000003', email: 'julius@is-orga.at', push: true },
+      { id: 'lis', name: 'Lisa Hofer', rolle: 'team', tel: '+43 660 0000004', email: 'lisa@beispiel.at', push: true },
+      { id: 'max', name: 'Max Gruber', rolle: 'team', tel: '+43 660 0000005', email: 'max@beispiel.at', push: false },
+      { id: 'sar', name: 'Sarah Wimmer', rolle: 'team', tel: '+43 660 0000006', email: '', push: true },
+      { id: 'tob', name: 'Tobias Berger', rolle: 'team', tel: '+43 660 0000007', email: 'tobias@beispiel.at', push: true },
+      { id: 'ann', name: 'Anna Steiner', rolle: 'team', tel: '+43 660 0000008', email: 'anna@beispiel.at', push: false },
+      { id: 'dav', name: 'David Huber', rolle: 'team', tel: '+43 660 0000009', email: 'david@beispiel.at', push: true },
+      { id: 'len', name: 'Lena Moser', rolle: 'team', tel: '+43 660 0000010', email: 'lena@beispiel.at', push: true }
+    ].map(function (p) { p.aktiv = true; p.token = 'demo-' + p.id; p.erstellt = jetzt - 30 * D; return p; });
+
+    db.schulen = [
+      { id: 's1', name: 'MS Graz-St. Peter', adresse: 'Petersgasse 10, 8010 Graz', kontaktName: 'Mag. Karin Pichler', kontaktTel: '+43 316 000001', kontaktMail: 'k.pichler@schule.at' },
+      { id: 's2', name: 'VS Leoben-Stadt', adresse: 'Schulgasse 3, 8700 Leoben', kontaktName: 'Dipl.-Päd. Thomas Reiter', kontaktTel: '+43 3842 00002', kontaktMail: '' },
+      { id: 's3', name: 'HTL Weiz', adresse: 'Dr.-Karl-Widdmann-Str. 40, 8160 Weiz', kontaktName: 'DI Martina Lang', kontaktTel: '+43 3172 00003', kontaktMail: 'lang@htl.at' },
+      { id: 's4', name: 'BORG Dreierschützengasse', adresse: 'Dreierschützengasse 15, 8020 Graz', kontaktName: 'Mag. Stefan Koller', kontaktTel: '+43 316 000004', kontaktMail: '' },
+      { id: 's5', name: 'BG/BRG Kirchengasse', adresse: 'Kirchengasse 5, 8010 Graz', kontaktName: 'Mag. Julia Fuchs', kontaktTel: '+43 316 000005', kontaktMail: 'fuchs@bg.at' }
+    ];
+    db.workshops = [
+      { id: 'w1', name: 'KI-Workshop', dauer: 180, bedarf: 2, beschreibung: 'Was ist KI? Ausprobieren, hinterfragen, selbst gestalten.' },
+      { id: 'w2', name: 'Robotik mit LEGO Spike', dauer: 150, bedarf: 2, beschreibung: '6 Spike-Kästen, Tablets mitnehmen.' },
+      { id: 'w3', name: '3D-Druck Basics', dauer: 240, bedarf: 3, beschreibung: '2 Drucker, Filament prüfen.' },
+      { id: 'w4', name: 'Design Thinking', dauer: 180, bedarf: 2, beschreibung: '' },
+      { id: 'w5', name: 'Coding mit Scratch', dauer: 120, bedarf: 2, beschreibung: 'Laptops der Schule, vorher WLAN klären.' }
+    ];
+    function t(id, n, beginn, ende, w, s, bedarf, auto, leute, extra) {
+      var sch = IS.finde(db.schulen, s);
+      var x = { id: id, datum: tag(n), beginn: beginn, ende: ende, workshopId: w, workshopText: '', schuleId: s, schuleText: '', bedarf: bedarf,
+        adresse: sch.adresse, kontaktName: sch.kontaktName, kontaktTel: sch.kontaktTel, kontaktMail: sch.kontaktMail, klasse: '', auto: auto,
+        fahrerId: null, treffpunkt: '', notiz: '', status: 'geplant', erstellt: jetzt - 10 * D, vorrechtBis: jetzt - 8 * D, geoeffnetGemeldet: true,
+        teilnehmer: leute.map(function (p) { return { personId: p, zeit: jetzt - 5 * D }; }), erinnert: {} };
+      for (var k in extra) x[k] = extra[k];
+      db.termine.push(x);
+    }
+    t('t1', 1, '08:30', '11:30', 'w1', 's1', 2, 'fh', ['flo', 'lis'], { klasse: '3B', treffpunkt: '7:45 Büro, FH-Parkplatz', erinnert: { vorher: true }, nachgefasst: true, gewarnt: false });
+    t('t2', 3, '09:00', '11:30', 'w2', 's2', 2, 'miet', ['max'], { klasse: '4A', nachgefasst: true, gewarnt: true, notiz: 'Mietauto ist reserviert (Abholung 7:30).' });
+    t('t3', 6, '08:00', '12:00', 'w3', 's3', 3, 'eigen', ['ele', 'sar', 'tob'], { fahrerId: 'tob', klasse: '2AHEL' });
+    t('t4', 10, '10:00', '13:00', 'w4', 's4', 2, 'fh', [], { erstellt: jetzt - 20 * H, vorrechtBis: jetzt + 28 * H, geoeffnetGemeldet: false });
+    t('t5', 14, '08:00', '11:00', 'w1', 's5', 2, 'fh', ['ann'], {});
+    t('t6', 21, '09:00', '11:00', 'w5', 's2', 2, 'kein', ['ele'], { erstellt: jetzt - 40 * H, vorrechtBis: jetzt + 8 * H, geoeffnetGemeldet: false });
+    t('t7', -5, '08:30', '11:30', 'w1', 's4', 2, 'fh', ['lis', 'max'], { fahrerId: 'max', erinnert: { vorher: true, vortag: true } });
+    t('t8', 17, '13:00', '15:00', 'w5', 's1', 2, 'kein', [], { status: 'abgesagt', schuleId: 's1' });
+
+    db.whatsapp.push({ id: 'wa1', zeit: jetzt - 20 * H, terminId: 't2', art: 'nachfassen', erledigt: false,
+      text: '🔔 Noch offen\n\n' + IS.terminKurz(db, IS.finde(db.termine, 't2')) + '\n\nWer kann? ' + IS.terminLink(db, IS.finde(db.termine, 't2')) });
+
+    db.projekte = [
+      { id: 'pr1', name: 'Power UP 2026 – Inklusions-Lab', status: 'aktiv', erstellt: jetzt - 3 * D, beschreibung: 'Einreichung bei Volksbank Power UP: 16 Workshops in 4 Einrichtungen.',
+        aufgaben: [
+          { id: 'a1', titel: 'Proposal an Florian schicken', zustaendig: 'jul', faellig: '2026-12-10', erledigt: false },
+          { id: 'a2', titel: 'Abstimmung mit Ani', zustaendig: 'jul', faellig: '', erledigt: false },
+          { id: 'a3', titel: 'Einreichung als PDF auf regional-verpflichtet.at', zustaendig: 'flo', faellig: '2026-12-31', erledigt: false },
+          { id: 'a4', titel: 'Budget (5.000 €) gegenrechnen', zustaendig: 'ele', faellig: '', erledigt: true }
+        ] },
+      { id: 'pr2', name: 'Methodenkoffer KI-Workshop', status: 'aktiv', erstellt: jetzt - 12 * D, beschreibung: '',
+        aufgaben: [
+          { id: 'a5', titel: 'Kartenset drucken', zustaendig: 'lis', faellig: tag(9), erledigt: false },
+          { id: 'a6', titel: 'Feedbackbogen überarbeiten', zustaendig: 'max', faellig: '', erledigt: false }
+        ] }
+    ];
+    db.material = [
+      { id: 'm1', name: 'KI-Workshop – Foliensatz', beschreibung: 'Präsentation für 3 Stunden', workshopIds: ['w1'],
+        versionen: [{ nr: 1, zeit: jetzt - 60 * D, wer: 'Florian Leitner', datei: 'KI-Workshop_v1.pdf', link: '', notiz: 'Erste Fassung' },
+                    { nr: 2, zeit: jetzt - 6 * D, wer: 'Elena Kazarov', datei: 'KI-Workshop_v2.pdf', link: '', notiz: 'Neue Übung zu Bildgeneratoren' }] },
+      { id: 'm2', name: 'Robotik – Arbeitsblätter', beschreibung: '', workshopIds: ['w2'],
+        versionen: [{ nr: 1, zeit: jetzt - 40 * D, wer: 'Florian Leitner', datei: 'Spike_Arbeitsblaetter.pdf', link: '', notiz: '' }] },
+      { id: 'm3', name: 'Checkliste FH-Auto', beschreibung: 'Schlüssel, Fahrtenbuch, Tankkarte', workshopIds: [],
+        versionen: [{ nr: 1, zeit: jetzt - 90 * D, wer: 'Elena Kazarov', datei: 'Checkliste_FH-Auto.pdf', link: '', notiz: '' }] }
+    ];
+    db.nachrichten = [{ id: 'n1', zeit: jetzt - 2 * D, von: 'flo', text: 'Bitte die FH-Autoschlüssel nach dem Einsatz bis 17 Uhr im Büro abgeben. Danke!' }];
+    db.mitteilungen = [
+      { id: 'mi1', zeit: jetzt - 2 * D, an: 'lis', titel: 'Nachricht von Florian Leitner', text: db.nachrichten[0].text, terminId: null, art: 'nachricht', gelesen: true, push: 'zugestellt', mail: 'zugestellt' },
+      { id: 'mi2', zeit: jetzt - 3 * H, an: 'lis', titel: 'Erinnerung: Einsatz in 2 Tagen', text: IS.details(db, IS.finde(db.termine, 't1')), terminId: 't1', art: 'erinnerung', gelesen: false, push: 'zugestellt', mail: 'zugestellt' }
+    ];
+    db.protokoll = [
+      { zeit: jetzt - 10 * D, wer: 'Florian Leitner', text: 'Termin angelegt', terminId: 't1' },
+      { zeit: jetzt - 5 * D, wer: 'Lisa Hofer', text: 'Lisa Hofer hat zugesagt', terminId: 't1' },
+      { zeit: jetzt - 5 * D, wer: 'Max Gruber', text: 'Max Gruber hat zugesagt', terminId: 't2' },
+      { zeit: jetzt - 20 * H, wer: 'Automatik', text: 'Nachgefasst: noch nicht besetzt', terminId: 't2' },
+      { zeit: jetzt - 20 * H, wer: 'Elena Kazarov', text: 'Termin angelegt', terminId: 't4' }
+    ];
+    return db;
+  }
+  return { beispiel: beispiel };
+})();

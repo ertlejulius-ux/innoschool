@@ -1,5 +1,5 @@
-# Variante A: eigener EU-Webserver mit automatischem HTTPS (Let's Encrypt durch PocketBase).
-# Voraussetzung: DOMAIN in .env gesetzt, DNS-Eintrag zeigt auf den Server, Ports 80 und 443 frei.
+# Eigener Server mit automatischem HTTPS (Let's Encrypt durch PocketBase).
+# Voraussetzung: DOMAIN in .env, A-Eintrag zeigt auf den Server, Ports 80 und 443 frei.
 services:
   innoschool:
     ports: !override

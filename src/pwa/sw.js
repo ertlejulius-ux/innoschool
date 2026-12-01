@@ -1,32 +1,22 @@
-/* InnoSchool – Service Worker
- * Hält nur die App-Hülle (Oberfläche, Symbole) bereit, damit sich die App wie eine App öffnet.
- * Daten, Anmeldung und Dateien kommen immer frisch vom Server und werden hier NIE zwischengespeichert. */
-var VERSION = 'innoschool-hülle-v1';
-var HUELLE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+// InnoSchool – Service Worker: nur für Mitteilungen aufs Handy (kein Offline-Zwischenspeicher, damit immer der aktuelle Stand angezeigt wird)
+self.addEventListener('install', function () { self.skipWaiting(); });
+self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim()); });
 
-self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(HUELLE); }).then(function () { return self.skipWaiting(); }));
+self.addEventListener('push', function (e) {
+  var d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (x) { d = { titel: 'InnoSchool', text: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.titel || 'InnoSchool', {
+    body: d.text || '', icon: 'icon-192.png', badge: 'icon-192.png', tag: d.id || undefined, data: { link: d.link || '/' }
+  }));
 });
-self.addEventListener('activate', function (e) {
-  e.waitUntil(caches.keys().then(function (keys) {
-    return Promise.all(keys.filter(function (k) { return k !== VERSION; }).map(function (k) { return caches.delete(k); }));
-  }).then(function () { return self.clients.claim(); }));
-});
-self.addEventListener('fetch', function (e) {
-  var req = e.request;
-  if (req.method !== 'GET') return;
-  var url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
-  if (/\/(api|_)\//.test(url.pathname)) return;               // Schnittstelle, Dateien, Server-Verwaltung: nie anfassen
-  e.respondWith(
-    fetch(req).then(function (res) {
-      if (res && res.ok && url.search === '') {
-        var kopie = res.clone();
-        caches.open(VERSION).then(function (c) { c.put(req, kopie); });
-      }
-      return res;
-    }).catch(function () {
-      return caches.match(req).then(function (treffer) { return treffer || caches.match('index.html'); });
-    })
-  );
+
+self.addEventListener('notificationclick', function (e) {
+  e.notification.close();
+  var ziel = (e.notification.data && e.notification.data.link) || '/';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (liste) {
+    for (var i = 0; i < liste.length; i++) {
+      if ('focus' in liste[i]) { liste[i].navigate(ziel).catch(function () {}); return liste[i].focus(); }
+    }
+    return self.clients.openWindow(ziel);
+  }));
 });
