@@ -9,6 +9,7 @@ onBootstrap((e) => {
 });
 
 routerAdd('GET', '/api/is/status', (e) => require(`${__hooks}/lib/server.js`).status(e));
+routerAdd('GET', '/api/is/manifest/{token}', (e) => require(`${__hooks}/lib/server.js`).manifest(e));
 routerAdd('POST', '/api/is/verbinden', (e) => require(`${__hooks}/lib/server.js`).verbinden(e));
 routerAdd('POST', '/api/is/anmelden', (e) => require(`${__hooks}/lib/server.js`).anmelden(e));
 routerAdd('POST', '/api/is/erneuern', (e) => require(`${__hooks}/lib/server.js`).erneuern(e), $apis.requireAuth('users'));

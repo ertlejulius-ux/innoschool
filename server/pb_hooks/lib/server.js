@@ -257,6 +257,21 @@ function upload(e) {
   } catch (err) { return antwortFehler(e, err); }
 }
 
+// Persönliches App-Manifest: das App-Symbol auf dem Home-Bildschirm startet mit dem persönlichen Link.
+// Nötig fürs iPhone, weil installierte Web-Apps dort einen eigenen Speicher haben (sonst wäre man dort nicht angemeldet).
+function manifest(e) {
+  var t = String(e.request.pathValue('token') || '').replace(/\.webmanifest$/, '');
+  if (!/^[A-Za-z0-9]{20,40}$/.test(t)) return e.json(404, { nachricht: 'Nicht gefunden.' });
+  e.response.header().set('Content-Type', 'application/manifest+json');
+  e.response.header().set('Cache-Control', 'private, no-store');
+  return e.string(200, JSON.stringify({
+    name: 'InnoSchool Einsatzplanung', short_name: 'InnoSchool', lang: 'de-AT', id: '/', scope: '/', start_url: '/#/k/' + t,
+    display: 'standalone', background_color: '#F3F4F7', theme_color: '#1D5FD1',
+    icons: [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+      { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }]
+  }));
+}
+
 /* ---------- Automatik und Versand (jede Minute) ---------- */
 function textZuHtml(text, link) {
   var sicher = String(text || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -383,6 +398,6 @@ function einstellungenAusUmgebung() {
 
 module.exports = {
   status: status, verbinden: verbinden, anmelden: anmelden, erneuern: erneuern, daten: daten, aktion: aktion,
-  passwort: passwort, pushAbo: pushAbo, upload: upload, minute: minute, adminKommando: adminKommando,
+  passwort: passwort, pushAbo: pushAbo, manifest: manifest, upload: upload, minute: minute, adminKommando: adminKommando,
   einstellungenAusUmgebung: einstellungenAusUmgebung
 };

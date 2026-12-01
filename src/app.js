@@ -592,7 +592,7 @@
       '<div class="zeile">' + ik('handy') + '<span><strong>Aufs Handy</strong><br><span class="leise klein">' + (pushHierAktiv() ? 'Aktiv auf diesem Gerät' : 'Auf diesem Gerät noch nicht aktiviert') + '</span></span>' + (pushHierAktiv() ? '<span class="pill gruen">' + ik('check') + 'An</span>' : '<button class="btn blau klein" data-a="push-an">Aktivieren</button>') + '</div>' +
       '<div class="zeile">' + ik('mail') + '<span><strong>Per E-Mail</strong><br><span class="leise klein">' + (p.email ? 'An ' + h(p.email) : 'Keine E-Mail-Adresse eingetragen') + '</span></span></div>' +
       '<form class="formular" data-f="konto"><label class="feld"><span>E-Mail für Erinnerungen</span><input name="email" type="email" value="' + h(p.email || '') + '"></label><label class="feld"><span>Handynummer</span><input name="tel" type="tel" value="' + h(p.tel || '') + '"></label><div class="knoepfe"><button class="btn" type="submit">Speichern</button></div></form></section>';
-    html += '<section class="karte"><div class="karte-kopf"><h3>App auf dem Startbildschirm</h3></div><p class="leise"><strong>iPhone:</strong> In Safari unten auf Teilen tippen, dann „Zum Home-Bildschirm".<br><strong>Android:</strong> In Chrome oben rechts ⋮, dann „App installieren".</p><p class="leise klein">Auf dem iPhone funktionieren Handy-Mitteilungen nur, wenn die App so installiert ist.</p></section>';
+    html += '<section class="karte"><div class="karte-kopf"><h3>App auf dem Startbildschirm</h3></div><p class="leise"><strong>iPhone:</strong> In Safari unten auf Teilen tippen, dann „Zum Home-Bildschirm".<br><strong>Android:</strong> In Chrome oben rechts ⋮, dann „App installieren".</p><p class="leise klein">Auf dem iPhone funktionieren Handy-Mitteilungen nur, wenn die App so installiert ist. Tipp: Öffne dafür deinen persönlichen Link nochmal und lege die App direkt von dieser Seite ab – dann bist du in der App sofort angemeldet.</p></section>';
     if (koord() && !DEMO_MODUS) html += '<section class="karte"><div class="karte-kopf"><h3>Passwort für den PC</h3></div><p class="leise">' + (p.passwortGesetzt ? 'Du hast ein Passwort. Hier kannst du es ändern.' : 'Damit kannst du dich am PC unter „Mit Passwort anmelden" mit deiner E-Mail-Adresse anmelden.') + '</p>' +
       '<form class="formular" data-f="passwort"><div class="reihe"><label class="feld"><span>Neues Passwort</span><input name="passwort" type="password" autocomplete="new-password" minlength="8" required></label><label class="feld"><span>Nochmal</span><input name="passwort2" type="password" autocomplete="new-password" minlength="8" required></label></div><div class="knoepfe"><button class="btn" type="submit">Passwort speichern</button></div></form></section>';
     if (admin()) html += '<section class="karte"><div class="karte-kopf"><h3>Automatik</h3></div><form class="formular" data-f="einstellungen">' +
@@ -607,10 +607,15 @@
   // Persönlicher Link: verbindet das Gerät
   V.k = function (r) {
     if (!DEMO_MODUS) {
+      persoenlichesManifest(r.id);
+      if (S.ui.verbunden === r.id && S.wer) return V.willkommen();
       if (S.ui.verbinde !== r.id) {
         S.ui.verbinde = r.id;
-        api('/api/is/verbinden', { token: r.id }).then(function (x) { angemeldet(x.token, 'willkommen'); },
-          function (e) { S.ui.linkFehler = e.message; render(); });
+        api('/api/is/verbinden', { token: r.id }).then(function (x) {
+          // Adresse bleibt der persönliche Link: so übernimmt auch „Zum Home-Bildschirm“ den Link
+          TOKEN = x.token; try { localStorage.setItem(TOKEN_KEY, TOKEN); } catch (e) { /* egal */ }
+          datenLaden().then(function () { S.ui.verbunden = r.id; render(); });
+        }, function (e) { S.ui.linkFehler = e.message; render(); });
       }
       if (S.ui.linkFehler) return { titel: 'Link ungültig', ohneNav: true, html: nichtVerbunden('Dieser Link funktioniert nicht', S.ui.linkFehler) };
       return { titel: '', ohneNav: true, html: '<div class="willkommen"><div class="logo-gross">IS</div><h1>Einen Moment …</h1><p>Dein Handy wird verbunden.</p></div>' };
@@ -625,7 +630,7 @@
     var p = ich();
     if (!p) return V.termine();
     var html = '<div class="willkommen"><div class="logo-gross">IS</div><h1>Hallo ' + h(vorname(p)) + '! 👋</h1><p>Dein Handy ist jetzt mit der InnoSchool-Einsatzplanung verbunden. Du musst dich nie wieder anmelden.</p>' +
-      '<ol class="schritte"><li><strong>App auf den Startbildschirm legen</strong><span>iPhone: Teilen → „Zum Home-Bildschirm". Android: ⋮ → „App installieren".</span></li>' +
+      '<ol class="schritte"><li><strong>App auf den Startbildschirm legen – am besten gleich hier</strong><span>iPhone (in Safari): unten Teilen → „Zum Home-Bildschirm". Android (in Chrome): ⋮ → „App installieren".</span></li>' +
       '<li><strong>Mitteilungen erlauben</strong><span>So bekommst du neue Termine und Erinnerungen sofort.</span>' + (pushHierAktiv() ? '<span class="pill gruen">' + ik('check') + 'Erledigt</span>' : '<button class="btn blau" data-a="push-an">Mitteilungen erlauben</button>') + '</li>' +
       '<li><strong>Termine übernehmen</strong><span>Unter „Offene Termine" auf <em>Ich mache mit</em> tippen. Fertig.</span></li></ol>' +
       '<a class="btn blau gross" href="#/' + (IS.istKoord(p) ? 'start' : 'termine') + '">Los geht\'s</a><p class="leise klein">Bitte den Link nicht weiterleiten, er gehört nur dir.</p></div>';
@@ -643,6 +648,11 @@
       '<form class="karte formular links-text" data-f="login"><label class="feld"><span>E-Mail</span><input name="email" type="email" autocomplete="username" required></label><label class="feld"><span>Passwort</span><input name="passwort" type="password" autocomplete="current-password" required></label>' +
       '<button class="btn blau gross" type="submit">Anmelden</button></form><p class="leise klein">Passwort vergessen? Der Admin kann es am Server mit <code>sudo bash scripts/passwort.sh</code> neu setzen.</p></div>' };
   };
+  function persoenlichesManifest(token) {
+    var l = document.querySelector('link[rel=manifest]');
+    if (l && /^[A-Za-z0-9]{20,40}$/.test(token)) l.href = '/api/is/manifest/' + token + '.webmanifest';
+  }
+  function alsAppGestartet() { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
   function angemeldet(token, ziel) {
     TOKEN = token;
     try { localStorage.setItem(TOKEN_KEY, token); } catch (e) { /* egal */ }
@@ -953,7 +963,12 @@
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () { /* ohne Mitteilungen weiter */ });
     try { TOKEN = localStorage.getItem(TOKEN_KEY); } catch (e) { TOKEN = null; }
     var r = route();
-    if (r.name === 'k' && r.id) { TOKEN = null; render(); return; }
+    // Persönlicher Link im Browser → verbinden (Begrüßung). Vom App-Symbol gestartet und schon angemeldet → direkt zur App.
+    if (r.name === 'k' && r.id) {
+      if (!(TOKEN && alsAppGestartet())) { TOKEN = null; render(); return; }
+      persoenlichesManifest(r.id);
+      history.replaceState(null, '', '#/');
+    }
     if (!TOKEN) { render(); return; }
     // Anmeldung verlängern (bleibt so dauerhaft gültig) und Daten laden
     api('/api/is/erneuern', {}).then(function (x) {
