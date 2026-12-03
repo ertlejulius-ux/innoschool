@@ -18,49 +18,49 @@ var DEMO = (function () {
     ].map(function (p) { p.aktiv = true; p.token = 'demo-' + p.id; p.erstellt = jetzt - 30 * D; return p; });
 
     db.schulen = [
-      { id: 's1', name: 'MS Graz-St. Peter', adresse: 'Petersgasse 10, 8010 Graz', kontaktName: 'Mag. Karin Pichler', kontaktTel: '+43 316 000001', kontaktMail: 'k.pichler@schule.at' },
-      { id: 's2', name: 'VS Leoben-Stadt', adresse: 'Schulgasse 3, 8700 Leoben', kontaktName: 'Dipl.-Päd. Thomas Reiter', kontaktTel: '+43 3842 00002', kontaktMail: '' },
-      { id: 's3', name: 'HTL Weiz', adresse: 'Dr.-Karl-Widdmann-Str. 40, 8160 Weiz', kontaktName: 'DI Martina Lang', kontaktTel: '+43 3172 00003', kontaktMail: 'lang@htl.at' },
-      { id: 's4', name: 'BORG Dreierschützengasse', adresse: 'Dreierschützengasse 15, 8020 Graz', kontaktName: 'Mag. Stefan Koller', kontaktTel: '+43 316 000004', kontaktMail: '' },
-      { id: 's5', name: 'BG/BRG Kirchengasse', adresse: 'Kirchengasse 5, 8010 Graz', kontaktName: 'Mag. Julia Fuchs', kontaktTel: '+43 316 000005', kontaktMail: 'fuchs@bg.at' }
+      { id: 's1', ort: 'Graz', name: 'MS Graz-St. Peter', adresse: 'Petersgasse 10, 8010 Graz', kontaktName: 'Mag. Karin Pichler', kontaktTel: '+43 316 000001', kontaktMail: 'k.pichler@schule.at' },
+      { id: 's2', ort: 'Leoben', name: 'VS Leoben-Stadt', adresse: 'Schulgasse 3, 8700 Leoben', kontaktName: 'Dipl.-Päd. Thomas Reiter', kontaktTel: '+43 3842 00002', kontaktMail: '' },
+      { id: 's3', ort: 'Weiz', name: 'HTL Weiz', adresse: 'Dr.-Karl-Widdmann-Str. 40, 8160 Weiz', kontaktName: 'DI Martina Lang', kontaktTel: '+43 3172 00003', kontaktMail: 'lang@htl.at' },
+      { id: 's4', ort: 'Graz', name: 'BORG Dreierschützengasse', adresse: 'Dreierschützengasse 15, 8020 Graz', kontaktName: 'Mag. Stefan Koller', kontaktTel: '+43 316 000004', kontaktMail: '' },
+      { id: 's5', ort: 'Graz', name: 'BG/BRG Kirchengasse', adresse: 'Kirchengasse 5, 8010 Graz', kontaktName: 'Mag. Julia Fuchs', kontaktTel: '+43 316 000005', kontaktMail: 'fuchs@bg.at' }
     ];
     db.workshops = [
-      { id: 'w1', name: 'KI-Workshop', dauer: 180, bedarf: 2, beschreibung: 'Was ist KI? Ausprobieren, hinterfragen, selbst gestalten.' },
-      { id: 'w2', name: 'Robotik mit LEGO Spike', dauer: 150, bedarf: 2, beschreibung: '6 Spike-Kästen, Tablets mitnehmen.' },
-      { id: 'w3', name: '3D-Druck Basics', dauer: 240, bedarf: 3, beschreibung: '2 Drucker, Filament prüfen.' },
-      { id: 'w4', name: 'Design Thinking', dauer: 180, bedarf: 2, beschreibung: '' },
-      { id: 'w5', name: 'Coding mit Scratch', dauer: 120, bedarf: 2, beschreibung: 'Laptops der Schule, vorher WLAN klären.' }
+      { id: 'w1', packliste: '25 Stück 6-3-5-Bögen, Moderationskoffer, Flipchart-Papier, 25 Ideensteckbriefe', name: 'KI-Workshop', dauer: 180, bedarf: 2, beschreibung: 'Was ist KI? Ausprobieren, hinterfragen, selbst gestalten.' },
+      { id: 'w2', packliste: '6 Spike-Kästen, 6 Tablets, Verlängerungskabel', name: 'Robotik mit LEGO Spike', dauer: 150, bedarf: 2, beschreibung: '6 Spike-Kästen, Tablets mitnehmen.' },
+      { id: 'w3', packliste: '2 Drucker, Filament, Laptop', name: '3D-Druck Basics', dauer: 240, bedarf: 3, beschreibung: '2 Drucker, Filament prüfen.' },
+      { id: 'w4', packliste: 'Moderationskoffer, Post-its, Flipchart-Papier', name: 'Design Thinking', dauer: 180, bedarf: 2, beschreibung: '' },
+      { id: 'w5', packliste: 'Arbeitsblätter, USB-Sticks', name: 'Coding mit Scratch', dauer: 120, bedarf: 2, beschreibung: 'Laptops der Schule, vorher WLAN klären.' }
     ];
     function t(id, n, beginn, ende, w, s, bedarf, auto, leute, extra) {
       var sch = IS.finde(db.schulen, s);
       var x = { id: id, datum: tag(n), beginn: beginn, ende: ende, workshopId: w, workshopText: '', schuleId: s, schuleText: '', bedarf: bedarf,
-        adresse: sch.adresse, kontaktName: sch.kontaktName, kontaktTel: sch.kontaktTel, kontaktMail: sch.kontaktMail, klasse: '', auto: auto,
+        adresse: sch.adresse, ort: sch.ort, packliste: (IS.finde(db.workshops, w) || {}).packliste || '', thema: '', schueler: '', autoVon: '', autoBis: '', leadId: null, kontaktName: sch.kontaktName, kontaktTel: sch.kontaktTel, kontaktMail: sch.kontaktMail, klasse: '', auto: auto,
         fahrerId: null, treffpunkt: '', notiz: '', status: 'geplant', erstellt: jetzt - 10 * D, vorrechtBis: jetzt - 8 * D, geoeffnetGemeldet: true,
         teilnehmer: leute.map(function (p) { return { personId: p, zeit: jetzt - 5 * D }; }), erinnert: {} };
       for (var k in extra) x[k] = extra[k];
       db.termine.push(x);
     }
-    t('t1', 1, '08:30', '11:30', 'w1', 's1', 2, 'fh', ['flo', 'lis'], { klasse: '3B', treffpunkt: '7:45 Büro, FH-Parkplatz', erinnert: { vorher: true }, nachgefasst: true, gewarnt: false });
-    t('t2', 3, '09:00', '11:30', 'w2', 's2', 2, 'miet', ['max'], { klasse: '4A', nachgefasst: true, gewarnt: true, notiz: 'Mietauto ist reserviert (Abholung 7:30).' });
-    t('t3', 6, '08:00', '12:00', 'w3', 's3', 3, 'eigen', ['ele', 'sar', 'tob'], { fahrerId: 'tob', klasse: '2AHEL' });
+    t('t1', 1, '08:30', '11:30', 'w1', 's1', 2, 'fh', ['flo', 'lis'], { leadId: 'flo', schueler: '22', autoVon: '07:30', autoBis: '12:30', thema: 'Nachhaltige Ernährung', klasse: '3B', treffpunkt: '7:45 Büro, FH-Parkplatz', erinnert: { vorher: true }, nachgefasst: true, gewarnt: false });
+    t('t2', 3, '09:00', '11:30', 'w2', 's2', 2, 'miet', ['max'], { schueler: '18', autoVon: '07:30', autoBis: '13:00', klasse: '4A', nachgefasst: true, gewarnt: true, notiz: 'Mietauto ist reserviert (Abholung 7:30).' });
+    t('t3', 6, '08:00', '12:00', 'w3', 's3', 3, 'eigen', ['ele', 'sar', 'tob'], { fahrerId: 'tob', leadId: 'ele', schueler: '24', autoVon: '06:45', autoBis: '13:30', thema: 'Diplomarbeiten', klasse: '2AHEL' });
     t('t4', 10, '10:00', '13:00', 'w4', 's4', 2, 'fh', [], { erstellt: jetzt - 20 * H, vorrechtBis: jetzt + 28 * H, geoeffnetGemeldet: false });
     t('t5', 14, '08:00', '11:00', 'w1', 's5', 2, 'fh', ['ann'], {});
     t('t6', 21, '09:00', '11:00', 'w5', 's2', 2, 'kein', ['ele'], { erstellt: jetzt - 40 * H, vorrechtBis: jetzt + 8 * H, geoeffnetGemeldet: false });
-    t('t7', -5, '08:30', '11:30', 'w1', 's4', 2, 'fh', ['lis', 'max'], { fahrerId: 'max', erinnert: { vorher: true, vortag: true } });
+    t('t7', -5, '08:30', '11:30', 'w1', 's4', 2, 'fh', ['lis', 'max'], { fahrerId: 'max', leadId: 'lis', schueler: '20', autoVon: '07:30', autoBis: '12:30', erinnert: { vorher: true, vortag: true } });
     t('t8', 17, '13:00', '15:00', 'w5', 's1', 2, 'kein', [], { status: 'abgesagt', schuleId: 's1' });
 
     db.whatsapp.push({ id: 'wa1', zeit: jetzt - 20 * H, terminId: 't2', art: 'nachfassen', erledigt: false,
       text: '🔔 Noch offen\n\n' + IS.terminKurz(db, IS.finde(db.termine, 't2')) + '\n\nWer kann? ' + IS.terminLink(db, IS.finde(db.termine, 't2')) });
 
     db.projekte = [
-      { id: 'pr1', name: 'Power UP 2026 – Inklusions-Lab', status: 'aktiv', erstellt: jetzt - 3 * D, beschreibung: 'Einreichung bei Volksbank Power UP: 16 Workshops in 4 Einrichtungen.',
+      { id: 'pr1', name: 'Power UP 2026 – Inklusions-Lab', status: 'aktiv', stand: 'Konzept in Erarbeitung', bezirk: 'Steiermark', verantwortlich: ['jul', 'flo'], erstellt: jetzt - 3 * D, beschreibung: 'Einreichung bei Volksbank Power UP: 16 Workshops in 4 Einrichtungen.',
         aufgaben: [
           { id: 'a1', titel: 'Proposal an Florian schicken', zustaendig: 'jul', faellig: '2026-12-10', erledigt: false },
           { id: 'a2', titel: 'Abstimmung mit Ani', zustaendig: 'jul', faellig: '', erledigt: false },
           { id: 'a3', titel: 'Einreichung als PDF auf regional-verpflichtet.at', zustaendig: 'flo', faellig: '2026-12-31', erledigt: false },
           { id: 'a4', titel: 'Budget (5.000 €) gegenrechnen', zustaendig: 'ele', faellig: '', erledigt: true }
         ] },
-      { id: 'pr2', name: 'Methodenkoffer KI-Workshop', status: 'aktiv', erstellt: jetzt - 12 * D, beschreibung: '',
+      { id: 'pr2', name: 'Methodenkoffer KI-Workshop', status: 'aktiv', stand: 'Kurz vor Abschluss', bezirk: 'alle', verantwortlich: ['ele'], erstellt: jetzt - 12 * D, beschreibung: '',
         aufgaben: [
           { id: 'a5', titel: 'Kartenset drucken', zustaendig: 'lis', faellig: tag(9), erledigt: false },
           { id: 'a6', titel: 'Feedbackbogen überarbeiten', zustaendig: 'max', faellig: '', erledigt: false }

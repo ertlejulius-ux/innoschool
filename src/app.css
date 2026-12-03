@@ -347,3 +347,13 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--b
 .liste-num li { margin: 4px 0; }
 .links-text { text-align: left; margin-top: 18px; }
 code { font: 13px ui-monospace, Menlo, Consolas, monospace; background: var(--grau-h); padding: 1px 5px; border-radius: 5px; }
+.tag.lead { background: var(--lila-h); color: var(--lila); }
+.blau-notiz { background: var(--blau-h); margin-top: 0; }
+.excel-btn { margin-left: 8px; color: #13793A; border-color: #BFE3CB; }
+.excel-btn .ik { color: #13793A; }
+.export-schnell { margin: 4px 0 14px; }
+.chip-btn { padding: 7px 13px; border: 1px solid #D3D8E0; border-radius: 999px; background: #fff; font-size: 14px; font-weight: 600; cursor: pointer; }
+.chip-btn:hover { border-color: var(--blau); color: var(--blau); }
+@media (max-width: 420px) { .excel-btn span { display: none; } }
+.kal-leiste h2 { white-space: nowrap; }
+@media (max-width: 420px) { .umschalter button { padding: 6px 9px; } .kal-leiste { gap: 2px; } }

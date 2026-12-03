@@ -6,6 +6,7 @@ Workshop-Termine planen und besetzen – fürs Handy gemacht.
 - **Team** öffnet einmal seinen persönlichen Link, danach bleibt das Handy angemeldet. Kein Passwort, kein Code.
 - **Automatik**: neue Termine an alle, Nachfassen 7 Tage vorher, Warnung an die Koordination 3 Tage vorher, Erinnerungen 2 Tage vorher und am Vortag um 18 Uhr – als Mitteilung aufs Handy und per E-Mail. WhatsApp-Gruppennachrichten werden fertig vorbereitet.
 - Dazu: Projekte mit Aufgaben, Materialbibliothek mit Versionen, Nachrichten, Protokoll.
+- **Excel-Export** (Kalender → „Excel“ oder Mehr → Excel-Export): Termine eines Monats, mehrerer Monate oder eines Schuljahres im Layout der bisherigen Tabelle „Workshop Termine“, plus Blatt „Initiativen“ aus den Projekten.
 
 Anleitungen zum Ausdrucken/Weitergeben: [`docs/Anleitung-Koordination.pdf`](docs/Anleitung-Koordination.pdf) und [`docs/Anleitung-Team.pdf`](docs/Anleitung-Team.pdf).
 
@@ -83,6 +84,7 @@ Täglich um 02:00 nach `/opt/innoschool/backups` (die letzten 14 bleiben). Manue
 |---|---|
 | Logik (Vorrecht, Besetzung, Automatik, Rechte) | `src/logic.js` – läuft im Browser (Demo) und am Server |
 | Oberfläche | `src/app.js`, `src/app.css`, `src/shell.html` → `node build.mjs` baut `index.html` |
+| Excel-Export | `src/xlsx.js` – erzeugt die .xlsx direkt im Browser |
 | Server | PocketBase mit `server/pb_hooks` (API unter `/api/is/…`, Automatik jede Minute) |
 | Handy-Mitteilungen | `push/` – kleiner Dienst (Web Push), nur intern erreichbar |
 | Daten | `pb_data/` (SQLite), nicht im Repository |

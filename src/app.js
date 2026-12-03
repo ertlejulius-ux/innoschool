@@ -65,6 +65,7 @@
     protokoll: '<path d="M12 8v4l2.5 1.5"/><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6L3.5 8.5"/><path d="M3.5 4v4.5H8"/>',
     stern: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
     handy: '<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/>',
+    tabelle: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 4v16M15 4v16"/>',
     lenkrad: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M3.5 10.5h6.5M14 10.5h6.5M12 14v7"/>'
   };
   function ik(n, k) { return '<svg class="ik' + (k ? ' ' + k : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (IK[n] || '') + '</svg>'; }
@@ -256,6 +257,9 @@
     var fahrer = '';
     if (t.auto !== 'kein') fahrer = '<div class="zeile">' + ik('auto') + '<span><strong>' + h(IS.AUTOS[t.auto]) + '</strong> · ' + (f ? (f.id === S.wer ? 'Du fährst' : h(f.name) + ' fährt') : '<span class="warn-text">Fahrer noch offen</span>') + '</span>' +
       (!f ? '<button class="btn klein" data-a="ich-fahre" data-id="' + t.id + '">' + ik('lenkrad') + 'Ich fahre</button>' : '') + '</div>';
+    var lead = t.leadId && IS.person(S.db, t.leadId);
+    if (lead) fahrer = '<div class="zeile">' + ik('stern') + '<span>Lead: <strong>' + h(lead.id === S.wer ? 'du' : lead.name) + '</strong></span></div>' + fahrer;
+    if (t.packliste) fahrer += '<div class="zeile">' + ik('material') + '<span class="klein">' + h(t.packliste) + '</span></div>';
     return '<article class="karte einsatz"><a class="einsatz-kopf" href="#/t/' + t.id + '">' + datumBlock(t) + '<div><span class="bald">' + h(tageBis(t)) + '</span><h3>' + h(IS.workshopName(S.db, t)) + '</h3><span class="leise">' + h(t.beginn + '–' + t.ende) + ' · ' + h(IS.schuleName(S.db, t)) + (t.klasse ? ' · ' + h(t.klasse) : '') + '</span></div></a>' +
       '<div class="einsatz-info">' +
       (t.treffpunkt ? '<div class="zeile">' + ik('uhr') + '<span>Treffpunkt: ' + h(t.treffpunkt) + '</span></div>' : '') +
@@ -282,7 +286,7 @@
     html += '<section class="karte"><div class="karte-kopf"><h3>Team</h3><span class="leise">' + b.anzahl + ' von ' + b.bedarf + '</span></div><ul class="personen">';
     t.teilnehmer.forEach(function (x) {
       var p = IS.person(S.db, x.personId);
-      html += '<li><span class="av' + (x.personId === S.wer ? ' ich' : '') + '">' + h(initialen(p)) + '</span><span class="pname">' + h(p ? p.name : 'Unbekannt') + (x.personId === S.wer ? ' (du)' : '') + (t.fahrerId === x.personId ? ' <span class="tag">' + ik('lenkrad') + 'Fahrer</span>' : '') + '</span>' +
+      html += '<li><span class="av' + (x.personId === S.wer ? ' ich' : '') + '">' + h(initialen(p)) + '</span><span class="pname">' + h(p ? p.name : 'Unbekannt') + (x.personId === S.wer ? ' (du)' : '') + (t.leadId === x.personId ? ' <span class="tag lead">' + ik('stern') + 'Lead</span>' : '') + (t.fahrerId === x.personId ? ' <span class="tag">' + ik('lenkrad') + 'Fahrer</span>' : '') + '</span>' +
         (k && ph !== 'vorbei' ? '<button class="icon-btn" data-a="austragen" data-id="' + t.id + '" data-p="' + x.personId + '" aria-label="' + h(p ? p.name : '') + ' austragen">' + ik('x') + '</button>' : '') + '</li>';
     });
     for (var i = b.anzahl; i < b.bedarf; i++) html += '<li class="frei"><span class="av frei"></span><span class="pname leise">Platz frei</span></li>';
@@ -291,13 +295,17 @@
       var opts = IS.istKoord(ich()) ? S.db.personen.filter(function (p) { return p.aktiv !== false && !IS.dabei(t, p.id); }).map(function (p) { return '<option value="' + p.id + '">' + h(p.name) + '</option>'; }).join('') : '';
       html += '<div class="eintragen"><select id="eintragen-wer" aria-label="Person eintragen"><option value="">Person eintragen …</option>' + opts + '</select><button class="btn" data-a="eintragen" data-id="' + t.id + '">Eintragen</button></div><p class="leise klein">Für mündliche Zusagen. Die Person bekommt eine Mitteilung.</p>';
     }
+    if (t.teilnehmer.length && ph !== 'vorbei' && ph !== 'abgesagt') {
+      if (k) html += '<label class="feld kompakt"><span>Lead (Leitung des Workshops)</span><select data-a="lead-wahl" data-id="' + t.id + '"><option value="">– offen –</option>' + t.teilnehmer.map(function (x) { var p = IS.person(S.db, x.personId); return '<option value="' + x.personId + '"' + (t.leadId === x.personId ? ' selected' : '') + '>' + h(p ? p.name : '') + '</option>'; }).join('') + '</select></label>';
+      else if (istDabei && !t.leadId) html += '<button class="btn klein" data-a="ich-lead" data-id="' + t.id + '">' + ik('stern') + 'Ich übernehme die Leitung</button>';
+    }
     if (istDabei && ph !== 'vorbei' && ph !== 'abgesagt') html += '<button class="btn link-btn rot-text" data-a="abmelden" data-id="' + t.id + '">Ich kann doch nicht</button>';
     html += '</section>';
 
     // Auto
     if (t.auto !== 'kein') {
       var f = t.fahrerId && IS.person(S.db, t.fahrerId);
-      html += '<section class="karte"><div class="karte-kopf"><h3>Auto</h3></div><div class="zeile">' + ik('auto') + '<span><strong>' + h(IS.AUTOS[t.auto]) + '</strong><br>' + (f ? 'Fahrer: ' + h(f.name) : '<span class="warn-text">Fahrer noch offen</span>') + '</span></div>';
+      html += '<section class="karte"><div class="karte-kopf"><h3>Auto</h3></div><div class="zeile">' + ik('auto') + '<span><strong>' + h(IS.AUTOS[t.auto]) + '</strong>' + (t.autoVon ? ' · reserviert ' + h(t.autoVon + '–' + (t.autoBis || '')) : '') + '<br>' + (f ? 'Fahrer: ' + h(f.name) : '<span class="warn-text">Fahrer noch offen</span>') + '</span></div>';
       if (k && t.teilnehmer.length && ph !== 'vorbei') html += '<label class="feld kompakt"><span>Fahrer festlegen</span><select data-a="fahrer-wahl" data-id="' + t.id + '"><option value="">– offen –</option>' + t.teilnehmer.map(function (x) { var p = IS.person(S.db, x.personId); return '<option value="' + x.personId + '"' + (t.fahrerId === x.personId ? ' selected' : '') + '>' + h(p.name) + '</option>'; }).join('') + '</select></label>';
       else if (istDabei && !f) html += '<button class="btn" data-a="ich-fahre" data-id="' + t.id + '">' + ik('lenkrad') + 'Ich fahre</button>';
       else if (istDabei && f && f.id === S.wer) html += '<button class="btn link-btn" data-a="nicht-fahren" data-id="' + t.id + '">Doch nicht fahren</button>';
@@ -305,12 +313,13 @@
     }
 
     // Schule
-    html += '<section class="karte"><div class="karte-kopf"><h3>Schule</h3></div><div class="zeile">' + ik('schule') + '<span><strong>' + h(IS.schuleName(S.db, t)) + '</strong>' + (t.klasse ? '<br>Klasse/Gruppe: ' + h(t.klasse) : '') + '</span></div>' +
+    html += '<section class="karte"><div class="karte-kopf"><h3>Schule</h3></div><div class="zeile">' + ik('schule') + '<span><strong>' + h(IS.schuleName(S.db, t)) + '</strong>' + (t.ort ? ' · ' + h(t.ort) : '') + (t.klasse || t.schueler ? '<br>' + [t.klasse ? 'Klasse/Gruppe: ' + h(t.klasse) : '', t.schueler ? h(t.schueler) + ' Schüler*innen' : ''].filter(Boolean).join(' · ') : '') + (t.thema ? '<br>Thema: ' + h(t.thema) : '') + '</span></div>' +
       (t.adresse ? '<a class="zeile link" href="' + mapsLink(t.adresse) + '" target="_blank" rel="noopener">' + ik('ort') + '<span>' + h(t.adresse) + '<br><span class="klein">In Karten öffnen</span></span></a>' : '') +
       (t.kontaktName ? '<div class="zeile">' + ik('person') + '<span>' + h(t.kontaktName) + '<br><span class="leise klein">Ansprechperson</span></span>' + (t.kontaktTel ? '<a class="btn klein" href="' + telLink(t.kontaktTel) + '">' + ik('tel') + 'Anrufen</a>' : '') + (t.kontaktMail ? '<a class="btn klein" href="mailto:' + h(t.kontaktMail) + '">' + ik('mail') + 'Mail</a>' : '') + '</div>' : '') +
       (t.treffpunkt ? '<div class="zeile">' + ik('uhr') + '<span>Treffpunkt: ' + h(t.treffpunkt) + '</span></div>' : '') +
       (t.notiz ? '<div class="notiz">' + h(t.notiz) + '</div>' : '') + '</section>';
 
+    if (t.packliste) html += '<section class="karte"><div class="karte-kopf"><h3>Packliste</h3></div><div class="notiz blau-notiz">' + h(t.packliste) + '</div></section>';
     // Material zum Workshop
     var mat = t.workshopId ? S.db.material.filter(function (m) { return (m.workshopIds || []).indexOf(t.workshopId) >= 0; }) : [];
     if (mat.length) html += '<section class="karte"><div class="karte-kopf"><h3>Material</h3></div>' + mat.map(materialZeile).join('') + '</section>';
@@ -373,7 +382,8 @@
     var gewaehlt = S.ui.tag && S.ui.tag.slice(0, 7) === m ? S.ui.tag : (heute.slice(0, 7) === m ? heute : m + '-01');
     var erster = new Date(y, mo, 1), versatz = (erster.getDay() + 6) % 7, tage = new Date(y, mo + 1, 0).getDate();
     var html = '<div class="kal-leiste"><button class="icon-btn" data-a="monat" data-d="-1" aria-label="Voriger Monat">' + ik('zurueck') + '</button><h2>' + IS.MONAT[mo] + ' ' + y + '</h2><button class="icon-btn spiegel" data-a="monat" data-d="1" aria-label="Nächster Monat">' + ik('zurueck') + '</button>' +
-      '<div class="umschalter"><button class="' + (S.ui.kalListe ? '' : 'an') + '" data-a="kal-ansicht" data-v="">Monat</button><button class="' + (S.ui.kalListe ? 'an' : '') + '" data-a="kal-ansicht" data-v="1">Liste</button></div></div>';
+      '<div class="umschalter"><button class="' + (S.ui.kalListe ? '' : 'an') + '" data-a="kal-ansicht" data-v="">Monat</button><button class="' + (S.ui.kalListe ? 'an' : '') + '" data-a="kal-ansicht" data-v="1">Liste</button></div>' +
+      (koord() ? '<button class="btn klein excel-btn" data-a="export" data-m="' + m + '" title="Als Excel-Tabelle herunterladen">' + ik('tabelle') + '<span>Excel</span></button>' : '') + '</div>';
     if (S.ui.kalListe) {
       var alle = sortiert(S.db.termine.filter(function (t) { return t.datum.slice(0, 7) === m; }));
       return { titel: 'Kalender', html: html + (alle.length ? alle.map(function (t) { return terminKarte(t, { zusage: true }); }).join('') : leer('kalender', 'Keine Termine in diesem Monat', '')), fab: true };
@@ -407,18 +417,23 @@
       S.db.schulen.map(function (s) { return '<option value="' + s.id + '"' + (t.schuleId === s.id ? ' selected' : '') + '>' + h(s.name) + '</option>'; }).join('') +
       '<option value="_frei"' + (!neu && !t.schuleId ? ' selected' : '') + '>Andere Schule …</option></select></label>' +
       '<label class="feld' + (!neu && !t.schuleId ? '' : ' versteckt') + '" id="schule-frei"><span>Name der Schule</span><input name="schuleText" value="' + h(t.schuleText || '') + '"></label>' +
+      '<div class="reihe"><label class="feld"><span>Ort</span><input name="ort" value="' + h(t.ort || '') + '" placeholder="z. B. Graz"></label>' +
+      '<label class="feld"><span>Schüleranzahl</span><input name="schueler" inputmode="numeric" value="' + h(t.schueler || '') + '" placeholder="z. B. 22"></label></div>' +
+      '<label class="feld"><span>Thema / Schwerpunkt (optional)</span><input name="thema" value="' + h(t.thema || '') + '" placeholder="z. B. Junior Company Ideenfindung"></label>' +
       '<div class="reihe"><label class="feld"><span>Datum</span><input type="date" name="datum" required value="' + h(t.datum) + '"></label>' +
       '<label class="feld"><span>Beginn</span><input type="time" name="beginn" required value="' + h(t.beginn) + '"></label>' +
       '<label class="feld"><span>Ende</span><input type="time" name="ende" required value="' + h(t.ende) + '"></label></div>' +
       '<div class="reihe"><label class="feld"><span>Klasse / Gruppe</span><input name="klasse" value="' + h(t.klasse || '') + '" placeholder="z. B. 3B"></label>' +
       '<label class="feld schmal"><span>Personen</span><div class="stepper"><button type="button" data-a="step" data-d="-1" aria-label="Weniger">−</button><input name="bedarf" inputmode="numeric" value="' + h(t.bedarf) + '"><button type="button" data-a="step" data-d="1" aria-label="Mehr">+</button></div></label></div>' +
-      '<fieldset class="feld"><legend>Auto</legend><div class="segment">' + ['fh', 'miet', 'eigen', 'kein'].map(function (a) { return '<label><input type="radio" name="auto" value="' + a + '"' + (t.auto === a ? ' checked' : '') + '><span>' + IS.AUTOS[a].replace(' Auto', '').replace('Eigenes', 'Eigenes') + '</span></label>'; }).join('') + '</div></fieldset>' +
+      '<fieldset class="feld"><legend>Auto</legend><div class="segment">' + ['fh', 'miet', 'eigen', 'kein'].map(function (a) { return '<label><input type="radio" name="auto" data-a="auto-wahl" value="' + a + '"' + (t.auto === a ? ' checked' : '') + '><span>' + IS.AUTOS[a].replace(' Auto', '').replace('Eigenes', 'Eigenes') + '</span></label>'; }).join('') + '</div></fieldset>' +
+      '<div class="reihe' + (t.auto === 'kein' ? ' versteckt' : '') + '" id="auto-zeit"><label class="feld"><span>Auto reserviert von</span><input type="time" name="autoVon" value="' + h(t.autoVon || '') + '"></label><label class="feld"><span>bis</span><input type="time" name="autoBis" value="' + h(t.autoBis || '') + '"></label></div>' +
       '<label class="feld"><span>Treffpunkt (optional)</span><input name="treffpunkt" value="' + h(t.treffpunkt || '') + '" placeholder="z. B. 7:45 Büro"></label>' +
       '<details class="unterteil"' + (neu ? '' : ' open') + '><summary>Adresse und Ansprechperson</summary>' +
       '<label class="feld"><span>Adresse</span><input name="adresse" value="' + h(t.adresse || '') + '"></label>' +
       '<label class="feld"><span>Ansprechperson</span><input name="kontaktName" value="' + h(t.kontaktName || '') + '"></label>' +
       '<div class="reihe"><label class="feld"><span>Telefon</span><input name="kontaktTel" type="tel" value="' + h(t.kontaktTel || '') + '"></label><label class="feld"><span>E-Mail</span><input name="kontaktMail" type="email" value="' + h(t.kontaktMail || '') + '"></label></div>' +
       '<p class="leise klein">Wird beim Auswählen der Schule automatisch ausgefüllt.</p></details>' +
+      '<label class="feld"><span>Material / Packliste</span><textarea name="packliste" rows="2" placeholder="Wird vom Workshop vorgeschlagen">' + h(t.packliste || '') + '</textarea></label>' +
       '<label class="feld"><span>Notiz fürs Team (optional)</span><textarea name="notiz" rows="2">' + h(t.notiz || '') + '</textarea></label>' +
       (neu ? '<label class="check"><input type="checkbox" name="sofortFrei"><span><strong>Sofort für alle öffnen</strong><br><span class="leise klein">Ohne ' + S.db.einstellungen.vorrechtStunden + ' Stunden Vorrecht der Koordination</span></span></label>' : '') +
       '<div class="knoepfe klebe"><a class="btn" href="' + (neu ? '#/start' : '#/t/' + t.id) + '">Abbrechen</a><button class="btn blau" type="submit">' + (neu ? 'Termin anlegen' : 'Speichern') + '</button></div></form>';
@@ -491,6 +506,7 @@
     html += '<h2 class="abschnitt">Projekte</h2>' + (liste.length ? liste.map(function (p) {
       var fertig = p.aufgaben.filter(function (a) { return a.erledigt; }).length, n = p.aufgaben.length;
       return '<a class="karte projekt' + (p.status !== 'aktiv' ? ' inaktiv' : '') + '" href="#/projekt/' + p.id + '"><div class="karte-kopf"><h3>' + h(p.name) + '</h3>' + (p.status !== 'aktiv' ? '<span class="pill grau">Abgeschlossen</span>' : '') + '</div>' +
+        (p.stand || p.bezirk ? '<p class="klein"><strong>' + h(p.stand || '') + '</strong>' + (p.bezirk ? ' · ' + h(p.bezirk) : '') + '</p>' : '') +
         (p.beschreibung ? '<p class="leise klein">' + h(p.beschreibung) + '</p>' : '') + '<div class="fortschritt"><i style="width:' + (n ? Math.round(fertig / n * 100) : 0) + '%"></i></div><span class="leise klein">' + fertig + ' von ' + n + ' Aufgaben erledigt</span></a>';
     }).join('') : leer('projekt', 'Noch keine Projekte', ''));
     return { titel: 'Projekte', zurueck: true, html: html };
@@ -506,7 +522,8 @@
     var p = IS.finde(S.db.projekte, r.id);
     if (!p) return { titel: 'Projekt', zurueck: true, html: leer('warn', 'Nicht gefunden', '') };
     var offen = p.aufgaben.filter(function (a) { return !a.erledigt; }), fertig = p.aufgaben.filter(function (a) { return a.erledigt; });
-    var html = '<section class="karte"><div class="karte-kopf"><h2>' + h(p.name) + '</h2>' + (koord() ? '<button class="icon-btn" data-a="projekt-edit" data-id="' + p.id + '" aria-label="Projekt bearbeiten">' + ik('stift') + '</button>' : '') + '</div>' + (p.beschreibung ? '<p class="leise">' + h(p.beschreibung) + '</p>' : '') + '</section>';
+    var html = '<section class="karte"><div class="karte-kopf"><h2>' + h(p.name) + '</h2>' + (koord() ? '<button class="icon-btn" data-a="projekt-edit" data-id="' + p.id + '" aria-label="Projekt bearbeiten">' + ik('stift') + '</button>' : '') + '</div>' + (p.beschreibung ? '<p class="leise">' + h(p.beschreibung) + '</p>' : '') +
+      (p.stand || p.bezirk || (p.verantwortlich || []).length ? '<p class="klein">' + [p.stand ? 'Stand: <strong>' + h(p.stand) + '</strong>' : '', p.bezirk ? 'Bezirk: ' + h(p.bezirk) : '', (p.verantwortlich || []).length ? 'Verantwortung: ' + h(p.verantwortlich.map(function (id) { var x = IS.person(S.db, id); return x ? x.name : ''; }).filter(Boolean).join(', ')) : ''].filter(Boolean).join(' · ') + '</p>' : '') + '</section>';
     html += '<div class="abschnitt-zeile"><h2 class="abschnitt">Aufgaben</h2>' + (koord() ? '<button class="btn" data-a="aufgabe-neu" data-p="' + p.id + '">' + ik('plus') + 'Aufgabe</button>' : '') + '</div>';
     html += '<div class="karte liste">' + (offen.length ? offen.map(function (a) { return aufgabeCheck(p, a); }).join('') : '<p class="leise pad">Keine offenen Aufgaben.</p>') + '</div>';
     if (fertig.length) html += '<details class="vorbei"><summary>Erledigt (' + fertig.length + ')</summary><div class="karte liste">' + fertig.map(function (a) { return aufgabeCheck(p, a); }).join('') + '</div></details>';
@@ -581,7 +598,7 @@
       z('#/nachrichten', 'nachricht', 'Nachrichten', k ? 'An alle schreiben, Pinnwand' : 'Pinnwand der Koordination') +
       z('#/projekte', 'projekt', 'Projekte & Aufgaben', '') +
       (k ? '' : z('#/material', 'material', 'Material', '')) +
-      (k ? z('#/material', 'material', 'Material', 'Bibliothek mit Versionen') + z('#/listen', 'schule', 'Schulen & Workshops', 'Listen für neue Termine') + z('#/protokoll', 'protokoll', 'Protokoll', 'Wer hat wann was gemacht') : '') +
+      (k ? z('#/material', 'material', 'Material', 'Bibliothek mit Versionen') + '<button class="listen-zeile" data-a="export"><span class="av eckig">' + ik('tabelle') + '</span><span class="lz-text"><strong>Excel-Export</strong><span class="leise klein">Termine eines Monats als Tabelle</span></span><span class="pfeil">›</span></button>' + z('#/listen', 'schule', 'Schulen & Workshops', 'Listen für neue Termine') + z('#/protokoll', 'protokoll', 'Protokoll', 'Wer hat wann was gemacht') : '') +
       z('#/einstellungen', 'zahnrad', 'Einstellungen', admin() ? 'Konto, Automatik' : 'Konto, Mitteilungen') + '</div>';
     return { titel: 'Mehr', html: html };
   };
@@ -723,6 +740,7 @@
     frage('Abmelden?', (kurz ? 'Der Termin ist schon bald. ' : '') + 'Die Koordination bekommt sofort Bescheid' + (kurz ? ' und es wird automatisch Ersatz gesucht.' : '.'), 'Abmelden', true, true).then(function (g) { if (g) tun('termin.abmelden', { id: t.id, grund: g === true ? '' : g }, 'Abgemeldet'); });
   };
   A['ich-fahre'] = function (el) { tun('termin.fahrer', { id: el.dataset.id, personId: S.wer }, 'Danke! Du bist als Fahrer eingetragen.'); };
+  A['ich-lead'] = function (el) { tun('termin.lead', { id: el.dataset.id, personId: S.wer }, 'Du hast die Leitung übernommen.'); };
   A['nicht-fahren'] = function (el) { tun('termin.fahrer', { id: el.dataset.id, personId: null }, 'Ausgetragen'); };
   A.freigeben = function (el) { frage('Für alle öffnen?', 'Alle Teammitglieder bekommen jetzt eine Mitteilung. Danach gilt: wer zuerst zusagt.', 'Jetzt öffnen').then(function (ok) { if (ok) tun('termin.freigeben', { id: el.dataset.id }, 'Für alle geöffnet'); }); };
   A.eintragen = function (el) { var pid = document.getElementById('eintragen-wer').value; if (!pid) { toast('Bitte eine Person wählen', 'fehler'); return; } tun('termin.eintragen', { id: el.dataset.id, personId: pid }, 'Eingetragen'); };
@@ -782,6 +800,38 @@
   function b64zuBytes(b) { var p = '='.repeat((4 - b.length % 4) % 4), r = atob((b + p).replace(/-/g, '+').replace(/_/g, '/')), a = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; }
   function pushMoeglich() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
   function pushHierAktiv() { return DEMO_MODUS ? !!(ich() && ich().push) : pushMoeglich() && Notification.permission === 'granted' && !!(ich() && ich().push); }
+  function monatsName(mo) { return IS.MONAT[+mo.slice(5, 7) - 1] + ' ' + mo.slice(0, 4); }
+  function plusMonate(mo, n) { var d = new Date(+mo.slice(0, 4), +mo.slice(5, 7) - 1 + n, 1); return d.getFullYear() + '-' + (d.getMonth() < 9 ? '0' : '') + (d.getMonth() + 1); }
+  A.export = function (el) {
+    var heute = IS.datumVon(jetzt()).slice(0, 7), start = (el && el.dataset.m) || heute;
+    var monate = IS.monateZwischen(plusMonate(heute, -24), plusMonate(heute, 24));
+    var opt = function (sel) { return monate.map(function (m) { return '<option value="' + m + '"' + (m === sel ? ' selected' : '') + '>' + monatsName(m) + '</option>'; }).join(''); };
+    var sj = +heute.slice(5, 7) >= 9 ? +heute.slice(0, 4) : +heute.slice(0, 4) - 1;
+    dialog('Excel-Export', '<form class="formular" data-f="export"><p class="leise">Alle Termine im Layout eurer Tabelle „Workshop Termine“ – mit Ort, Auto, Fahrer*in, Personen (Lead), Thema, Schüleranzahl und Packliste.</p>' +
+      '<div class="chips export-schnell"><button type="button" class="chip-btn" data-a="export-zeit" data-von="' + heute + '" data-bis="' + heute + '">Dieser Monat</button><button type="button" class="chip-btn" data-a="export-zeit" data-von="' + plusMonate(heute, 1) + '" data-bis="' + plusMonate(heute, 1) + '">Nächster Monat</button><button type="button" class="chip-btn" data-a="export-zeit" data-von="' + sj + '-09" data-bis="' + (sj + 1) + '-08">Schuljahr ' + sj + '/' + String(sj + 1).slice(2) + '</button></div>' +
+      '<div class="reihe"><label class="feld"><span>Von</span><select name="von">' + opt(start) + '</select></label><label class="feld"><span>Bis</span><select name="bis">' + opt(start) + '</select></label></div>' +
+      '<label class="check"><input type="checkbox" name="abgesagte" checked><span>Abgesagte Termine mitnehmen (rot markiert)</span></label>' +
+      '<label class="check"><input type="checkbox" name="initiativen" checked><span>Blatt „Initiativen“ aus den Projekten</span></label>' +
+      '<div class="knoepfe"><button class="btn blau" type="submit">' + ik('tabelle') + 'Excel herunterladen</button></div></form>');
+  };
+  A['export-zeit'] = function (el) { var f = el.closest('form'); f.von.value = el.dataset.von; f.bis.value = el.dataset.bis; };
+  var exportFormular = function (d) {
+    if (d.bis < d.von) { var t = d.von; d.von = d.bis; d.bis = t; }
+    try {
+      var daten = IS.exportDaten(S.db, d.von, d.bis, { abgesagte: d.abgesagte });
+      var anzahl = daten.monate.reduce(function (a, m) { return a + m.zeilen.length; }, 0);
+      var heute = IS.datumVon(jetzt()).split('-').reverse().join('.');
+      var zr = d.von === d.bis ? monatsName(d.von) : monatsName(d.von) + ' – ' + monatsName(d.bis);
+      var bytes = XLSX_EXPORT.erstellen(daten, { info: 'Export vom ' + heute + ' · ' + zr + ' · ' + anzahl + (anzahl === 1 ? ' Termin' : ' Termine'), initiativen: d.initiativen });
+      var name = 'InnoSchool_Workshops_' + d.von + (d.bis !== d.von ? '_bis_' + d.bis : '') + '.xlsx';
+      var blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+      schliessen();
+      toast('Excel erstellt: ' + anzahl + (anzahl === 1 ? ' Termin' : ' Termine') + (DEMO_MODUS ? ' (in der Claude-Vorschau sind Downloads gesperrt – am Server klappt es)' : ''), 'ok', 4500);
+    } catch (e) { console.error(e); toast('Export fehlgeschlagen: ' + e.message, 'fehler'); }
+  };
   A['push-an'] = function () {
     if (DEMO_MODUS) { tun('person.einstellungen', { push: true }, 'Mitteilungen aktiviert'); return; }
     if (!S.status.vapid) { toast('Handy-Mitteilungen sind am Server noch nicht eingerichtet. Erinnerungen kommen per E-Mail.', 'info', 4500); return; }
@@ -807,18 +857,22 @@
 
   function schuleFormular(s) {
     return '<form class="formular" data-f="schule">' + (s.id ? '<input type="hidden" name="id" value="' + s.id + '">' : '') +
-      '<label class="feld"><span>Name</span><input name="name" required value="' + h(s.name || '') + '"></label><label class="feld"><span>Adresse</span><input name="adresse" value="' + h(s.adresse || '') + '"></label>' +
+      '<label class="feld"><span>Name</span><input name="name" required value="' + h(s.name || '') + '"></label><div class="reihe"><label class="feld"><span>Adresse</span><input name="adresse" value="' + h(s.adresse || '') + '"></label><label class="feld schmal"><span>Ort</span><input name="ort" value="' + h(s.ort || '') + '"></label></div>' +
       '<label class="feld"><span>Ansprechperson</span><input name="kontaktName" value="' + h(s.kontaktName || '') + '"></label><div class="reihe"><label class="feld"><span>Telefon</span><input name="kontaktTel" type="tel" value="' + h(s.kontaktTel || '') + '"></label><label class="feld"><span>E-Mail</span><input name="kontaktMail" type="email" value="' + h(s.kontaktMail || '') + '"></label></div>' +
       '<label class="feld"><span>Notiz</span><textarea name="notiz" rows="2">' + h(s.notiz || '') + '</textarea></label><div class="knoepfe">' + (s.id ? '<button type="button" class="btn rot-text" data-a="listen-loeschen" data-v="schule" data-id="' + s.id + '">Löschen</button>' : '') + '<button class="btn blau" type="submit">Speichern</button></div></form>';
   }
   function workshopFormular(w) {
     return '<form class="formular" data-f="workshop">' + (w.id ? '<input type="hidden" name="id" value="' + w.id + '">' : '') +
       '<label class="feld"><span>Name</span><input name="name" required value="' + h(w.name || '') + '"></label><div class="reihe"><label class="feld"><span>Dauer (Minuten)</span><input name="dauer" inputmode="numeric" value="' + h(w.dauer) + '"></label><label class="feld"><span>Personen</span><input name="bedarf" inputmode="numeric" value="' + h(w.bedarf) + '"></label></div>' +
-      '<label class="feld"><span>Beschreibung / was mitnehmen</span><textarea name="beschreibung" rows="3">' + h(w.beschreibung || '') + '</textarea></label><div class="knoepfe">' + (w.id ? '<button type="button" class="btn rot-text" data-a="listen-loeschen" data-v="workshop" data-id="' + w.id + '">Löschen</button>' : '') + '<button class="btn blau" type="submit">Speichern</button></div></form>';
+      '<label class="feld"><span>Packliste (wird bei neuen Terminen vorgeschlagen)</span><textarea name="packliste" rows="2">' + h(w.packliste || '') + '</textarea></label>' +
+      '<label class="feld"><span>Beschreibung</span><textarea name="beschreibung" rows="2">' + h(w.beschreibung || '') + '</textarea></label><div class="knoepfe">' + (w.id ? '<button type="button" class="btn rot-text" data-a="listen-loeschen" data-v="workshop" data-id="' + w.id + '">Löschen</button>' : '') + '<button class="btn blau" type="submit">Speichern</button></div></form>';
   }
   function projektFormular(p) {
     return '<form class="formular" data-f="projekt">' + (p.id ? '<input type="hidden" name="id" value="' + p.id + '">' : '') +
       '<label class="feld"><span>Name</span><input name="name" required value="' + h(p.name || '') + '"></label><label class="feld"><span>Beschreibung</span><textarea name="beschreibung" rows="3">' + h(p.beschreibung || '') + '</textarea></label>' +
+      '<div class="reihe"><label class="feld"><span>Stand</span><input name="stand" list="stand-vorschlaege" value="' + h(p.stand || '') + '" placeholder="z. B. Alignments on-going"></label><label class="feld"><span>Bezirk / Region</span><input name="bezirk" value="' + h(p.bezirk || '') + '"></label></div>' +
+      '<datalist id="stand-vorschlaege"><option value="noch nicht gestartet"><option value="Konzept in Erarbeitung"><option value="Alignments on-going"><option value="laufend"><option value="Kurz vor Abschluss"></datalist>' +
+      '<fieldset class="feld"><legend>Verantwortung</legend><div class="chips">' + S.db.personen.filter(function (x) { return x.aktiv !== false; }).map(function (x) { return '<label><input type="checkbox" name="v_' + x.id + '"' + ((p.verantwortlich || []).indexOf(x.id) >= 0 ? ' checked' : '') + '><span>' + h(x.name) + '</span></label>'; }).join('') + '</div></fieldset>' +
       (p.id ? '<label class="check"><input type="checkbox" name="abgeschlossen"' + (p.status === 'abgeschlossen' ? ' checked' : '') + '><span>Abgeschlossen</span></label>' : '') +
       '<div class="knoepfe">' + (p.id ? '<button type="button" class="btn rot-text" data-a="projekt-loeschen" data-id="' + p.id + '">Löschen</button>' : '') + '<button class="btn blau" type="submit">Speichern</button></div></form>';
   }
@@ -848,6 +902,7 @@
     return o;
   }
   var F = {};
+  F.export = function (d) { exportFormular(d); };
   F.termin = function (d) {
     if (d.workshopId === '_frei') d.workshopId = ''; else d.workshopText = '';
     if (d.schuleId === '_frei') d.schuleId = ''; else d.schuleText = '';
@@ -861,7 +916,7 @@
   function zuWenn(r) { if (r) schliessen(); }
   F.schule = function (d) { tun('schule.speichern', d, 'Gespeichert').then(zuWenn); };
   F.workshop = function (d) { tun('workshop.speichern', d, 'Gespeichert').then(zuWenn); };
-  F.projekt = function (d) { d.status = d.abgeschlossen ? 'abgeschlossen' : 'aktiv'; tun('projekt.speichern', d, 'Gespeichert').then(function (r) { if (r) { schliessen(); if (!d.id) geh('projekt/' + r.id); } }); };
+  F.projekt = function (d) { d.status = d.abgeschlossen ? 'abgeschlossen' : 'aktiv'; d.verantwortlich = S.db.personen.filter(function (x) { return d['v_' + x.id]; }).map(function (x) { return x.id; }); tun('projekt.speichern', d, 'Gespeichert').then(function (r) { if (r) { schliessen(); if (!d.id) geh('projekt/' + r.id); } }); };
   F.aufgabe = function (d) { tun('aufgabe.speichern', d, 'Gespeichert').then(zuWenn); };
   F.material = function (d) {
     d.workshopIds = S.db.workshops.filter(function (w) { return d['ws_' + w.id]; }).map(function (w) { return w.id; });
@@ -915,6 +970,7 @@
       var w = IS.finde(S.db.workshops, el.value);
       if (w) {
         f.bedarf.value = w.bedarf;
+        if (!f.packliste.value || f.packliste.dataset.auto === '1') { f.packliste.value = w.packliste || ''; f.packliste.dataset.auto = '1'; }
         if (f.beginn.value) { var ende = IS.lokalMs('2000-01-01', f.beginn.value) + w.dauer * 60000; f.ende.value = IS.zeitVon(ende); }
       }
       return;
@@ -922,9 +978,11 @@
     if (a === 'schule-wahl') {
       var fo = el.form; document.getElementById('schule-frei').classList.toggle('versteckt', el.value !== '_frei');
       var s = IS.finde(S.db.schulen, el.value);
-      if (s) { fo.adresse.value = s.adresse || ''; fo.kontaktName.value = s.kontaktName || ''; fo.kontaktTel.value = s.kontaktTel || ''; fo.kontaktMail.value = s.kontaktMail || ''; }
+      if (s) { fo.ort.value = s.ort || ''; fo.adresse.value = s.adresse || ''; fo.kontaktName.value = s.kontaktName || ''; fo.kontaktTel.value = s.kontaktTel || ''; fo.kontaktMail.value = s.kontaktMail || ''; }
       return;
     }
+    if (a === 'auto-wahl') { document.getElementById('auto-zeit').classList.toggle('versteckt', el.value === 'kein'); return; }
+    if (a === 'lead-wahl') { tun('termin.lead', { id: el.dataset.id, personId: el.value || null }, el.value ? 'Lead festgelegt' : 'Lead entfernt'); return; }
     if (el.name === 'beginn' && el.form && el.form.dataset.f === 'termin') {
       var wsel = IS.finde(S.db.workshops, el.form.workshopId.value);
       if (wsel && el.value) el.form.ende.value = IS.zeitVon(IS.lokalMs('2000-01-01', el.value) + wsel.dauer * 60000);

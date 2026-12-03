@@ -5,7 +5,7 @@ const u = (p) => new URL(p, import.meta.url);
 const l = (p) => readFileSync(u(p), 'utf8');
 const s = (js) => js.replace(/<\/script/gi, '<\\/script');
 const html = l('./src/shell.html').replace('/*__CSS__*/', () => l('./src/app.css')).replace('/*__LOGIC__*/', () => s(l('./src/logic.js')))
-  .replace('/*__DEMO__*/', () => s(l('./src/demo.js'))).replace('/*__APP__*/', () => s(l('./src/app.js')));
+  .replace('/*__DEMO__*/', () => s(l('./src/demo.js'))).replace('/*__XLSX__*/', () => s(l('./src/xlsx.js'))).replace('/*__APP__*/', () => s(l('./src/app.js')));
 mkdirSync(u('./server/pb_public/'), { recursive: true });
 mkdirSync(u('./server/pb_hooks/lib/'), { recursive: true });
 writeFileSync(u('./index.html'), html);                 // Demo (läuft auch ohne Server)

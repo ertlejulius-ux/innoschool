@@ -111,3 +111,38 @@ test('Fehler lassen die Datenbank unverändert', () => {
   assert.throws(() => run(db, 'flo', 'termin.speichern', { id, datum: '2027-02-30', beginn: '09:00', ende: '10:00', bedarf: 2, workshopText: 'a', schuleText: 'b' }));
   assert.strictEqual(JSON.stringify(db), vorher);
 });
+
+test('Lead: Team übernimmt selbst, Koordination legt fest, Austragen entfernt Lead', () => {
+  let { db, id } = neuerTermin(basis(), { sofortFrei: true });
+  db = run(db, 'lis', 'termin.zusagen', { id }).db;
+  db = run(db, 'max', 'termin.zusagen', { id }).db;
+  db = run(db, 'lis', 'termin.lead', { id, personId: 'lis' }).db;
+  assert.throws(() => run(db, 'max', 'termin.lead', { id, personId: 'max' }), /Leitung/);
+  db = run(db, 'lis', 'termin.abmelden', { id }).db;
+  assert.strictEqual(db.termine[0].leadId, null);
+});
+
+test('Excel-Export: Monate, Rollen, Abgesagte, Initiativen', () => {
+  let { db, id } = neuerTermin(basis(), { sofortFrei: true, ort: 'Graz', schueler: '22', packliste: 'Moderationskoffer', autoVon: '07:00', autoBis: '13:00', thema: 'Pitch', klasse: '4A' });
+  db = run(db, 'lis', 'termin.zusagen', { id }).db;
+  db = run(db, 'max', 'termin.zusagen', { id }).db;
+  db = run(db, 'flo', 'termin.lead', { id, personId: 'lis' }).db;
+  db = run(db, 'flo', 'termin.fahrer', { id, personId: 'lis' }).db;
+  const b = neuerTermin(db, { sofortFrei: true, datum: '2027-01-25', auto: 'kein' });
+  db = run(b.db, 'flo', 'termin.absagen', { id: b.id }).db;
+  db = run(db, 'flo', 'projekt.speichern', { name: 'Recruitment', stand: 'Kurz vor Abschluss', bezirk: 'alle', verantwortlich: ['flo', 'jul'] }).db;
+  const pid = db.projekte[0].id;
+  db = run(db, 'flo', 'aufgabe.speichern', { projektId: pid, titel: 'Innoday', faellig: '2027-02-01' }).db;
+  const x = IS.exportDaten(db, '2026-12', '2027-02');
+  assert.deepStrictEqual(x.monate.map((m) => m.titel), ['12/26', '01/27', '02/27']);
+  const z = x.monate[1].zeilen;
+  assert.strictEqual(z.length, 2);
+  assert.strictEqual(z[0].personen, 'Lisa (Lead, Autofahrer*in)\nMax');
+  assert.strictEqual(z[0].auto, 'JA (FH-Auto)');
+  assert.strictEqual(z[0].autoZeit, '07:00 - 13:00');
+  assert.strictEqual(z[0].schule, 'MS Test (4A)');
+  assert.strictEqual(z[0].thema, 'KI – Pitch');
+  assert.ok(z[1].abgesagt);
+  assert.strictEqual(IS.exportDaten(db, '2027-01', '2027-01', { abgesagte: false }).monate[0].zeilen.length, 1);
+  assert.deepStrictEqual(x.initiativen[0], { name: 'Recruitment', stand: 'Kurz vor Abschluss', beschreibung: '', verantwortung: 'Florian, Julius', naechster: 'Innoday (bis 01.02.2027)', bezirk: 'alle' });
+});

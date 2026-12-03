@@ -363,6 +363,16 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--b
 .liste-num li { margin: 4px 0; }
 .links-text { text-align: left; margin-top: 18px; }
 code { font: 13px ui-monospace, Menlo, Consolas, monospace; background: var(--grau-h); padding: 1px 5px; border-radius: 5px; }
+.tag.lead { background: var(--lila-h); color: var(--lila); }
+.blau-notiz { background: var(--blau-h); margin-top: 0; }
+.excel-btn { margin-left: 8px; color: #13793A; border-color: #BFE3CB; }
+.excel-btn .ik { color: #13793A; }
+.export-schnell { margin: 4px 0 14px; }
+.chip-btn { padding: 7px 13px; border: 1px solid #D3D8E0; border-radius: 999px; background: #fff; font-size: 14px; font-weight: 600; cursor: pointer; }
+.chip-btn:hover { border-color: var(--blau); color: var(--blau); }
+@media (max-width: 420px) { .excel-btn span { display: none; } }
+.kal-leiste h2 { white-space: nowrap; }
+@media (max-width: 420px) { .umschalter button { padding: 6px 9px; } .kal-leiste { gap: 2px; } }
 
 </style>
 </head>
@@ -550,9 +560,13 @@ var IS = (function () {
     var zeitGeaendert = !neu && (t.datum !== d.datum || t.beginn !== d.beginn || t.ende !== d.ende);
     t.datum = d.datum; t.beginn = d.beginn; t.ende = d.ende; t.bedarf = bedarf;
     t.adresse = text(d.adresse, 200); t.klasse = text(d.klasse, 80);
+    t.ort = text(d.ort, 80); t.thema = text(d.thema, 200); t.schueler = text(d.schueler, 20); t.packliste = text(d.packliste, 1000);
     t.kontaktName = text(d.kontaktName, 100); t.kontaktTel = text(d.kontaktTel, 40); t.kontaktMail = text(d.kontaktMail, 120);
     t.auto = AUTOS[d.auto] ? d.auto : 'kein';
     if (t.auto === 'kein') t.fahrerId = null;
+    t.autoVon = t.auto !== 'kein' && istZeit(d.autoVon) ? d.autoVon : '';
+    t.autoBis = t.auto !== 'kein' && istZeit(d.autoBis) ? d.autoBis : '';
+    if (t.autoVon && t.autoBis && t.autoBis <= t.autoVon) throw Fehler('Die Autoreservierung muss nach dem Beginn enden.');
     t.treffpunkt = text(d.treffpunkt, 200); t.notiz = text(d.notiz, 2000);
     if (neu) {
       t.vorrechtBis = d.sofortFrei ? T.jetzt : T.jetzt + T.db.einstellungen.vorrechtStunden * STUNDE;
@@ -597,6 +611,7 @@ var IS = (function () {
     var war = besetzung(t).frei === 0;
     t.teilnehmer = t.teilnehmer.filter(function (x) { return x.personId !== pid; });
     if (t.fahrerId === pid) t.fahrerId = null;
+    if (t.leadId === pid) t.leadId = null;
     protokoll(T, logText, t.id);
     meldeKoord(T, 'Abmeldung', logText + ' – ' + terminTitel(T.db, t) + ', ' + datumKurz(t.datum), t.id, 'abmeldung', T.wer);
     // Kurzfristig wieder frei → gleich Ersatz suchen
@@ -639,6 +654,19 @@ var IS = (function () {
     t.fahrerId = pid;
     protokoll(T, pid ? 'Fahrer: ' + person(T.db, pid).name : 'Fahrer entfernt', t.id);
     if (pid && pid !== T.wer) melde(T, pid, 'Du fährst', terminTitel(T.db, t) + ', ' + datumKurz(t.datum) + ' – ' + AUTOS[t.auto], t.id, 'fahrer');
+    return { ok: true };
+  };
+
+  AKTIONEN['termin.lead'] = function (T, d) {
+    var t = termin(T, d.id), ich = person(T.db, T.wer), pid = d.personId || null;
+    if (!istKoord(ich)) {
+      if (pid && (pid !== ich.id || t.leadId)) throw Fehler('Die Leitung hat schon jemand übernommen.', 409);
+      if (!pid && t.leadId !== ich.id) throw Fehler('Nur die Koordination kann die Leitung ändern.', 403);
+    }
+    if (pid && !dabei(t, pid)) throw Fehler('Die Leitung muss beim Termin eingetragen sein.');
+    t.leadId = pid;
+    protokoll(T, pid ? 'Lead: ' + person(T.db, pid).name : 'Lead entfernt', t.id);
+    if (pid && pid !== T.wer) melde(T, pid, 'Du hast die Leitung', terminTitel(T.db, t) + ', ' + datumKurz(t.datum), t.id, 'lead');
     return { ok: true };
   };
 
@@ -726,7 +754,7 @@ var IS = (function () {
     var s = d.id ? finde(T.db.schulen, d.id) : { id: neueId('s') };
     if (!s) throw Fehler('Schule nicht gefunden.', 404);
     s.name = text(d.name, 160); if (!s.name) throw Fehler('Bitte einen Namen eingeben.');
-    s.adresse = text(d.adresse, 200); s.kontaktName = text(d.kontaktName, 100); s.kontaktTel = text(d.kontaktTel, 40);
+    s.adresse = text(d.adresse, 200); s.ort = text(d.ort, 80); s.kontaktName = text(d.kontaktName, 100); s.kontaktTel = text(d.kontaktTel, 40);
     s.kontaktMail = text(d.kontaktMail, 120); s.notiz = text(d.notiz, 1000);
     if (!d.id) T.db.schulen.push(s);
     return { id: s.id };
@@ -748,6 +776,7 @@ var IS = (function () {
     w.dauer = dauer > 0 && dauer <= 600 ? dauer : 120;
     w.bedarf = bedarf >= 1 && bedarf <= 10 ? bedarf : 2;
     w.beschreibung = text(d.beschreibung, 2000);
+    w.packliste = text(d.packliste, 1000);
     if (!d.id) T.db.workshops.push(w);
     return { id: w.id };
   };
@@ -768,6 +797,8 @@ var IS = (function () {
     p.name = text(d.name, 120); if (!p.name) throw Fehler('Bitte einen Namen eingeben.');
     p.beschreibung = text(d.beschreibung, 2000);
     p.status = d.status === 'abgeschlossen' ? 'abgeschlossen' : 'aktiv';
+    p.stand = text(d.stand, 120); p.bezirk = text(d.bezirk, 120);
+    p.verantwortlich = (d.verantwortlich || []).filter(function (id) { return person(T.db, id); });
     if (!d.id) T.db.projekte.push(p);
     return { id: p.id };
   };
@@ -895,11 +926,11 @@ var IS = (function () {
   /* ---------- Automatik ---------- */
   function namen(db, t) { return t.teilnehmer.map(function (x) { var p = person(db, x.personId); return p ? p.name : '?'; }).join(', '); }
   function details(db, t) {
-    var f = t.fahrerId && person(db, t.fahrerId);
+    var f = t.fahrerId && person(db, t.fahrerId), l = t.leadId && person(db, t.leadId);
     return workshopName(db, t) + ', ' + datumLang(t.datum) + ', ' + t.beginn + '–' + t.ende + '\n' + schuleName(db, t) +
       (t.kontaktName ? '\nAnsprechperson: ' + t.kontaktName + (t.kontaktTel ? ', ' + t.kontaktTel : '') : '') +
-      '\nTeam: ' + namen(db, t) + '\nAuto: ' + AUTOS[t.auto] + (t.auto !== 'kein' ? ' – Fahrer: ' + (f ? f.name : 'noch offen') : '') +
-      (t.treffpunkt ? '\nTreffpunkt: ' + t.treffpunkt : '');
+      '\nTeam: ' + namen(db, t) + (l ? ' (Lead: ' + l.name + ')' : '') + '\nAuto: ' + AUTOS[t.auto] + (t.auto !== 'kein' ? ' – Fahrer: ' + (f ? f.name : 'noch offen') + (t.autoVon ? ', reserviert ' + t.autoVon + '–' + (t.autoBis || '') : '') : '') +
+      (t.treffpunkt ? '\nTreffpunkt: ' + t.treffpunkt : '') + (t.packliste ? '\nPackliste: ' + t.packliste : '');
   }
   function zeitlaufIntern(T) {
     var db = T.db, e = db.einstellungen, jetzt = T.jetzt, alt = T.wer;
@@ -944,6 +975,58 @@ var IS = (function () {
     return { db: T.db, neu: T.neu };
   }
 
+  /* ---------- Excel-Export: Zeilen im Format der bisherigen Tabelle ---------- */
+  function monateZwischen(von, bis) {
+    var out = [], y = +von.slice(0, 4), m = +von.slice(5, 7), ey = +bis.slice(0, 4), em = +bis.slice(5, 7);
+    for (var i = 0; i < 60 && (y < ey || (y === ey && m <= em)); i++) { out.push(y + '-' + zwei(m)); m++; if (m > 12) { m = 1; y++; } }
+    return out;
+  }
+  function exportDaten(db, von, bis, opt) {
+    opt = opt || {};
+    var monate = [];
+    monateZwischen(von, bis).forEach(function (mo) {
+      var ts = db.termine.filter(function (t) { return t.datum.slice(0, 7) === mo && (opt.abgesagte !== false || t.status !== 'abgesagt'); })
+        .sort(function (a, b) { return startMs(a) - startMs(b); });
+      var zeilen = ts.map(function (t) {
+        var s = t.schuleId && finde(db.schulen, t.schuleId), f = t.fahrerId && person(db, t.fahrerId), l = t.leadId && person(db, t.leadId);
+        function rolle(p) { var r = []; if (l && l.id === p.id) r.push('Lead'); if (f && f.id === p.id) r.push('Autofahrer*in'); return p.name + (r.length ? ' (' + r.join(', ') + ')' : ''); }
+        var ps = t.teilnehmer.map(function (x) { return person(db, x.personId); }).filter(Boolean);
+        var vorne = ps.filter(function (p) { return (l && l.id === p.id) || (f && f.id === p.id); });
+        var rest = ps.filter(function (p) { return vorne.indexOf(p) < 0; });
+        var personen = vorne.map(rolle).join('\n') + (vorne.length && rest.length ? '\n' : '') + rest.map(function (p) { return p.name; }).join(', ');
+        var frei = besetzung(t).frei;
+        if (frei && t.status !== 'abgesagt') personen += (personen ? '\n' : '') + (frei === 1 ? 'noch 1 Platz frei' : 'noch ' + frei + ' Plätze frei');
+        var w = t.workshopId && finde(db.workshops, t.workshopId);
+        return {
+          datum: t.datum, abgesagt: t.status === 'abgesagt',
+          uhrzeit: t.beginn + ' - ' + t.ende,
+          schule: schuleName(db, t) + (t.klasse ? ' (' + t.klasse + ')' : ''),
+          ort: t.ort || (s && s.ort) || '',
+          auto: t.auto === 'kein' ? 'NEIN' : 'JA (' + AUTOS[t.auto] + ')',
+          autoZeit: t.auto === 'kein' ? '-' : (t.autoVon ? t.autoVon + ' - ' + (t.autoBis || '') : 'offen'),
+          fahrer: t.auto === 'kein' ? '-' : (f ? f.name : 'offen'),
+          personen: personen || '-',
+          thema: workshopName(db, t) + (t.thema ? ' – ' + t.thema : ''),
+          schueler: t.schueler || '',
+          packliste: t.packliste || (w && w.packliste) || ''
+        };
+      });
+      monate.push({ monat: mo, titel: mo.slice(5, 7) + '/' + mo.slice(2, 4), zeilen: zeilen });
+    });
+    var initiativen = db.projekte.slice().sort(function (a, b) { return (a.status === 'aktiv' ? 0 : 1) - (b.status === 'aktiv' ? 0 : 1); }).map(function (p) {
+      var offen = p.aufgaben.filter(function (a) { return !a.erledigt; });
+      var ver = (p.verantwortlich || []).map(function (id) { var x = person(db, id); return x ? x.name : ''; }).filter(Boolean);
+      if (!ver.length) offen.forEach(function (a) { var x = a.zustaendig && person(db, a.zustaendig); if (x && ver.indexOf(x.name) < 0) ver.push(x.name); });
+      return {
+        name: p.name, stand: p.stand || (p.status === 'abgeschlossen' ? 'Abgeschlossen' : 'laufend'), beschreibung: p.beschreibung || '',
+        verantwortung: ver.join(', '),
+        naechster: offen.slice(0, 3).map(function (a) { return a.titel + (a.faellig ? ' (bis ' + a.faellig.split('-').reverse().join('.') + ')' : ''); }).join('\n'),
+        bezirk: p.bezirk || ''
+      };
+    });
+    return { monate: monate, initiativen: initiativen };
+  }
+
   // Sicht für eine Person: Teammitglieder sehen keine Telefonnummern/Links der anderen, keine Tokens
   function sichtFuer(db, pid) {
     var p = person(db, pid);
@@ -965,7 +1048,7 @@ var IS = (function () {
   }
 
   return {
-    neueDb: neueDb, adminAnlegen: adminAnlegen, ausfuehren: ausfuehren, zeitlauf: zeitlauf, sichtFuer: sichtFuer, AKTIONEN: AKTIONEN,
+    neueDb: neueDb, exportDaten: exportDaten, monateZwischen: monateZwischen, adminAnlegen: adminAnlegen, ausfuehren: ausfuehren, zeitlauf: zeitlauf, sichtFuer: sichtFuer, AKTIONEN: AKTIONEN,
     phase: phase, besetzung: besetzung, darfZusagen: darfZusagen, dabei: dabei, ueberschneidung: ueberschneidung,
     person: person, istKoord: istKoord, istAdmin: istAdmin, schuleName: schuleName, workshopName: workshopName,
     terminTitel: terminTitel, terminKurz: terminKurz, details: details, namen: namen, startMs: startMs, endeMs: endeMs,
@@ -996,49 +1079,49 @@ var DEMO = (function () {
     ].map(function (p) { p.aktiv = true; p.token = 'demo-' + p.id; p.erstellt = jetzt - 30 * D; return p; });
 
     db.schulen = [
-      { id: 's1', name: 'MS Graz-St. Peter', adresse: 'Petersgasse 10, 8010 Graz', kontaktName: 'Mag. Karin Pichler', kontaktTel: '+43 316 000001', kontaktMail: 'k.pichler@schule.at' },
-      { id: 's2', name: 'VS Leoben-Stadt', adresse: 'Schulgasse 3, 8700 Leoben', kontaktName: 'Dipl.-Päd. Thomas Reiter', kontaktTel: '+43 3842 00002', kontaktMail: '' },
-      { id: 's3', name: 'HTL Weiz', adresse: 'Dr.-Karl-Widdmann-Str. 40, 8160 Weiz', kontaktName: 'DI Martina Lang', kontaktTel: '+43 3172 00003', kontaktMail: 'lang@htl.at' },
-      { id: 's4', name: 'BORG Dreierschützengasse', adresse: 'Dreierschützengasse 15, 8020 Graz', kontaktName: 'Mag. Stefan Koller', kontaktTel: '+43 316 000004', kontaktMail: '' },
-      { id: 's5', name: 'BG/BRG Kirchengasse', adresse: 'Kirchengasse 5, 8010 Graz', kontaktName: 'Mag. Julia Fuchs', kontaktTel: '+43 316 000005', kontaktMail: 'fuchs@bg.at' }
+      { id: 's1', ort: 'Graz', name: 'MS Graz-St. Peter', adresse: 'Petersgasse 10, 8010 Graz', kontaktName: 'Mag. Karin Pichler', kontaktTel: '+43 316 000001', kontaktMail: 'k.pichler@schule.at' },
+      { id: 's2', ort: 'Leoben', name: 'VS Leoben-Stadt', adresse: 'Schulgasse 3, 8700 Leoben', kontaktName: 'Dipl.-Päd. Thomas Reiter', kontaktTel: '+43 3842 00002', kontaktMail: '' },
+      { id: 's3', ort: 'Weiz', name: 'HTL Weiz', adresse: 'Dr.-Karl-Widdmann-Str. 40, 8160 Weiz', kontaktName: 'DI Martina Lang', kontaktTel: '+43 3172 00003', kontaktMail: 'lang@htl.at' },
+      { id: 's4', ort: 'Graz', name: 'BORG Dreierschützengasse', adresse: 'Dreierschützengasse 15, 8020 Graz', kontaktName: 'Mag. Stefan Koller', kontaktTel: '+43 316 000004', kontaktMail: '' },
+      { id: 's5', ort: 'Graz', name: 'BG/BRG Kirchengasse', adresse: 'Kirchengasse 5, 8010 Graz', kontaktName: 'Mag. Julia Fuchs', kontaktTel: '+43 316 000005', kontaktMail: 'fuchs@bg.at' }
     ];
     db.workshops = [
-      { id: 'w1', name: 'KI-Workshop', dauer: 180, bedarf: 2, beschreibung: 'Was ist KI? Ausprobieren, hinterfragen, selbst gestalten.' },
-      { id: 'w2', name: 'Robotik mit LEGO Spike', dauer: 150, bedarf: 2, beschreibung: '6 Spike-Kästen, Tablets mitnehmen.' },
-      { id: 'w3', name: '3D-Druck Basics', dauer: 240, bedarf: 3, beschreibung: '2 Drucker, Filament prüfen.' },
-      { id: 'w4', name: 'Design Thinking', dauer: 180, bedarf: 2, beschreibung: '' },
-      { id: 'w5', name: 'Coding mit Scratch', dauer: 120, bedarf: 2, beschreibung: 'Laptops der Schule, vorher WLAN klären.' }
+      { id: 'w1', packliste: '25 Stück 6-3-5-Bögen, Moderationskoffer, Flipchart-Papier, 25 Ideensteckbriefe', name: 'KI-Workshop', dauer: 180, bedarf: 2, beschreibung: 'Was ist KI? Ausprobieren, hinterfragen, selbst gestalten.' },
+      { id: 'w2', packliste: '6 Spike-Kästen, 6 Tablets, Verlängerungskabel', name: 'Robotik mit LEGO Spike', dauer: 150, bedarf: 2, beschreibung: '6 Spike-Kästen, Tablets mitnehmen.' },
+      { id: 'w3', packliste: '2 Drucker, Filament, Laptop', name: '3D-Druck Basics', dauer: 240, bedarf: 3, beschreibung: '2 Drucker, Filament prüfen.' },
+      { id: 'w4', packliste: 'Moderationskoffer, Post-its, Flipchart-Papier', name: 'Design Thinking', dauer: 180, bedarf: 2, beschreibung: '' },
+      { id: 'w5', packliste: 'Arbeitsblätter, USB-Sticks', name: 'Coding mit Scratch', dauer: 120, bedarf: 2, beschreibung: 'Laptops der Schule, vorher WLAN klären.' }
     ];
     function t(id, n, beginn, ende, w, s, bedarf, auto, leute, extra) {
       var sch = IS.finde(db.schulen, s);
       var x = { id: id, datum: tag(n), beginn: beginn, ende: ende, workshopId: w, workshopText: '', schuleId: s, schuleText: '', bedarf: bedarf,
-        adresse: sch.adresse, kontaktName: sch.kontaktName, kontaktTel: sch.kontaktTel, kontaktMail: sch.kontaktMail, klasse: '', auto: auto,
+        adresse: sch.adresse, ort: sch.ort, packliste: (IS.finde(db.workshops, w) || {}).packliste || '', thema: '', schueler: '', autoVon: '', autoBis: '', leadId: null, kontaktName: sch.kontaktName, kontaktTel: sch.kontaktTel, kontaktMail: sch.kontaktMail, klasse: '', auto: auto,
         fahrerId: null, treffpunkt: '', notiz: '', status: 'geplant', erstellt: jetzt - 10 * D, vorrechtBis: jetzt - 8 * D, geoeffnetGemeldet: true,
         teilnehmer: leute.map(function (p) { return { personId: p, zeit: jetzt - 5 * D }; }), erinnert: {} };
       for (var k in extra) x[k] = extra[k];
       db.termine.push(x);
     }
-    t('t1', 1, '08:30', '11:30', 'w1', 's1', 2, 'fh', ['flo', 'lis'], { klasse: '3B', treffpunkt: '7:45 Büro, FH-Parkplatz', erinnert: { vorher: true }, nachgefasst: true, gewarnt: false });
-    t('t2', 3, '09:00', '11:30', 'w2', 's2', 2, 'miet', ['max'], { klasse: '4A', nachgefasst: true, gewarnt: true, notiz: 'Mietauto ist reserviert (Abholung 7:30).' });
-    t('t3', 6, '08:00', '12:00', 'w3', 's3', 3, 'eigen', ['ele', 'sar', 'tob'], { fahrerId: 'tob', klasse: '2AHEL' });
+    t('t1', 1, '08:30', '11:30', 'w1', 's1', 2, 'fh', ['flo', 'lis'], { leadId: 'flo', schueler: '22', autoVon: '07:30', autoBis: '12:30', thema: 'Nachhaltige Ernährung', klasse: '3B', treffpunkt: '7:45 Büro, FH-Parkplatz', erinnert: { vorher: true }, nachgefasst: true, gewarnt: false });
+    t('t2', 3, '09:00', '11:30', 'w2', 's2', 2, 'miet', ['max'], { schueler: '18', autoVon: '07:30', autoBis: '13:00', klasse: '4A', nachgefasst: true, gewarnt: true, notiz: 'Mietauto ist reserviert (Abholung 7:30).' });
+    t('t3', 6, '08:00', '12:00', 'w3', 's3', 3, 'eigen', ['ele', 'sar', 'tob'], { fahrerId: 'tob', leadId: 'ele', schueler: '24', autoVon: '06:45', autoBis: '13:30', thema: 'Diplomarbeiten', klasse: '2AHEL' });
     t('t4', 10, '10:00', '13:00', 'w4', 's4', 2, 'fh', [], { erstellt: jetzt - 20 * H, vorrechtBis: jetzt + 28 * H, geoeffnetGemeldet: false });
     t('t5', 14, '08:00', '11:00', 'w1', 's5', 2, 'fh', ['ann'], {});
     t('t6', 21, '09:00', '11:00', 'w5', 's2', 2, 'kein', ['ele'], { erstellt: jetzt - 40 * H, vorrechtBis: jetzt + 8 * H, geoeffnetGemeldet: false });
-    t('t7', -5, '08:30', '11:30', 'w1', 's4', 2, 'fh', ['lis', 'max'], { fahrerId: 'max', erinnert: { vorher: true, vortag: true } });
+    t('t7', -5, '08:30', '11:30', 'w1', 's4', 2, 'fh', ['lis', 'max'], { fahrerId: 'max', leadId: 'lis', schueler: '20', autoVon: '07:30', autoBis: '12:30', erinnert: { vorher: true, vortag: true } });
     t('t8', 17, '13:00', '15:00', 'w5', 's1', 2, 'kein', [], { status: 'abgesagt', schuleId: 's1' });
 
     db.whatsapp.push({ id: 'wa1', zeit: jetzt - 20 * H, terminId: 't2', art: 'nachfassen', erledigt: false,
       text: '🔔 Noch offen\n\n' + IS.terminKurz(db, IS.finde(db.termine, 't2')) + '\n\nWer kann? ' + IS.terminLink(db, IS.finde(db.termine, 't2')) });
 
     db.projekte = [
-      { id: 'pr1', name: 'Power UP 2026 – Inklusions-Lab', status: 'aktiv', erstellt: jetzt - 3 * D, beschreibung: 'Einreichung bei Volksbank Power UP: 16 Workshops in 4 Einrichtungen.',
+      { id: 'pr1', name: 'Power UP 2026 – Inklusions-Lab', status: 'aktiv', stand: 'Konzept in Erarbeitung', bezirk: 'Steiermark', verantwortlich: ['jul', 'flo'], erstellt: jetzt - 3 * D, beschreibung: 'Einreichung bei Volksbank Power UP: 16 Workshops in 4 Einrichtungen.',
         aufgaben: [
           { id: 'a1', titel: 'Proposal an Florian schicken', zustaendig: 'jul', faellig: '2026-12-10', erledigt: false },
           { id: 'a2', titel: 'Abstimmung mit Ani', zustaendig: 'jul', faellig: '', erledigt: false },
           { id: 'a3', titel: 'Einreichung als PDF auf regional-verpflichtet.at', zustaendig: 'flo', faellig: '2026-12-31', erledigt: false },
           { id: 'a4', titel: 'Budget (5.000 €) gegenrechnen', zustaendig: 'ele', faellig: '', erledigt: true }
         ] },
-      { id: 'pr2', name: 'Methodenkoffer KI-Workshop', status: 'aktiv', erstellt: jetzt - 12 * D, beschreibung: '',
+      { id: 'pr2', name: 'Methodenkoffer KI-Workshop', status: 'aktiv', stand: 'Kurz vor Abschluss', bezirk: 'alle', verantwortlich: ['ele'], erstellt: jetzt - 12 * D, beschreibung: '',
         aufgaben: [
           { id: 'a5', titel: 'Kartenset drucken', zustaendig: 'lis', faellig: tag(9), erledigt: false },
           { id: 'a6', titel: 'Feedbackbogen überarbeiten', zustaendig: 'max', faellig: '', erledigt: false }
@@ -1069,6 +1152,187 @@ var DEMO = (function () {
   }
   return { beispiel: beispiel };
 })();
+
+/* InnoSchool – Excel-Export (.xlsx) ohne Fremdbibliothek.
+   Baut das Layout der bisherigen Tabelle „Workshop Termine“ nach (Kopfzeile, Monats-Trennzeilen, ABGESAGT in Rot)
+   und ein zweites Blatt „Initiativen“ aus den Projekten. Läuft im Browser und in Node (für Tests). */
+var XLSX_EXPORT = (function () {
+  'use strict';
+
+  /* ---------- ZIP (ohne Kompression) ---------- */
+  var CRC = (function () { var t = [], c, n, k; for (n = 0; n < 256; n++) { c = n; for (k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  function crc32(b) { var c = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  function utf8(s) {
+    if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(s);
+    return new Uint8Array(Buffer.from(s, 'utf8'));
+  }
+  function zip(dateien) {
+    var teile = [], zentral = [], pos = 0;
+    function u16(v) { return [v & 255, (v >>> 8) & 255]; }
+    function u32(v) { return [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255]; }
+    dateien.forEach(function (d) {
+      var name = utf8(d.name), daten = utf8(d.inhalt), crc = crc32(daten);
+      var kopf = [].concat(u32(0x04034b50), u16(20), u16(0), u16(0), u16(0), u16(0x21), u32(crc), u32(daten.length), u32(daten.length), u16(name.length), u16(0));
+      teile.push(new Uint8Array(kopf), name, daten);
+      zentral.push({ kopf: [].concat(u32(0x02014b50), u16(20), u16(20), u16(0), u16(0), u16(0), u16(0x21), u32(crc), u32(daten.length), u32(daten.length), u16(name.length), u16(0), u16(0), u16(0), u16(0), u32(0), u32(pos)), name: name });
+      pos += kopf.length + name.length + daten.length;
+    });
+    var start = pos, groesse = 0;
+    zentral.forEach(function (z) { teile.push(new Uint8Array(z.kopf), z.name); groesse += z.kopf.length + z.name.length; });
+    teile.push(new Uint8Array([].concat(u32(0x06054b50), u16(0), u16(0), u16(zentral.length), u16(zentral.length), u32(groesse), u32(start), u16(0))));
+    var gesamt = teile.reduce(function (a, b) { return a + b.length; }, 0), out = new Uint8Array(gesamt), o = 0;
+    teile.forEach(function (t) { out.set(t, o); o += t.length; });
+    return out;
+  }
+
+  /* ---------- Tabellen-XML ---------- */
+  function x(s) { return String(s === undefined || s === null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, ''); }
+  function spalte(n) { var s = ''; n++; while (n > 0) { var m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
+  function zelle(c, r, wert, stil) {
+    var ref = spalte(c) + r;
+    if (wert === null || wert === undefined || wert === '') return '<c r="' + ref + '" s="' + stil + '"/>';
+    if (typeof wert === 'number') return '<c r="' + ref + '" s="' + stil + '"><v>' + wert + '</v></c>';
+    return '<c r="' + ref + '" s="' + stil + '" t="inlineStr"><is><t xml:space="preserve">' + x(wert) + '</t></is></c>';
+  }
+  function datumSeriell(d) { var t = d.split('-'); return Date.UTC(+t[0], +t[1] - 1, +t[2]) / 86400000 + 25569; }
+  function hoehe(werte, breiten) {
+    // Zeilenhöhe grob schätzen: Zeilenumbrüche + umgebrochene Länge je Spalte
+    var zeilen = 1;
+    werte.forEach(function (w, i) {
+      if (typeof w !== 'string' || !breiten[i]) return;
+      var z = 0; w.split('\n').forEach(function (teil) { z += Math.max(1, Math.ceil(teil.length / (breiten[i] * 1.05))); });
+      zeilen = Math.max(zeilen, z);
+    });
+    return Math.max(39.95, zeilen * 15 + 9);
+  }
+
+  var STIL = { titel: 1, unter: 2, kopf: 3, kopfL: 4, kopfR: 5, monat: 6, datum: 7, abgesagt: 8, zelle: 9, zelleR: 10, leer: 11, text: 12, textFett: 13, zelleL: 14 };
+  var STYLES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+    '<fonts count="6">' +
+      '<font><sz val="11"/><color theme="1"/><name val="Aptos Narrow"/><family val="2"/></font>' +
+      '<font><b/><sz val="11"/><color theme="1"/><name val="Aptos Narrow"/><family val="2"/></font>' +
+      '<font><b/><sz val="18"/><color theme="1"/><name val="Aptos Narrow"/><family val="2"/></font>' +
+      '<font><b/><sz val="11"/><color rgb="FFFF0000"/><name val="Aptos Narrow"/><family val="2"/></font>' +
+      '<font><b/><sz val="16"/><color rgb="FF145F82"/><name val="Aptos Narrow"/><family val="2"/></font>' +
+      '<font><i/><sz val="10"/><color rgb="FF7F7F7F"/><name val="Aptos Narrow"/><family val="2"/></font>' +
+    '</fonts>' +
+    '<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>' +
+      '<fill><patternFill patternType="solid"><fgColor rgb="FFD0DFE6"/><bgColor indexed="64"/></patternFill></fill>' +
+      '<fill><patternFill patternType="solid"><fgColor rgb="FFAEAEAE"/><bgColor indexed="64"/></patternFill></fill></fills>' +
+    '<borders count="8">' +
+      '<border><left/><right/><top/><bottom/><diagonal/></border>' +
+      '<border><left style="thin"><color auto="1"/></left><right style="thin"><color auto="1"/></right><top style="thin"><color auto="1"/></top><bottom style="thin"><color auto="1"/></bottom><diagonal/></border>' +
+      '<border><left style="medium"><color auto="1"/></left><right style="thin"><color auto="1"/></right><top style="thin"><color auto="1"/></top><bottom style="thin"><color auto="1"/></bottom><diagonal/></border>' +
+      '<border><left style="thin"><color auto="1"/></left><right style="medium"><color auto="1"/></right><top style="thin"><color auto="1"/></top><bottom style="thin"><color auto="1"/></bottom><diagonal/></border>' +
+      '<border><left style="thin"><color auto="1"/></left><right style="thin"><color auto="1"/></right><top style="medium"><color auto="1"/></top><bottom style="medium"><color auto="1"/></bottom><diagonal/></border>' +
+      '<border><left style="medium"><color auto="1"/></left><right style="thin"><color auto="1"/></right><top style="medium"><color auto="1"/></top><bottom style="medium"><color auto="1"/></bottom><diagonal/></border>' +
+      '<border><left style="thin"><color auto="1"/></left><right style="medium"><color auto="1"/></right><top style="medium"><color auto="1"/></top><bottom style="medium"><color auto="1"/></bottom><diagonal/></border>' +
+      '<border><left style="medium"><color auto="1"/></left><right style="medium"><color auto="1"/></right><top style="medium"><color auto="1"/></top><bottom style="medium"><color auto="1"/></bottom><diagonal/></border>' +
+    '</borders>' +
+    '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+    '<cellXfs count="15">' +
+      '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+      '<xf numFmtId="0" fontId="4" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="center"/></xf>' +
+      '<xf numFmtId="0" fontId="5" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="top"/></xf>' +
+      '<xf numFmtId="0" fontId="1" fillId="2" borderId="4" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
+      '<xf numFmtId="0" fontId="1" fillId="2" borderId="5" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
+      '<xf numFmtId="0" fontId="1" fillId="2" borderId="6" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
+      '<xf numFmtId="0" fontId="2" fillId="3" borderId="7" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+      '<xf numFmtId="14" fontId="1" fillId="2" borderId="2" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+      '<xf numFmtId="0" fontId="3" fillId="2" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
+      '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
+      '<xf numFmtId="0" fontId="0" fillId="0" borderId="3" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
+      '<xf numFmtId="0" fontId="5" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+      '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="top" wrapText="1"/></xf>' +
+      '<xf numFmtId="0" fontId="1" fillId="0" borderId="2" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="top" wrapText="1"/></xf>' +
+      '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>' +
+    '</cellXfs><cellStyles count="1"><cellStyle name="Standard" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+
+  function blatt(zeilenXml, spalten, merges, extras) {
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+      '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' +
+      '<sheetViews><sheetView workbookViewId="0" zoomScale="90" zoomScaleNormal="90">' + (extras.fixiert ? '<pane ySplit="' + extras.fixiert + '" topLeftCell="A' + (extras.fixiert + 1) + '" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="B' + (extras.fixiert + 1) + '" sqref="B' + (extras.fixiert + 1) + '"/>' : '') + '</sheetView></sheetViews>' +
+      '<sheetFormatPr defaultRowHeight="15"/>' +
+      '<cols>' + spalten.map(function (b, i) { return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + b + '" customWidth="1"/>'; }).join('') + '</cols>' +
+      '<sheetData>' + zeilenXml + '</sheetData>' +
+      (extras.filter ? '<autoFilter ref="' + extras.filter + '"/>' : '') +
+      (merges.length ? '<mergeCells count="' + merges.length + '">' + merges.map(function (m) { return '<mergeCell ref="' + m + '"/>'; }).join('') + '</mergeCells>' : '') +
+      '<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/>' +
+      '<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>' +
+      '</worksheet>';
+  }
+  function zeile(r, zellen, hoeheWert) { return '<row r="' + r + '"' + (hoeheWert ? ' ht="' + hoeheWert.toFixed(2) + '" customHeight="1"' : '') + '>' + zellen.join('') + '</row>'; }
+
+  function terminBlatt(daten, info) {
+    var spalten = [9.14, 18.83, 17.08, 36.59, 17.08, 16.5, 22, 26, 45.7, 36.59, 13.4, 39.8];
+    var kopf = ['Datum Workshop', 'Uhrzeit Workshop', 'Schule', 'Ort', 'Auto JA/NEIN', 'Uhrzeit bei Autoreservierung', 'Eingetragene*r Autofahrer*in', 'Personen', 'Thema', 'Schüleranzahl', 'Material Packliste'];
+    var xml = '', merges = [], r = 1;
+    xml += zeile(r++, [zelle(1, 1, 'InnoSchool – Workshop Termine', STIL.titel)], 30);
+    xml += zeile(r++, [zelle(1, 2, info, STIL.unter)], 20);
+    xml += zeile(r, kopf.map(function (k, i) { return zelle(i + 1, r, k, i === 0 ? STIL.kopfL : i === kopf.length - 1 ? STIL.kopfR : STIL.kopf); }), 39.95);
+    var kopfZeile = r++;
+    daten.monate.forEach(function (m) {
+      var mz = [zelle(1, r, ' ' + m.titel, STIL.monat)];
+      for (var c = 2; c <= 11; c++) mz.push(zelle(c, r, '', STIL.monat));
+      xml += zeile(r, mz, 24); merges.push('B' + r + ':L' + r); r++;
+      if (!m.zeilen.length) {
+        var lz = [zelle(1, r, '', STIL.leer), zelle(2, r, '', STIL.leer), zelle(3, r, 'Keine Workshops in diesem Monat', STIL.leer)];
+        for (var c2 = 4; c2 <= 11; c2++) lz.push(zelle(c2, r, '', c2 === 11 ? STIL.zelleR : STIL.leer));
+        xml += zeile(r++, lz, 24);
+        return;
+      }
+      m.zeilen.forEach(function (z) {
+        var werte = [z.abgesagt ? z.datum.split('-').reverse().join('.') + '\nABGESAGT' : datumSeriell(z.datum), z.uhrzeit, z.schule, z.ort, z.auto, z.autoZeit, z.fahrer, z.personen, z.thema,
+          /^\d+$/.test(z.schueler) ? +z.schueler : z.schueler, z.packliste];
+        var zellen = werte.map(function (w, i) {
+          var st = i === 0 ? (z.abgesagt ? STIL.abgesagt : STIL.datum) : i === werte.length - 1 ? STIL.zelleR : STIL.zelle;
+          return zelle(i + 1, r, w, st);
+        });
+        xml += zeile(r++, zellen, hoehe(werte, spalten.slice(1)));
+      });
+    });
+    return blatt(xml, spalten, merges, { fixiert: kopfZeile, filter: 'B' + kopfZeile + ':L' + (r - 1) });
+  }
+
+  function initiativenBlatt(liste) {
+    var spalten = [3, 46, 26, 60, 34, 42, 22];
+    var kopf = ['Initiative', 'Status', 'Beschreibung', 'Verantwortung', 'Next Step', 'Bezirk'];
+    var xml = zeile(1, [zelle(1, 1, 'Initiativen', STIL.titel)], 30), r = 2;
+    xml += zeile(r, kopf.map(function (k, i) { return zelle(i + 1, r, k, i === 0 ? STIL.kopfL : i === kopf.length - 1 ? STIL.kopfR : STIL.kopf); }), 30); r++;
+    liste.forEach(function (p) {
+      var werte = [p.name, p.stand, p.beschreibung, p.verantwortung, p.naechster, p.bezirk];
+      xml += zeile(r, werte.map(function (w, i) { return zelle(i + 1, r, w, i === 0 ? STIL.textFett : STIL.text); }), hoehe(werte, spalten.slice(1))); r++;
+    });
+    if (!liste.length) xml += zeile(r, [zelle(1, r, 'Noch keine Projekte angelegt', STIL.unter)]);
+    return blatt(xml, spalten, [], { fixiert: 2 });
+  }
+
+  // daten = IS.exportDaten(...); opt = { info, initiativen }
+  function erstellen(daten, opt) {
+    opt = opt || {};
+    var blaetter = [{ name: 'Workshop Termine', xml: terminBlatt(daten, opt.info || '') }];
+    if (opt.initiativen !== false) blaetter.push({ name: 'Initiativen', xml: initiativenBlatt(daten.initiativen || []) });
+    var dateien = [
+      { name: '[Content_Types].xml', inhalt: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+        blaetter.map(function (b, i) { return '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'; }).join('') + '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>' },
+      { name: '_rels/.rels', inhalt: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>' },
+      { name: 'docProps/core.xml', inhalt: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>InnoSchool Workshop Termine</dc:title><dc:creator>InnoSchool Einsatzplanung</dc:creator></cp:coreProperties>' },
+      { name: 'xl/workbook.xml', inhalt: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView/></bookViews><sheets>' +
+        blaetter.map(function (b, i) { return '<sheet name="' + x(b.name) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join('') + '</sheets>' +
+        '<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">' + "'Workshop Termine'!" + (blaetter[0].xml.match(/autoFilter ref="([^"]+)"/) || [0, 'B3:L3'])[1].replace(/([A-Z]+)(\d+)/g, '$$$1$$$2') + '</definedName></definedNames></workbook>' },
+      { name: 'xl/_rels/workbook.xml.rels', inhalt: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        blaetter.map(function (b, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; }).join('') +
+        '<Relationship Id="rId' + (blaetter.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>' },
+      { name: 'xl/styles.xml', inhalt: STYLES }
+    ];
+    blaetter.forEach(function (b, i) { dateien.push({ name: 'xl/worksheets/sheet' + (i + 1) + '.xml', inhalt: b.xml }); });
+    return zip(dateien);
+  }
+  return { erstellen: erstellen };
+})();
+if (typeof module !== 'undefined' && module.exports) module.exports = XLSX_EXPORT;
 
 </script>
 <script>
@@ -1139,6 +1403,7 @@ var DEMO = (function () {
     protokoll: '<path d="M12 8v4l2.5 1.5"/><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6L3.5 8.5"/><path d="M3.5 4v4.5H8"/>',
     stern: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
     handy: '<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/>',
+    tabelle: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 4v16M15 4v16"/>',
     lenkrad: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M3.5 10.5h6.5M14 10.5h6.5M12 14v7"/>'
   };
   function ik(n, k) { return '<svg class="ik' + (k ? ' ' + k : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (IK[n] || '') + '</svg>'; }
@@ -1330,6 +1595,9 @@ var DEMO = (function () {
     var fahrer = '';
     if (t.auto !== 'kein') fahrer = '<div class="zeile">' + ik('auto') + '<span><strong>' + h(IS.AUTOS[t.auto]) + '</strong> · ' + (f ? (f.id === S.wer ? 'Du fährst' : h(f.name) + ' fährt') : '<span class="warn-text">Fahrer noch offen</span>') + '</span>' +
       (!f ? '<button class="btn klein" data-a="ich-fahre" data-id="' + t.id + '">' + ik('lenkrad') + 'Ich fahre</button>' : '') + '</div>';
+    var lead = t.leadId && IS.person(S.db, t.leadId);
+    if (lead) fahrer = '<div class="zeile">' + ik('stern') + '<span>Lead: <strong>' + h(lead.id === S.wer ? 'du' : lead.name) + '</strong></span></div>' + fahrer;
+    if (t.packliste) fahrer += '<div class="zeile">' + ik('material') + '<span class="klein">' + h(t.packliste) + '</span></div>';
     return '<article class="karte einsatz"><a class="einsatz-kopf" href="#/t/' + t.id + '">' + datumBlock(t) + '<div><span class="bald">' + h(tageBis(t)) + '</span><h3>' + h(IS.workshopName(S.db, t)) + '</h3><span class="leise">' + h(t.beginn + '–' + t.ende) + ' · ' + h(IS.schuleName(S.db, t)) + (t.klasse ? ' · ' + h(t.klasse) : '') + '</span></div></a>' +
       '<div class="einsatz-info">' +
       (t.treffpunkt ? '<div class="zeile">' + ik('uhr') + '<span>Treffpunkt: ' + h(t.treffpunkt) + '</span></div>' : '') +
@@ -1356,7 +1624,7 @@ var DEMO = (function () {
     html += '<section class="karte"><div class="karte-kopf"><h3>Team</h3><span class="leise">' + b.anzahl + ' von ' + b.bedarf + '</span></div><ul class="personen">';
     t.teilnehmer.forEach(function (x) {
       var p = IS.person(S.db, x.personId);
-      html += '<li><span class="av' + (x.personId === S.wer ? ' ich' : '') + '">' + h(initialen(p)) + '</span><span class="pname">' + h(p ? p.name : 'Unbekannt') + (x.personId === S.wer ? ' (du)' : '') + (t.fahrerId === x.personId ? ' <span class="tag">' + ik('lenkrad') + 'Fahrer</span>' : '') + '</span>' +
+      html += '<li><span class="av' + (x.personId === S.wer ? ' ich' : '') + '">' + h(initialen(p)) + '</span><span class="pname">' + h(p ? p.name : 'Unbekannt') + (x.personId === S.wer ? ' (du)' : '') + (t.leadId === x.personId ? ' <span class="tag lead">' + ik('stern') + 'Lead</span>' : '') + (t.fahrerId === x.personId ? ' <span class="tag">' + ik('lenkrad') + 'Fahrer</span>' : '') + '</span>' +
         (k && ph !== 'vorbei' ? '<button class="icon-btn" data-a="austragen" data-id="' + t.id + '" data-p="' + x.personId + '" aria-label="' + h(p ? p.name : '') + ' austragen">' + ik('x') + '</button>' : '') + '</li>';
     });
     for (var i = b.anzahl; i < b.bedarf; i++) html += '<li class="frei"><span class="av frei"></span><span class="pname leise">Platz frei</span></li>';
@@ -1365,13 +1633,17 @@ var DEMO = (function () {
       var opts = IS.istKoord(ich()) ? S.db.personen.filter(function (p) { return p.aktiv !== false && !IS.dabei(t, p.id); }).map(function (p) { return '<option value="' + p.id + '">' + h(p.name) + '</option>'; }).join('') : '';
       html += '<div class="eintragen"><select id="eintragen-wer" aria-label="Person eintragen"><option value="">Person eintragen …</option>' + opts + '</select><button class="btn" data-a="eintragen" data-id="' + t.id + '">Eintragen</button></div><p class="leise klein">Für mündliche Zusagen. Die Person bekommt eine Mitteilung.</p>';
     }
+    if (t.teilnehmer.length && ph !== 'vorbei' && ph !== 'abgesagt') {
+      if (k) html += '<label class="feld kompakt"><span>Lead (Leitung des Workshops)</span><select data-a="lead-wahl" data-id="' + t.id + '"><option value="">– offen –</option>' + t.teilnehmer.map(function (x) { var p = IS.person(S.db, x.personId); return '<option value="' + x.personId + '"' + (t.leadId === x.personId ? ' selected' : '') + '>' + h(p ? p.name : '') + '</option>'; }).join('') + '</select></label>';
+      else if (istDabei && !t.leadId) html += '<button class="btn klein" data-a="ich-lead" data-id="' + t.id + '">' + ik('stern') + 'Ich übernehme die Leitung</button>';
+    }
     if (istDabei && ph !== 'vorbei' && ph !== 'abgesagt') html += '<button class="btn link-btn rot-text" data-a="abmelden" data-id="' + t.id + '">Ich kann doch nicht</button>';
     html += '</section>';
 
     // Auto
     if (t.auto !== 'kein') {
       var f = t.fahrerId && IS.person(S.db, t.fahrerId);
-      html += '<section class="karte"><div class="karte-kopf"><h3>Auto</h3></div><div class="zeile">' + ik('auto') + '<span><strong>' + h(IS.AUTOS[t.auto]) + '</strong><br>' + (f ? 'Fahrer: ' + h(f.name) : '<span class="warn-text">Fahrer noch offen</span>') + '</span></div>';
+      html += '<section class="karte"><div class="karte-kopf"><h3>Auto</h3></div><div class="zeile">' + ik('auto') + '<span><strong>' + h(IS.AUTOS[t.auto]) + '</strong>' + (t.autoVon ? ' · reserviert ' + h(t.autoVon + '–' + (t.autoBis || '')) : '') + '<br>' + (f ? 'Fahrer: ' + h(f.name) : '<span class="warn-text">Fahrer noch offen</span>') + '</span></div>';
       if (k && t.teilnehmer.length && ph !== 'vorbei') html += '<label class="feld kompakt"><span>Fahrer festlegen</span><select data-a="fahrer-wahl" data-id="' + t.id + '"><option value="">– offen –</option>' + t.teilnehmer.map(function (x) { var p = IS.person(S.db, x.personId); return '<option value="' + x.personId + '"' + (t.fahrerId === x.personId ? ' selected' : '') + '>' + h(p.name) + '</option>'; }).join('') + '</select></label>';
       else if (istDabei && !f) html += '<button class="btn" data-a="ich-fahre" data-id="' + t.id + '">' + ik('lenkrad') + 'Ich fahre</button>';
       else if (istDabei && f && f.id === S.wer) html += '<button class="btn link-btn" data-a="nicht-fahren" data-id="' + t.id + '">Doch nicht fahren</button>';
@@ -1379,12 +1651,13 @@ var DEMO = (function () {
     }
 
     // Schule
-    html += '<section class="karte"><div class="karte-kopf"><h3>Schule</h3></div><div class="zeile">' + ik('schule') + '<span><strong>' + h(IS.schuleName(S.db, t)) + '</strong>' + (t.klasse ? '<br>Klasse/Gruppe: ' + h(t.klasse) : '') + '</span></div>' +
+    html += '<section class="karte"><div class="karte-kopf"><h3>Schule</h3></div><div class="zeile">' + ik('schule') + '<span><strong>' + h(IS.schuleName(S.db, t)) + '</strong>' + (t.ort ? ' · ' + h(t.ort) : '') + (t.klasse || t.schueler ? '<br>' + [t.klasse ? 'Klasse/Gruppe: ' + h(t.klasse) : '', t.schueler ? h(t.schueler) + ' Schüler*innen' : ''].filter(Boolean).join(' · ') : '') + (t.thema ? '<br>Thema: ' + h(t.thema) : '') + '</span></div>' +
       (t.adresse ? '<a class="zeile link" href="' + mapsLink(t.adresse) + '" target="_blank" rel="noopener">' + ik('ort') + '<span>' + h(t.adresse) + '<br><span class="klein">In Karten öffnen</span></span></a>' : '') +
       (t.kontaktName ? '<div class="zeile">' + ik('person') + '<span>' + h(t.kontaktName) + '<br><span class="leise klein">Ansprechperson</span></span>' + (t.kontaktTel ? '<a class="btn klein" href="' + telLink(t.kontaktTel) + '">' + ik('tel') + 'Anrufen</a>' : '') + (t.kontaktMail ? '<a class="btn klein" href="mailto:' + h(t.kontaktMail) + '">' + ik('mail') + 'Mail</a>' : '') + '</div>' : '') +
       (t.treffpunkt ? '<div class="zeile">' + ik('uhr') + '<span>Treffpunkt: ' + h(t.treffpunkt) + '</span></div>' : '') +
       (t.notiz ? '<div class="notiz">' + h(t.notiz) + '</div>' : '') + '</section>';
 
+    if (t.packliste) html += '<section class="karte"><div class="karte-kopf"><h3>Packliste</h3></div><div class="notiz blau-notiz">' + h(t.packliste) + '</div></section>';
     // Material zum Workshop
     var mat = t.workshopId ? S.db.material.filter(function (m) { return (m.workshopIds || []).indexOf(t.workshopId) >= 0; }) : [];
     if (mat.length) html += '<section class="karte"><div class="karte-kopf"><h3>Material</h3></div>' + mat.map(materialZeile).join('') + '</section>';
@@ -1447,7 +1720,8 @@ var DEMO = (function () {
     var gewaehlt = S.ui.tag && S.ui.tag.slice(0, 7) === m ? S.ui.tag : (heute.slice(0, 7) === m ? heute : m + '-01');
     var erster = new Date(y, mo, 1), versatz = (erster.getDay() + 6) % 7, tage = new Date(y, mo + 1, 0).getDate();
     var html = '<div class="kal-leiste"><button class="icon-btn" data-a="monat" data-d="-1" aria-label="Voriger Monat">' + ik('zurueck') + '</button><h2>' + IS.MONAT[mo] + ' ' + y + '</h2><button class="icon-btn spiegel" data-a="monat" data-d="1" aria-label="Nächster Monat">' + ik('zurueck') + '</button>' +
-      '<div class="umschalter"><button class="' + (S.ui.kalListe ? '' : 'an') + '" data-a="kal-ansicht" data-v="">Monat</button><button class="' + (S.ui.kalListe ? 'an' : '') + '" data-a="kal-ansicht" data-v="1">Liste</button></div></div>';
+      '<div class="umschalter"><button class="' + (S.ui.kalListe ? '' : 'an') + '" data-a="kal-ansicht" data-v="">Monat</button><button class="' + (S.ui.kalListe ? 'an' : '') + '" data-a="kal-ansicht" data-v="1">Liste</button></div>' +
+      (koord() ? '<button class="btn klein excel-btn" data-a="export" data-m="' + m + '" title="Als Excel-Tabelle herunterladen">' + ik('tabelle') + '<span>Excel</span></button>' : '') + '</div>';
     if (S.ui.kalListe) {
       var alle = sortiert(S.db.termine.filter(function (t) { return t.datum.slice(0, 7) === m; }));
       return { titel: 'Kalender', html: html + (alle.length ? alle.map(function (t) { return terminKarte(t, { zusage: true }); }).join('') : leer('kalender', 'Keine Termine in diesem Monat', '')), fab: true };
@@ -1481,18 +1755,23 @@ var DEMO = (function () {
       S.db.schulen.map(function (s) { return '<option value="' + s.id + '"' + (t.schuleId === s.id ? ' selected' : '') + '>' + h(s.name) + '</option>'; }).join('') +
       '<option value="_frei"' + (!neu && !t.schuleId ? ' selected' : '') + '>Andere Schule …</option></select></label>' +
       '<label class="feld' + (!neu && !t.schuleId ? '' : ' versteckt') + '" id="schule-frei"><span>Name der Schule</span><input name="schuleText" value="' + h(t.schuleText || '') + '"></label>' +
+      '<div class="reihe"><label class="feld"><span>Ort</span><input name="ort" value="' + h(t.ort || '') + '" placeholder="z. B. Graz"></label>' +
+      '<label class="feld"><span>Schüleranzahl</span><input name="schueler" inputmode="numeric" value="' + h(t.schueler || '') + '" placeholder="z. B. 22"></label></div>' +
+      '<label class="feld"><span>Thema / Schwerpunkt (optional)</span><input name="thema" value="' + h(t.thema || '') + '" placeholder="z. B. Junior Company Ideenfindung"></label>' +
       '<div class="reihe"><label class="feld"><span>Datum</span><input type="date" name="datum" required value="' + h(t.datum) + '"></label>' +
       '<label class="feld"><span>Beginn</span><input type="time" name="beginn" required value="' + h(t.beginn) + '"></label>' +
       '<label class="feld"><span>Ende</span><input type="time" name="ende" required value="' + h(t.ende) + '"></label></div>' +
       '<div class="reihe"><label class="feld"><span>Klasse / Gruppe</span><input name="klasse" value="' + h(t.klasse || '') + '" placeholder="z. B. 3B"></label>' +
       '<label class="feld schmal"><span>Personen</span><div class="stepper"><button type="button" data-a="step" data-d="-1" aria-label="Weniger">−</button><input name="bedarf" inputmode="numeric" value="' + h(t.bedarf) + '"><button type="button" data-a="step" data-d="1" aria-label="Mehr">+</button></div></label></div>' +
-      '<fieldset class="feld"><legend>Auto</legend><div class="segment">' + ['fh', 'miet', 'eigen', 'kein'].map(function (a) { return '<label><input type="radio" name="auto" value="' + a + '"' + (t.auto === a ? ' checked' : '') + '><span>' + IS.AUTOS[a].replace(' Auto', '').replace('Eigenes', 'Eigenes') + '</span></label>'; }).join('') + '</div></fieldset>' +
+      '<fieldset class="feld"><legend>Auto</legend><div class="segment">' + ['fh', 'miet', 'eigen', 'kein'].map(function (a) { return '<label><input type="radio" name="auto" data-a="auto-wahl" value="' + a + '"' + (t.auto === a ? ' checked' : '') + '><span>' + IS.AUTOS[a].replace(' Auto', '').replace('Eigenes', 'Eigenes') + '</span></label>'; }).join('') + '</div></fieldset>' +
+      '<div class="reihe' + (t.auto === 'kein' ? ' versteckt' : '') + '" id="auto-zeit"><label class="feld"><span>Auto reserviert von</span><input type="time" name="autoVon" value="' + h(t.autoVon || '') + '"></label><label class="feld"><span>bis</span><input type="time" name="autoBis" value="' + h(t.autoBis || '') + '"></label></div>' +
       '<label class="feld"><span>Treffpunkt (optional)</span><input name="treffpunkt" value="' + h(t.treffpunkt || '') + '" placeholder="z. B. 7:45 Büro"></label>' +
       '<details class="unterteil"' + (neu ? '' : ' open') + '><summary>Adresse und Ansprechperson</summary>' +
       '<label class="feld"><span>Adresse</span><input name="adresse" value="' + h(t.adresse || '') + '"></label>' +
       '<label class="feld"><span>Ansprechperson</span><input name="kontaktName" value="' + h(t.kontaktName || '') + '"></label>' +
       '<div class="reihe"><label class="feld"><span>Telefon</span><input name="kontaktTel" type="tel" value="' + h(t.kontaktTel || '') + '"></label><label class="feld"><span>E-Mail</span><input name="kontaktMail" type="email" value="' + h(t.kontaktMail || '') + '"></label></div>' +
       '<p class="leise klein">Wird beim Auswählen der Schule automatisch ausgefüllt.</p></details>' +
+      '<label class="feld"><span>Material / Packliste</span><textarea name="packliste" rows="2" placeholder="Wird vom Workshop vorgeschlagen">' + h(t.packliste || '') + '</textarea></label>' +
       '<label class="feld"><span>Notiz fürs Team (optional)</span><textarea name="notiz" rows="2">' + h(t.notiz || '') + '</textarea></label>' +
       (neu ? '<label class="check"><input type="checkbox" name="sofortFrei"><span><strong>Sofort für alle öffnen</strong><br><span class="leise klein">Ohne ' + S.db.einstellungen.vorrechtStunden + ' Stunden Vorrecht der Koordination</span></span></label>' : '') +
       '<div class="knoepfe klebe"><a class="btn" href="' + (neu ? '#/start' : '#/t/' + t.id) + '">Abbrechen</a><button class="btn blau" type="submit">' + (neu ? 'Termin anlegen' : 'Speichern') + '</button></div></form>';
@@ -1565,6 +1844,7 @@ var DEMO = (function () {
     html += '<h2 class="abschnitt">Projekte</h2>' + (liste.length ? liste.map(function (p) {
       var fertig = p.aufgaben.filter(function (a) { return a.erledigt; }).length, n = p.aufgaben.length;
       return '<a class="karte projekt' + (p.status !== 'aktiv' ? ' inaktiv' : '') + '" href="#/projekt/' + p.id + '"><div class="karte-kopf"><h3>' + h(p.name) + '</h3>' + (p.status !== 'aktiv' ? '<span class="pill grau">Abgeschlossen</span>' : '') + '</div>' +
+        (p.stand || p.bezirk ? '<p class="klein"><strong>' + h(p.stand || '') + '</strong>' + (p.bezirk ? ' · ' + h(p.bezirk) : '') + '</p>' : '') +
         (p.beschreibung ? '<p class="leise klein">' + h(p.beschreibung) + '</p>' : '') + '<div class="fortschritt"><i style="width:' + (n ? Math.round(fertig / n * 100) : 0) + '%"></i></div><span class="leise klein">' + fertig + ' von ' + n + ' Aufgaben erledigt</span></a>';
     }).join('') : leer('projekt', 'Noch keine Projekte', ''));
     return { titel: 'Projekte', zurueck: true, html: html };
@@ -1580,7 +1860,8 @@ var DEMO = (function () {
     var p = IS.finde(S.db.projekte, r.id);
     if (!p) return { titel: 'Projekt', zurueck: true, html: leer('warn', 'Nicht gefunden', '') };
     var offen = p.aufgaben.filter(function (a) { return !a.erledigt; }), fertig = p.aufgaben.filter(function (a) { return a.erledigt; });
-    var html = '<section class="karte"><div class="karte-kopf"><h2>' + h(p.name) + '</h2>' + (koord() ? '<button class="icon-btn" data-a="projekt-edit" data-id="' + p.id + '" aria-label="Projekt bearbeiten">' + ik('stift') + '</button>' : '') + '</div>' + (p.beschreibung ? '<p class="leise">' + h(p.beschreibung) + '</p>' : '') + '</section>';
+    var html = '<section class="karte"><div class="karte-kopf"><h2>' + h(p.name) + '</h2>' + (koord() ? '<button class="icon-btn" data-a="projekt-edit" data-id="' + p.id + '" aria-label="Projekt bearbeiten">' + ik('stift') + '</button>' : '') + '</div>' + (p.beschreibung ? '<p class="leise">' + h(p.beschreibung) + '</p>' : '') +
+      (p.stand || p.bezirk || (p.verantwortlich || []).length ? '<p class="klein">' + [p.stand ? 'Stand: <strong>' + h(p.stand) + '</strong>' : '', p.bezirk ? 'Bezirk: ' + h(p.bezirk) : '', (p.verantwortlich || []).length ? 'Verantwortung: ' + h(p.verantwortlich.map(function (id) { var x = IS.person(S.db, id); return x ? x.name : ''; }).filter(Boolean).join(', ')) : ''].filter(Boolean).join(' · ') + '</p>' : '') + '</section>';
     html += '<div class="abschnitt-zeile"><h2 class="abschnitt">Aufgaben</h2>' + (koord() ? '<button class="btn" data-a="aufgabe-neu" data-p="' + p.id + '">' + ik('plus') + 'Aufgabe</button>' : '') + '</div>';
     html += '<div class="karte liste">' + (offen.length ? offen.map(function (a) { return aufgabeCheck(p, a); }).join('') : '<p class="leise pad">Keine offenen Aufgaben.</p>') + '</div>';
     if (fertig.length) html += '<details class="vorbei"><summary>Erledigt (' + fertig.length + ')</summary><div class="karte liste">' + fertig.map(function (a) { return aufgabeCheck(p, a); }).join('') + '</div></details>';
@@ -1655,7 +1936,7 @@ var DEMO = (function () {
       z('#/nachrichten', 'nachricht', 'Nachrichten', k ? 'An alle schreiben, Pinnwand' : 'Pinnwand der Koordination') +
       z('#/projekte', 'projekt', 'Projekte & Aufgaben', '') +
       (k ? '' : z('#/material', 'material', 'Material', '')) +
-      (k ? z('#/material', 'material', 'Material', 'Bibliothek mit Versionen') + z('#/listen', 'schule', 'Schulen & Workshops', 'Listen für neue Termine') + z('#/protokoll', 'protokoll', 'Protokoll', 'Wer hat wann was gemacht') : '') +
+      (k ? z('#/material', 'material', 'Material', 'Bibliothek mit Versionen') + '<button class="listen-zeile" data-a="export"><span class="av eckig">' + ik('tabelle') + '</span><span class="lz-text"><strong>Excel-Export</strong><span class="leise klein">Termine eines Monats als Tabelle</span></span><span class="pfeil">›</span></button>' + z('#/listen', 'schule', 'Schulen & Workshops', 'Listen für neue Termine') + z('#/protokoll', 'protokoll', 'Protokoll', 'Wer hat wann was gemacht') : '') +
       z('#/einstellungen', 'zahnrad', 'Einstellungen', admin() ? 'Konto, Automatik' : 'Konto, Mitteilungen') + '</div>';
     return { titel: 'Mehr', html: html };
   };
@@ -1797,6 +2078,7 @@ var DEMO = (function () {
     frage('Abmelden?', (kurz ? 'Der Termin ist schon bald. ' : '') + 'Die Koordination bekommt sofort Bescheid' + (kurz ? ' und es wird automatisch Ersatz gesucht.' : '.'), 'Abmelden', true, true).then(function (g) { if (g) tun('termin.abmelden', { id: t.id, grund: g === true ? '' : g }, 'Abgemeldet'); });
   };
   A['ich-fahre'] = function (el) { tun('termin.fahrer', { id: el.dataset.id, personId: S.wer }, 'Danke! Du bist als Fahrer eingetragen.'); };
+  A['ich-lead'] = function (el) { tun('termin.lead', { id: el.dataset.id, personId: S.wer }, 'Du hast die Leitung übernommen.'); };
   A['nicht-fahren'] = function (el) { tun('termin.fahrer', { id: el.dataset.id, personId: null }, 'Ausgetragen'); };
   A.freigeben = function (el) { frage('Für alle öffnen?', 'Alle Teammitglieder bekommen jetzt eine Mitteilung. Danach gilt: wer zuerst zusagt.', 'Jetzt öffnen').then(function (ok) { if (ok) tun('termin.freigeben', { id: el.dataset.id }, 'Für alle geöffnet'); }); };
   A.eintragen = function (el) { var pid = document.getElementById('eintragen-wer').value; if (!pid) { toast('Bitte eine Person wählen', 'fehler'); return; } tun('termin.eintragen', { id: el.dataset.id, personId: pid }, 'Eingetragen'); };
@@ -1856,6 +2138,38 @@ var DEMO = (function () {
   function b64zuBytes(b) { var p = '='.repeat((4 - b.length % 4) % 4), r = atob((b + p).replace(/-/g, '+').replace(/_/g, '/')), a = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; }
   function pushMoeglich() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
   function pushHierAktiv() { return DEMO_MODUS ? !!(ich() && ich().push) : pushMoeglich() && Notification.permission === 'granted' && !!(ich() && ich().push); }
+  function monatsName(mo) { return IS.MONAT[+mo.slice(5, 7) - 1] + ' ' + mo.slice(0, 4); }
+  function plusMonate(mo, n) { var d = new Date(+mo.slice(0, 4), +mo.slice(5, 7) - 1 + n, 1); return d.getFullYear() + '-' + (d.getMonth() < 9 ? '0' : '') + (d.getMonth() + 1); }
+  A.export = function (el) {
+    var heute = IS.datumVon(jetzt()).slice(0, 7), start = (el && el.dataset.m) || heute;
+    var monate = IS.monateZwischen(plusMonate(heute, -24), plusMonate(heute, 24));
+    var opt = function (sel) { return monate.map(function (m) { return '<option value="' + m + '"' + (m === sel ? ' selected' : '') + '>' + monatsName(m) + '</option>'; }).join(''); };
+    var sj = +heute.slice(5, 7) >= 9 ? +heute.slice(0, 4) : +heute.slice(0, 4) - 1;
+    dialog('Excel-Export', '<form class="formular" data-f="export"><p class="leise">Alle Termine im Layout eurer Tabelle „Workshop Termine“ – mit Ort, Auto, Fahrer*in, Personen (Lead), Thema, Schüleranzahl und Packliste.</p>' +
+      '<div class="chips export-schnell"><button type="button" class="chip-btn" data-a="export-zeit" data-von="' + heute + '" data-bis="' + heute + '">Dieser Monat</button><button type="button" class="chip-btn" data-a="export-zeit" data-von="' + plusMonate(heute, 1) + '" data-bis="' + plusMonate(heute, 1) + '">Nächster Monat</button><button type="button" class="chip-btn" data-a="export-zeit" data-von="' + sj + '-09" data-bis="' + (sj + 1) + '-08">Schuljahr ' + sj + '/' + String(sj + 1).slice(2) + '</button></div>' +
+      '<div class="reihe"><label class="feld"><span>Von</span><select name="von">' + opt(start) + '</select></label><label class="feld"><span>Bis</span><select name="bis">' + opt(start) + '</select></label></div>' +
+      '<label class="check"><input type="checkbox" name="abgesagte" checked><span>Abgesagte Termine mitnehmen (rot markiert)</span></label>' +
+      '<label class="check"><input type="checkbox" name="initiativen" checked><span>Blatt „Initiativen“ aus den Projekten</span></label>' +
+      '<div class="knoepfe"><button class="btn blau" type="submit">' + ik('tabelle') + 'Excel herunterladen</button></div></form>');
+  };
+  A['export-zeit'] = function (el) { var f = el.closest('form'); f.von.value = el.dataset.von; f.bis.value = el.dataset.bis; };
+  var exportFormular = function (d) {
+    if (d.bis < d.von) { var t = d.von; d.von = d.bis; d.bis = t; }
+    try {
+      var daten = IS.exportDaten(S.db, d.von, d.bis, { abgesagte: d.abgesagte });
+      var anzahl = daten.monate.reduce(function (a, m) { return a + m.zeilen.length; }, 0);
+      var heute = IS.datumVon(jetzt()).split('-').reverse().join('.');
+      var zr = d.von === d.bis ? monatsName(d.von) : monatsName(d.von) + ' – ' + monatsName(d.bis);
+      var bytes = XLSX_EXPORT.erstellen(daten, { info: 'Export vom ' + heute + ' · ' + zr + ' · ' + anzahl + (anzahl === 1 ? ' Termin' : ' Termine'), initiativen: d.initiativen });
+      var name = 'InnoSchool_Workshops_' + d.von + (d.bis !== d.von ? '_bis_' + d.bis : '') + '.xlsx';
+      var blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+      schliessen();
+      toast('Excel erstellt: ' + anzahl + (anzahl === 1 ? ' Termin' : ' Termine') + (DEMO_MODUS ? ' (in der Claude-Vorschau sind Downloads gesperrt – am Server klappt es)' : ''), 'ok', 4500);
+    } catch (e) { console.error(e); toast('Export fehlgeschlagen: ' + e.message, 'fehler'); }
+  };
   A['push-an'] = function () {
     if (DEMO_MODUS) { tun('person.einstellungen', { push: true }, 'Mitteilungen aktiviert'); return; }
     if (!S.status.vapid) { toast('Handy-Mitteilungen sind am Server noch nicht eingerichtet. Erinnerungen kommen per E-Mail.', 'info', 4500); return; }
@@ -1881,18 +2195,22 @@ var DEMO = (function () {
 
   function schuleFormular(s) {
     return '<form class="formular" data-f="schule">' + (s.id ? '<input type="hidden" name="id" value="' + s.id + '">' : '') +
-      '<label class="feld"><span>Name</span><input name="name" required value="' + h(s.name || '') + '"></label><label class="feld"><span>Adresse</span><input name="adresse" value="' + h(s.adresse || '') + '"></label>' +
+      '<label class="feld"><span>Name</span><input name="name" required value="' + h(s.name || '') + '"></label><div class="reihe"><label class="feld"><span>Adresse</span><input name="adresse" value="' + h(s.adresse || '') + '"></label><label class="feld schmal"><span>Ort</span><input name="ort" value="' + h(s.ort || '') + '"></label></div>' +
       '<label class="feld"><span>Ansprechperson</span><input name="kontaktName" value="' + h(s.kontaktName || '') + '"></label><div class="reihe"><label class="feld"><span>Telefon</span><input name="kontaktTel" type="tel" value="' + h(s.kontaktTel || '') + '"></label><label class="feld"><span>E-Mail</span><input name="kontaktMail" type="email" value="' + h(s.kontaktMail || '') + '"></label></div>' +
       '<label class="feld"><span>Notiz</span><textarea name="notiz" rows="2">' + h(s.notiz || '') + '</textarea></label><div class="knoepfe">' + (s.id ? '<button type="button" class="btn rot-text" data-a="listen-loeschen" data-v="schule" data-id="' + s.id + '">Löschen</button>' : '') + '<button class="btn blau" type="submit">Speichern</button></div></form>';
   }
   function workshopFormular(w) {
     return '<form class="formular" data-f="workshop">' + (w.id ? '<input type="hidden" name="id" value="' + w.id + '">' : '') +
       '<label class="feld"><span>Name</span><input name="name" required value="' + h(w.name || '') + '"></label><div class="reihe"><label class="feld"><span>Dauer (Minuten)</span><input name="dauer" inputmode="numeric" value="' + h(w.dauer) + '"></label><label class="feld"><span>Personen</span><input name="bedarf" inputmode="numeric" value="' + h(w.bedarf) + '"></label></div>' +
-      '<label class="feld"><span>Beschreibung / was mitnehmen</span><textarea name="beschreibung" rows="3">' + h(w.beschreibung || '') + '</textarea></label><div class="knoepfe">' + (w.id ? '<button type="button" class="btn rot-text" data-a="listen-loeschen" data-v="workshop" data-id="' + w.id + '">Löschen</button>' : '') + '<button class="btn blau" type="submit">Speichern</button></div></form>';
+      '<label class="feld"><span>Packliste (wird bei neuen Terminen vorgeschlagen)</span><textarea name="packliste" rows="2">' + h(w.packliste || '') + '</textarea></label>' +
+      '<label class="feld"><span>Beschreibung</span><textarea name="beschreibung" rows="2">' + h(w.beschreibung || '') + '</textarea></label><div class="knoepfe">' + (w.id ? '<button type="button" class="btn rot-text" data-a="listen-loeschen" data-v="workshop" data-id="' + w.id + '">Löschen</button>' : '') + '<button class="btn blau" type="submit">Speichern</button></div></form>';
   }
   function projektFormular(p) {
     return '<form class="formular" data-f="projekt">' + (p.id ? '<input type="hidden" name="id" value="' + p.id + '">' : '') +
       '<label class="feld"><span>Name</span><input name="name" required value="' + h(p.name || '') + '"></label><label class="feld"><span>Beschreibung</span><textarea name="beschreibung" rows="3">' + h(p.beschreibung || '') + '</textarea></label>' +
+      '<div class="reihe"><label class="feld"><span>Stand</span><input name="stand" list="stand-vorschlaege" value="' + h(p.stand || '') + '" placeholder="z. B. Alignments on-going"></label><label class="feld"><span>Bezirk / Region</span><input name="bezirk" value="' + h(p.bezirk || '') + '"></label></div>' +
+      '<datalist id="stand-vorschlaege"><option value="noch nicht gestartet"><option value="Konzept in Erarbeitung"><option value="Alignments on-going"><option value="laufend"><option value="Kurz vor Abschluss"></datalist>' +
+      '<fieldset class="feld"><legend>Verantwortung</legend><div class="chips">' + S.db.personen.filter(function (x) { return x.aktiv !== false; }).map(function (x) { return '<label><input type="checkbox" name="v_' + x.id + '"' + ((p.verantwortlich || []).indexOf(x.id) >= 0 ? ' checked' : '') + '><span>' + h(x.name) + '</span></label>'; }).join('') + '</div></fieldset>' +
       (p.id ? '<label class="check"><input type="checkbox" name="abgeschlossen"' + (p.status === 'abgeschlossen' ? ' checked' : '') + '><span>Abgeschlossen</span></label>' : '') +
       '<div class="knoepfe">' + (p.id ? '<button type="button" class="btn rot-text" data-a="projekt-loeschen" data-id="' + p.id + '">Löschen</button>' : '') + '<button class="btn blau" type="submit">Speichern</button></div></form>';
   }
@@ -1922,6 +2240,7 @@ var DEMO = (function () {
     return o;
   }
   var F = {};
+  F.export = function (d) { exportFormular(d); };
   F.termin = function (d) {
     if (d.workshopId === '_frei') d.workshopId = ''; else d.workshopText = '';
     if (d.schuleId === '_frei') d.schuleId = ''; else d.schuleText = '';
@@ -1935,7 +2254,7 @@ var DEMO = (function () {
   function zuWenn(r) { if (r) schliessen(); }
   F.schule = function (d) { tun('schule.speichern', d, 'Gespeichert').then(zuWenn); };
   F.workshop = function (d) { tun('workshop.speichern', d, 'Gespeichert').then(zuWenn); };
-  F.projekt = function (d) { d.status = d.abgeschlossen ? 'abgeschlossen' : 'aktiv'; tun('projekt.speichern', d, 'Gespeichert').then(function (r) { if (r) { schliessen(); if (!d.id) geh('projekt/' + r.id); } }); };
+  F.projekt = function (d) { d.status = d.abgeschlossen ? 'abgeschlossen' : 'aktiv'; d.verantwortlich = S.db.personen.filter(function (x) { return d['v_' + x.id]; }).map(function (x) { return x.id; }); tun('projekt.speichern', d, 'Gespeichert').then(function (r) { if (r) { schliessen(); if (!d.id) geh('projekt/' + r.id); } }); };
   F.aufgabe = function (d) { tun('aufgabe.speichern', d, 'Gespeichert').then(zuWenn); };
   F.material = function (d) {
     d.workshopIds = S.db.workshops.filter(function (w) { return d['ws_' + w.id]; }).map(function (w) { return w.id; });
@@ -1989,6 +2308,7 @@ var DEMO = (function () {
       var w = IS.finde(S.db.workshops, el.value);
       if (w) {
         f.bedarf.value = w.bedarf;
+        if (!f.packliste.value || f.packliste.dataset.auto === '1') { f.packliste.value = w.packliste || ''; f.packliste.dataset.auto = '1'; }
         if (f.beginn.value) { var ende = IS.lokalMs('2000-01-01', f.beginn.value) + w.dauer * 60000; f.ende.value = IS.zeitVon(ende); }
       }
       return;
@@ -1996,9 +2316,11 @@ var DEMO = (function () {
     if (a === 'schule-wahl') {
       var fo = el.form; document.getElementById('schule-frei').classList.toggle('versteckt', el.value !== '_frei');
       var s = IS.finde(S.db.schulen, el.value);
-      if (s) { fo.adresse.value = s.adresse || ''; fo.kontaktName.value = s.kontaktName || ''; fo.kontaktTel.value = s.kontaktTel || ''; fo.kontaktMail.value = s.kontaktMail || ''; }
+      if (s) { fo.ort.value = s.ort || ''; fo.adresse.value = s.adresse || ''; fo.kontaktName.value = s.kontaktName || ''; fo.kontaktTel.value = s.kontaktTel || ''; fo.kontaktMail.value = s.kontaktMail || ''; }
       return;
     }
+    if (a === 'auto-wahl') { document.getElementById('auto-zeit').classList.toggle('versteckt', el.value === 'kein'); return; }
+    if (a === 'lead-wahl') { tun('termin.lead', { id: el.dataset.id, personId: el.value || null }, el.value ? 'Lead festgelegt' : 'Lead entfernt'); return; }
     if (el.name === 'beginn' && el.form && el.form.dataset.f === 'termin') {
       var wsel = IS.finde(S.db.workshops, el.form.workshopId.value);
       if (wsel && el.value) el.form.ende.value = IS.zeitVon(IS.lokalMs('2000-01-01', el.value) + wsel.dauer * 60000);
