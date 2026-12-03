@@ -1503,34 +1503,49 @@ var XLSX_EXPORT = (function () {
   function zeile(r, zellen, hoeheWert) { return '<row r="' + r + '"' + (hoeheWert ? ' ht="' + hoeheWert.toFixed(2) + '" customHeight="1"' : '') + '>' + zellen.join('') + '</row>'; }
 
   function terminBlatt(daten, info) {
-    var spalten = [9.14, 18.83, 17.08, 36.59, 17.08, 16.5, 22, 26, 45.7, 36.59, 13.4, 39.8];
+    var spalten = [9.14, 18.83, 17.08, 36.59, 17.08, 16.5, 22, 26, 45.7, 36.59, 13.4, 39.8, 4, 40, 18, 10, 40];
     var kopf = ['Datum Workshop', 'Uhrzeit Workshop', 'Schule', 'Ort', 'Auto JA/NEIN', 'Uhrzeit bei Autoreservierung', 'Eingetragene*r Autofahrer*in', 'Personen', 'Thema', 'Schüleranzahl', 'Material Packliste'];
-    var xml = '', merges = [], r = 1;
-    xml += zeile(r++, [zelle(1, 1, 'InnoSchool – Workshop Termine', STIL.titel)], 30);
-    xml += zeile(r++, [zelle(1, 2, info, STIL.unter)], 20);
-    xml += zeile(r, kopf.map(function (k, i) { return zelle(i + 1, r, k, i === 0 ? STIL.kopfL : i === kopf.length - 1 ? STIL.kopfR : STIL.kopf); }), 39.95);
-    var kopfZeile = r++;
+    var Z = {}, merges = [], r = 1;
+    function setze(nr, zellen, ht) { Z[nr] = { zellen: zellen, ht: ht }; }
+    setze(r++, [zelle(1, 1, 'InnoSchool – Workshop Termine', STIL.titel)], 30);
+    setze(r++, [zelle(1, 2, info, STIL.unter)], 20);
+    var kopfZeile = r;
+    setze(r, kopf.map(function (k, i) { return zelle(i + 1, r, k, i === 0 ? STIL.kopfL : i === kopf.length - 1 ? STIL.kopfR : STIL.kopf); }), 39.95); r++;
     daten.monate.forEach(function (m) {
       var mz = [zelle(1, r, ' ' + m.titel, STIL.monat)];
       for (var c = 2; c <= 11; c++) mz.push(zelle(c, r, '', STIL.monat));
-      xml += zeile(r, mz, 24); merges.push('B' + r + ':L' + r); r++;
+      setze(r, mz, 24); merges.push('B' + r + ':L' + r); r++;
       if (!m.zeilen.length) {
         var lz = [zelle(1, r, '', STIL.leer), zelle(2, r, '', STIL.leer), zelle(3, r, 'Keine Workshops in diesem Monat', STIL.leer)];
         for (var c2 = 4; c2 <= 11; c2++) lz.push(zelle(c2, r, '', c2 === 11 ? STIL.zelleR : STIL.leer));
-        xml += zeile(r++, lz, 24);
+        setze(r++, lz, 24);
         return;
       }
       m.zeilen.forEach(function (z) {
         var werte = [z.abgesagt ? z.datum.split('-').reverse().join('.') + '\nABGESAGT' : datumSeriell(z.datum), z.uhrzeit, z.schule, z.ort, z.auto, z.autoZeit, z.fahrer, z.personen, z.thema,
           /^\d+$/.test(z.schueler) ? +z.schueler : z.schueler, z.packliste];
-        var zellen = werte.map(function (w, i) {
-          var st = i === 0 ? (z.abgesagt ? STIL.abgesagt : STIL.datum) : i === werte.length - 1 ? STIL.zelleR : STIL.zelle;
-          return zelle(i + 1, r, w, st);
-        });
-        xml += zeile(r++, zellen, hoehe(werte, spalten.slice(1)));
+        setze(r, werte.map(function (w, i) { return zelle(i + 1, r, w, i === 0 ? (z.abgesagt ? STIL.abgesagt : STIL.datum) : i === werte.length - 1 ? STIL.zelleR : STIL.zelle); }), hoehe(werte, spalten.slice(1)));
+        r++;
       });
     });
-    return blatt(xml, spalten, merges, { fixiert: kopfZeile, filter: 'B' + kopfZeile + ':L' + (r - 1) });
+    var letzte = r - 1;
+    // Rechts daneben wie in der bisherigen Tabelle: Geplant/Ideen
+    var ideen = daten.ideen || [];
+    if (ideen.length) {
+      var ik = ['Geplant/Ideen', 'Ort', 'Auto', 'Zusatzinfo'];
+      Z[kopfZeile].zellen = Z[kopfZeile].zellen.concat(ik.map(function (k, i) { return zelle(13 + i, kopfZeile, k, i === 0 ? STIL.kopfL : i === 3 ? STIL.kopfR : STIL.kopf); }));
+      ideen.forEach(function (idee, n) {
+        var nr = kopfZeile + 1 + n, w = [idee.titel, idee.ort, idee.auto, idee.zusatz];
+        var zellen = w.map(function (x, i) { return zelle(13 + i, nr, x, i === 3 ? STIL.zelleR : STIL.zelle); });
+        if (Z[nr]) {
+          if (merges.indexOf('B' + nr + ':L' + nr) >= 0) { /* Monatszeile: Ideen trotzdem daneben */ }
+          Z[nr].zellen = Z[nr].zellen.concat(zellen);
+          Z[nr].ht = Math.max(Z[nr].ht || 0, hoehe(w, spalten.slice(13)));
+        } else Z[nr] = { zellen: zellen, ht: hoehe(w, spalten.slice(13)) };
+      });
+    }
+    var xml = Object.keys(Z).map(Number).sort(function (a, b) { return a - b; }).map(function (nr) { return zeile(nr, Z[nr].zellen, Z[nr].ht); }).join('');
+    return blatt(xml, spalten, merges, { fixiert: kopfZeile, filter: 'B' + kopfZeile + ':L' + letzte });
   }
 
   function initiativenBlatt(liste) {

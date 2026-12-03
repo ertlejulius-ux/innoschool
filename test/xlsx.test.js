@@ -14,3 +14,12 @@ test('Excel-Datei ist ein gültiges ZIP mit beiden Blättern und dem Termin', ()
   assert.ok(text.includes('KI &amp; &lt;Test&gt;'));
   assert.ok(text.includes('<v>46407</v>'), 'Datum als Excel-Datum (20.01.2027)');
 });
+
+test('Ideen stehen rechts neben den Terminen (Spalten N–Q)', () => {
+  let db = IS.neueDb();
+  db.personen = [{ id: 'flo', name: 'Florian', rolle: 'koordination', vorrecht: true, aktiv: true, token: 'a' }];
+  db = IS.ausfuehren(db, 'idee.speichern', { titel: 'Hackathon Weiz', ort: 'Weiz', auto: 'JA', zusatz: 'im Juni fragen' }, { wer: 'flo', jetzt: Date.now() }).db;
+  const text = Buffer.from(X.erstellen(IS.exportDaten(db, '2027-01', '2027-01'), {})).toString('utf8');
+  assert.ok(text.includes('r="N3"') && text.includes('Geplant/Ideen'));
+  assert.ok(text.includes('r="N4"') && text.includes('Hackathon Weiz'));
+});
