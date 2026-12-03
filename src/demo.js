@@ -50,7 +50,7 @@ var DEMO = (function () {
     t('t8', 17, '13:00', '15:00', 'w5', 's1', 2, 'kein', [], { status: 'abgesagt', schuleId: 's1' });
 
     db.whatsapp.push({ id: 'wa1', zeit: jetzt - 20 * H, terminId: 't2', art: 'nachfassen', erledigt: false,
-      text: '🔔 Noch offen\n\n' + IS.terminKurz(db, IS.finde(db.termine, 't2')) + '\n\nWer kann? ' + IS.terminLink(db, IS.finde(db.termine, 't2')) });
+      text: 'Noch offen\n\n' + IS.terminKurz(db, IS.finde(db.termine, 't2')) + '\n\nWer kann? ' + IS.terminLink(db, IS.finde(db.termine, 't2')) });
 
     db.projekte = [
       { id: 'pr1', name: 'Power UP 2026 – Inklusions-Lab', status: 'aktiv', stand: 'Konzept in Erarbeitung', bezirk: 'Steiermark', verantwortlich: ['jul', 'flo'], erstellt: jetzt - 3 * D, beschreibung: 'Einreichung bei Volksbank Power UP: 16 Workshops in 4 Einrichtungen.',
@@ -66,14 +66,22 @@ var DEMO = (function () {
           { id: 'a6', titel: 'Feedbackbogen überarbeiten', zustaendig: 'max', faellig: '', erledigt: false }
         ] }
     ];
+    function datei(n, nr, tage, wer, notiz) { var v = []; for (var k = 1; k <= nr; k++) v.push({ nr: k, zeit: jetzt - (tage + (nr - k) * 30) * D, wer: wer, dateiId: '', dateiPfad: '', inhalt: null, groesse: 1200000 + k * 90000, typ: 'application/pdf', notiz: k === nr ? notiz : '' }); return { id: 'd' + n.length + nr + tage, name: n, link: '', versionen: v }; }
     db.material = [
-      { id: 'm1', name: 'KI-Workshop – Foliensatz', beschreibung: 'Präsentation für 3 Stunden', workshopIds: ['w1'],
-        versionen: [{ nr: 1, zeit: jetzt - 60 * D, wer: 'Florian Leitner', datei: 'KI-Workshop_v1.pdf', link: '', notiz: 'Erste Fassung' },
-                    { nr: 2, zeit: jetzt - 6 * D, wer: 'Elena Kazarov', datei: 'KI-Workshop_v2.pdf', link: '', notiz: 'Neue Übung zu Bildgeneratoren' }] },
-      { id: 'm2', name: 'Robotik – Arbeitsblätter', beschreibung: '', workshopIds: ['w2'],
-        versionen: [{ nr: 1, zeit: jetzt - 40 * D, wer: 'Florian Leitner', datei: 'Spike_Arbeitsblaetter.pdf', link: '', notiz: '' }] },
-      { id: 'm3', name: 'Checkliste FH-Auto', beschreibung: 'Schlüssel, Fahrtenbuch, Tankkarte', workshopIds: [],
-        versionen: [{ nr: 1, zeit: jetzt - 90 * D, wer: 'Elena Kazarov', datei: 'Checkliste_FH-Auto.pdf', link: '', notiz: '' }] }
+      { id: 'm1', name: 'KI-Workshop', kategorie: 'Präsentationen', beschreibung: 'Folien und Übungen für 3 Stunden', workshopIds: ['w1'],
+        dateien: [datei('KI-Workshop_Folien.pdf', 2, 6, 'Elena Kazarov', 'Neue Übung zu Bildgeneratoren'), datei('Ideensteckbrief.pdf', 1, 40, 'Florian Leitner', '')] },
+      { id: 'm2', name: 'Robotik – Arbeitsblätter', kategorie: 'Arbeitsblätter', beschreibung: '', workshopIds: ['w2'], dateien: [datei('Spike_Arbeitsblaetter.pdf', 1, 40, 'Florian Leitner', '')] },
+      { id: 'm3', name: 'Checkliste FH-Auto', kategorie: 'Organisation', beschreibung: 'Schlüssel, Fahrtenbuch, Tankkarte', workshopIds: [], dateien: [datei('Checkliste_FH-Auto.pdf', 1, 90, 'Elena Kazarov', '')] },
+      { id: 'm4', name: '6-3-5-Methode', kategorie: 'Methoden', beschreibung: 'Vorlage und Ablauf', workshopIds: ['w1', 'w4'], dateien: [datei('635_Vorlage.pdf', 3, 12, 'Florian Leitner', 'Größere Felder')] }
+    ];
+    db.ideen = [
+      { id: 'i1', titel: 'Pitch-Training Innovation@School', ort: 'Kärnten', auto: 'JA', zusatz: 'Ende April kontaktieren', status: 'offen', erstellt: jetzt - 20 * D },
+      { id: 'i2', titel: 'Hackathon OM x HAK Judenburg', ort: 'Knittelfeld', auto: 'JA', zusatz: 'HAK Judenburg gegen 15.04. kontaktieren', status: 'offen', erstellt: jetzt - 15 * D },
+      { id: 'i3', titel: 'BENKO Business School, Open House', ort: 'Graz', auto: 'NEIN', zusatz: 'Im Juni nachfragen', status: 'offen', erstellt: jetzt - 8 * D }
+    ];
+    db.abwesenheiten = [
+      { id: 'ab1', personId: 'dav', von: tag(5), bis: tag(16), notiz: 'Prüfungszeit' },
+      { id: 'ab2', personId: 'lis', von: tag(20), bis: tag(24), notiz: 'Urlaub' }
     ];
     db.nachrichten = [{ id: 'n1', zeit: jetzt - 2 * D, von: 'flo', text: 'Bitte die FH-Autoschlüssel nach dem Einsatz bis 17 Uhr im Büro abgeben. Danke!' }];
     db.mitteilungen = [

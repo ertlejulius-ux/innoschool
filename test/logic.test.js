@@ -146,3 +146,57 @@ test('Excel-Export: Monate, Rollen, Abgesagte, Initiativen', () => {
   assert.strictEqual(IS.exportDaten(db, '2027-01', '2027-01', { abgesagte: false }).monate[0].zeilen.length, 1);
   assert.deepStrictEqual(x.initiativen[0], { name: 'Recruitment', stand: 'Kurz vor Abschluss', beschreibung: '', verantwortung: 'Florian, Julius', naechster: 'Innoday (bis 01.02.2027)', bezirk: 'alle' });
 });
+
+test('Person löschen: erst fragen bei kommenden Einsätzen, dann austragen; Name bleibt in alten Terminen', () => {
+  let { db, id } = neuerTermin(basis(), { sofortFrei: true, datum: '2027-01-08' });
+  db = run(db, 'lis', 'termin.zusagen', { id }).db;
+  db.termine.push(Object.assign(JSON.parse(JSON.stringify(db.termine[0])), { id: 'alt', datum: '2026-12-01' }));
+  assert.throws(() => run(db, 'flo', 'person.loeschen', { id: 'lis' }), /kommendem Termin/);
+  assert.throws(() => run(db, 'flo', 'person.loeschen', { id: 'flo' }), /selbst/);
+  assert.throws(() => run(db, 'flo', 'person.loeschen', { id: 'jul' }), /Admins/);
+  const r = run(db, 'flo', 'person.loeschen', { id: 'lis', austragen: true });
+  assert.strictEqual(r.ergebnis.ausgetragen, 1);
+  assert.ok(!r.db.personen.find((p) => p.id === 'lis'));
+  assert.strictEqual(r.db.termine[0].teilnehmer.length, 0);
+  assert.strictEqual(IS.namen(r.db, r.db.termine.find((t) => t.id === 'alt')), 'Lisa');
+  assert.throws(() => run(r.db, 'jul', 'person.loeschen', { id: 'jul' }), /selbst/);
+});
+
+test('Abwesenheit: keine Mitteilung an Abwesende, Warnung bei Kollision', () => {
+  let db = basis();
+  db = run(db, 'max', 'abwesenheit.speichern', { von: '2027-01-15', bis: '2027-01-25' }).db;
+  const r = run(db, 'flo', 'termin.speichern', { datum: '2027-01-20', beginn: '09:00', ende: '11:00', bedarf: 2, workshopText: 'KI', schuleText: 'X', auto: 'kein', sofortFrei: true });
+  assert.ok(r.neu.some((n) => n.an === 'lis'));
+  assert.ok(!r.neu.some((n) => n.an === 'max'));
+  assert.throws(() => run(db, 'lis', 'abwesenheit.loeschen', { id: db.abwesenheiten[0].id }), /eigene/);
+  assert.strictEqual(IS.sichtFuer(db, 'lis').abwesenheiten.length, 0);
+});
+
+test('Ideen: anlegen, in Termin umwandeln (erledigt), im Export nur offene', () => {
+  let db = run(basis(), 'flo', 'idee.speichern', { titel: 'HAK Hartberg', ort: 'Hartberg', auto: 'JA', zusatz: 'im Juni nachfragen' }).db;
+  db = run(db, 'flo', 'idee.speichern', { titel: 'BULME' }).db;
+  assert.strictEqual(IS.exportDaten(db, '2027-01', '2027-01').ideen.length, 2);
+  db = run(db, 'flo', 'termin.speichern', { ideeId: db.ideen[0].id, datum: '2027-01-20', beginn: '09:00', ende: '11:00', bedarf: 2, workshopText: 'KI', schuleText: 'HAK Hartberg', auto: 'kein' }).db;
+  assert.strictEqual(db.ideen[0].status, 'erledigt');
+  assert.deepStrictEqual(IS.exportDaten(db, '2027-01', '2027-01').ideen.map((i) => i.titel), ['BULME']);
+  assert.strictEqual(IS.sichtFuer(db, 'lis').ideen.length, 0);
+});
+
+test('Material: mehrere Dateien, gleicher Name = neue Version, Löschen meldet Datei-IDs, alte Versionen werden übernommen', () => {
+  let db = run(basis(), 'flo', 'material.speichern', { name: 'KI', kategorie: 'Präsentationen' }).db;
+  const mid = db.material[0].id;
+  db = run(db, 'flo', 'material.datei', { id: mid, datei: 'Folien.pdf', dateiId: 'f1' }).db;
+  db = run(db, 'flo', 'material.datei', { id: mid, datei: 'Arbeitsblatt.pdf', dateiId: 'f2' }).db;
+  const r = run(db, 'flo', 'material.datei', { id: mid, datei: 'folien.PDF', dateiId: 'f3' });
+  assert.ok(r.ergebnis.neueVersion);
+  db = r.db;
+  assert.strictEqual(db.material[0].dateien.length, 2);
+  assert.strictEqual(db.material[0].dateien[0].versionen.length, 2);
+  const weg = run(db, 'flo', 'material.dateiLoeschen', { id: mid, dateiId: db.material[0].dateien[0].id });
+  assert.deepStrictEqual(weg.ergebnis.entfernt, ['f1', 'f3']);
+  const alt = basis(); alt.material = [{ id: 'm', name: 'Alt', versionen: [{ nr: 1, datei: 'a.pdf', dateiId: 'x' }, { nr: 2, datei: 'a.pdf', dateiId: 'y' }, { nr: 3, link: 'https://x.at' }] }];
+  const n = IS.normalisieren(JSON.parse(JSON.stringify(alt)));
+  assert.strictEqual(n.material[0].dateien.length, 2);
+  assert.strictEqual(n.material[0].dateien[0].versionen.length, 2);
+  assert.throws(() => run(db, 'lis', 'material.datei', { id: mid, datei: 'x' }), /Koordination/);
+});

@@ -7,6 +7,11 @@ Workshop-Termine planen und besetzen – fürs Handy gemacht.
 - **Automatik**: neue Termine an alle, Nachfassen 7 Tage vorher, Warnung an die Koordination 3 Tage vorher, Erinnerungen 2 Tage vorher und am Vortag um 18 Uhr – als Mitteilung aufs Handy und per E-Mail. WhatsApp-Gruppennachrichten werden fertig vorbereitet.
 - Dazu: Projekte mit Aufgaben, Materialbibliothek mit Versionen, Nachrichten, Protokoll.
 - **Excel-Export** (Kalender → „Excel“ oder Mehr → Excel-Export): Termine eines Monats, mehrerer Monate oder eines Schuljahres im Layout der bisherigen Tabelle „Workshop Termine“, plus Blatt „Initiativen“ aus den Projekten.
+- **Termine** als Monat, Liste oder sortier-/filterbare **Tabelle**; Termine **duplizieren**; **Suche** über alles (Strg/Cmd + K).
+- **Material**: Dateien per Ziehen & Ablegen, mehrere Dateien pro Material, gleicher Dateiname = neue Version, Vorschau für PDF und Bilder, Kategorien.
+- **Abwesenheiten**, **Ideen-Liste** (Anfragen ohne Datum, auch im Excel-Export), **Statistik** (Einsätze, Lead, Fahrten pro Person).
+- **Personen löschen** (kommende Einsätze werden vorher angezeigt und ausgetragen; Name bleibt in vergangenen Terminen).
+- **Hell/Dunkel**: folgt dem Gerät oder fest einstellbar.
 
 Anleitungen zum Ausdrucken/Weitergeben: [`docs/Anleitung-Koordination.pdf`](docs/Anleitung-Koordination.pdf) und [`docs/Anleitung-Team.pdf`](docs/Anleitung-Team.pdf).
 

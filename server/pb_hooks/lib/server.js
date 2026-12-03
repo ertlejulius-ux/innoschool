@@ -24,6 +24,7 @@ function ladeDb(app) {
   var db = null;
   if (rec) { try { db = JSON.parse(rec.getString('json') || 'null'); } catch (e) { db = null; } }
   if (!db || db.version !== 2) db = IS.neueDb();
+  IS.normalisieren(db);
   var std = IS.standardEinstellungen();
   for (var k in std) if (db.einstellungen[k] === undefined) db.einstellungen[k] = std[k];
   db.einstellungen.appUrl = appUrl() + '/';
@@ -64,7 +65,18 @@ function sperren(app, personId) {
   app.save(u);
 }
 // Abgleich nach einer Aktion: neue Links oder Deaktivierung sperren alte Anmeldungen, Rollen werden übernommen
+function dateienLoeschen(app, ids) {
+  (ids || []).forEach(function (id) {
+    try { app.delete(app.findRecordById('dateien', id)); } catch (e) { /* schon weg */ }
+  });
+}
 function abgleich(app, alt, neu) {
+  alt.personen.forEach(function (p) {
+    if (IS.person(neu, p.id)) return;
+    var u = loginVon(app, p.id);
+    if (u) { try { app.delete(u); } catch (e) { sperren(app, p.id); } }
+    neu.pushAbos = neu.pushAbos.filter(function (x) { return x.personId !== p.id; });
+  });
   neu.personen.forEach(function (p) {
     var a = IS.person(alt, p.id);
     if (!a) return;
@@ -183,12 +195,13 @@ function aktion(e) {
     var b = body(e), name = String(b.aktion || ''), d = b.daten && typeof b.daten === 'object' ? b.daten : {};
     if (VERBOTEN[name]) throw IS_Fehler('Nicht erlaubt.', 403);
     delete d.inhalt; // Dateien laufen am Server über /api/is/upload
-    if (name === 'material.version' && !d.link) throw IS_Fehler('Dateien bitte über „Hochladen" hinzufügen.');
+    if ((name === 'material.version' || name === 'material.datei') && !d.link) throw IS_Fehler('Dateien bitte über „Hochladen" hinzufügen.');
     var auth = e.auth, ergebnis = null, s = null;
     inTx(function (tx) {
       var db = ladeDb(tx), p = personAusAuth(db, auth);
       var r = IS.ausfuehren(db, name, d, { wer: p.id, jetzt: jetzt() });
       abgleich(tx, db, r.db);
+      if (r.ergebnis && r.ergebnis.entfernt) dateienLoeschen(tx, r.ergebnis.entfernt);
       speichereDb(tx, r.db);
       ergebnis = r.ergebnis; s = sicht(r.db, p.id);
     });
@@ -244,14 +257,18 @@ function upload(e) {
       var db = ladeDb(tx), p = personAusAuth(db, auth);
       if (!IS.istKoord(p)) throw IS_Fehler('Nur für die Koordination.', 403);
       if (!IS.finde(db.material, String(b.id || ''))) throw IS_Fehler('Material nicht gefunden.', 404);
-      var rec = new Record(tx.findCollectionByNameOrId('dateien'));
-      rec.set('material', String(b.id || ''));
-      rec.set('datei', dateien[0]);
-      tx.save(rec);
-      var r = IS.ausfuehren(db, 'material.version', { id: String(b.id || ''), datei: dateien[0].originalName, dateiId: rec.id, dateiPfad: rec.getString('datei'), notiz: b.notiz },
-        { wer: p.id, jetzt: jetzt() });
-      speichereDb(tx, r.db);
-      s = sicht(r.db, p.id);
+      var aktuell = db;
+      dateien.slice(0, 20).forEach(function (f) {
+        var rec = new Record(tx.findCollectionByNameOrId('dateien'));
+        rec.set('material', String(b.id || ''));
+        rec.set('datei', f);
+        tx.save(rec);
+        var r = IS.ausfuehren(aktuell, 'material.datei', { id: String(b.id || ''), datei: f.originalName, dateiId: rec.id, dateiPfad: rec.getString('datei'), groesse: f.size, notiz: b.notiz },
+          { wer: p.id, jetzt: jetzt() });
+        aktuell = r.db;
+      });
+      speichereDb(tx, aktuell);
+      s = sicht(aktuell, p.id);
     });
     return e.json(200, { ok: true, daten: s });
   } catch (err) { return antwortFehler(e, err); }
@@ -266,7 +283,7 @@ function manifest(e) {
   e.response.header().set('Cache-Control', 'private, no-store');
   return e.string(200, JSON.stringify({
     name: 'InnoSchool Einsatzplanung', short_name: 'InnoSchool', lang: 'de-AT', id: '/', scope: '/', start_url: '/#/k/' + t,
-    display: 'standalone', background_color: '#F3F4F7', theme_color: '#1D5FD1',
+    display: 'standalone', background_color: '#F6F6F4', theme_color: '#0D6970',
     icons: [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
       { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }]
   }));

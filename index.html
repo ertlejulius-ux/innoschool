@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1D5FD1">
+<meta name="theme-color" content="#FFFFFF">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -12,367 +12,479 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>InnoSchool Einsatzplanung</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231D5FD1'/%3E%3Ctext x='32' y='42' font-family='Arial' font-weight='700' font-size='26' text-anchor='middle' fill='white'%3EIS%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230D6970'/%3E%3Ctext x='32' y='42' font-family='Arial' font-weight='700' font-size='26' text-anchor='middle' fill='white'%3EIS%3C/text%3E%3C/svg%3E">
 <style>
+/* InnoSchool Einsatzplanung – ruhiges Arbeitsdesign
+   Grundsätze: neutrale Flächen, 1-px-Linien statt Schatten, eine Akzentfarbe (Petrol) nur für Aktionen und Auswahl,
+   Statusfarben nur als kleiner Punkt. Hell und Dunkel über Variablen. */
 :root {
-  --bg: #F3F4F7; --karte: #fff; --text: #14171D; --leise: #5E6573; --linie: #E2E5EB; --linie2: #EEF0F4;
-  --blau: #1D5FD1; --blau-d: #164CAB; --blau-h: #E9F0FD;
-  --gruen: #13793A; --gruen-h: #E5F4EA; --gelb: #A15A00; --gelb-h: #FFF3DC; --rot: #C02626; --rot-h: #FDECEC;
-  --lila: #6A3FD0; --lila-h: #F0EBFC; --grau-h: #EEF0F3; --wa: #128C4B;
-  --r: 14px; --schatten: 0 1px 2px rgba(20, 23, 29, .05), 0 1px 1px rgba(20, 23, 29, .03);
-  --unten: calc(64px + env(safe-area-inset-bottom));
+  --bg: #F6F6F4; --flaeche: #FFFFFF; --flaeche-2: #F1F1EF; --hover: #F4F4F2;
+  --linie: #E4E4E0; --linie-2: #D3D3CE; --text: #1B1C1D; --text-2: #5D5F62; --text-3: #8B8D90;
+  --akzent: #0D6970; --akzent-2: #0A565C; --akzent-h: #E3EFEF; --akzent-text: #FFFFFF;
+  --gruen: #2E7A4C; --gruen-h: #E6F1EA; --gelb: #A05A06; --gelb-h: #FAEEDB; --rot: #B3352C; --rot-h: #FAE9E7;
+  --grau: #5B6575; --grau-h: #ECEEF1;
+  --r: 8px; --r-s: 6px; --schatten-pop: 0 12px 32px rgba(15, 18, 22, .14), 0 2px 6px rgba(15, 18, 22, .06);
+  --unten: calc(58px + env(safe-area-inset-bottom));
+  color-scheme: light;
 }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) {
+    --bg: #111213; --flaeche: #18191B; --flaeche-2: #1F2023; --hover: #1D1E21;
+    --linie: #2A2C2F; --linie-2: #393B3F; --text: #ECECEA; --text-2: #A3A4A2; --text-3: #75777A;
+    --akzent: #3AAAB0; --akzent-2: #55BCC1; --akzent-h: rgba(58, 170, 176, .14); --akzent-text: #0B1415;
+    --gruen: #5DBB82; --gruen-h: rgba(93, 187, 130, .13); --gelb: #E2A24C; --gelb-h: rgba(226, 162, 76, .13); --rot: #EC7B71; --rot-h: rgba(236, 123, 113, .13);
+    --grau: #9AA5B5; --grau-h: rgba(154, 165, 181, .13); --schatten-pop: 0 16px 40px rgba(0, 0, 0, .5);
+    color-scheme: dark;
+  }
+}
+:root[data-theme=dark] {
+  --bg: #111213; --flaeche: #18191B; --flaeche-2: #1F2023; --hover: #1D1E21;
+  --linie: #2A2C2F; --linie-2: #393B3F; --text: #ECECEA; --text-2: #A3A4A2; --text-3: #75777A;
+  --akzent: #3AAAB0; --akzent-2: #55BCC1; --akzent-h: rgba(58, 170, 176, .14); --akzent-text: #0B1415;
+  --gruen: #5DBB82; --gruen-h: rgba(93, 187, 130, .13); --gelb: #E2A24C; --gelb-h: rgba(226, 162, 76, .13); --rot: #EC7B71; --rot-h: rgba(236, 123, 113, .13);
+  --grau: #9AA5B5; --grau-h: rgba(154, 165, 181, .13); --schatten-pop: 0 16px 40px rgba(0, 0, 0, .5);
+  color-scheme: dark;
+}
+
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; color: var(--text); background: var(--bg); -webkit-font-smoothing: antialiased; }
-a { color: var(--blau); text-decoration: none; }
+body { margin: 0; font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; color: var(--text); background: var(--bg); -webkit-font-smoothing: antialiased; }
+a { color: var(--akzent); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 2px; }
 button, input, select, textarea { font: inherit; color: inherit; }
-h1, h2, h3 { margin: 0; line-height: 1.25; letter-spacing: -.01em; }
-.ik { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+h1, h2, h3 { margin: 0; line-height: 1.3; font-weight: 600; }
+p { margin: 0 0 8px; }
+.ik { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .ik.mini { width: 14px; height: 14px; vertical-align: -2px; }
-.leise { color: var(--leise); }
+.leise { color: var(--text-2); }
 .klein { font-size: 13px; }
 .mitte { text-align: center; }
 .versteckt { display: none !important; }
-.warn-text { color: var(--rot); font-weight: 600; }
+.warn-text { color: var(--rot); font-weight: 500; }
 .rot-text { color: var(--rot) !important; }
-.laden { padding: 40px; text-align: center; color: var(--leise); }
+.laden { padding: 40px; text-align: center; color: var(--text-2); }
+code { font: 12.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--flaeche-2); padding: 1px 5px; border-radius: 4px; }
 
 /* Demo-Leiste */
-.demo { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 7px 12px; background: #1C2230; color: #fff; font-size: 13px; }
-.demo-marke { background: #FFC233; color: #1C2230; font-weight: 700; padding: 2px 8px; border-radius: 6px; font-size: 12px; }
+.demo { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 12px; background: #1B1C1D; color: #EDEDEB; font-size: 12.5px; border-bottom: 1px solid #000; }
+.demo-marke { border: 1px solid #5A5C5F; color: #EDEDEB; font-weight: 600; padding: 1px 7px; border-radius: 4px; font-size: 11.5px; letter-spacing: .04em; text-transform: uppercase; }
 .demo label { display: flex; align-items: center; gap: 6px; }
-.demo select { background: #2C3446; color: #fff; border: 1px solid #3E4760; border-radius: 8px; padding: 4px 6px; font-size: 13px; max-width: 220px; }
-.demo button { background: #2C3446; color: #fff; border: 1px solid #3E4760; border-radius: 8px; padding: 4px 9px; cursor: pointer; font-size: 13px; }
-.demo button:hover { background: #3A4459; }
-.demo-zeit { display: flex; align-items: center; gap: 4px; margin-left: auto; opacity: .9; }
-.demo-zeit .ik { width: 15px; height: 15px; }
+.demo select, .demo button { background: #26282A; color: #EDEDEB; border: 1px solid #3A3C3F; border-radius: 6px; padding: 3px 8px; font-size: 12.5px; cursor: pointer; }
+.demo select { max-width: 220px; }
+.demo button:hover { background: #303235; }
+.demo-zeit { display: flex; align-items: center; gap: 4px; margin-left: auto; color: #B9BAB8; }
+.demo-zeit .ik { width: 14px; height: 14px; }
 
 /* Rahmen */
 .rahmen { display: flex; min-height: 100vh; }
 .seite { display: none; }
 .haupt { flex: 1; min-width: 0; padding-bottom: var(--unten); }
 .ohne-nav .haupt { padding-bottom: 0; }
-.kopf { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: rgba(243, 244, 247, .92); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
-.demo + .rahmen .kopf { top: 41px; }
-.kopf h1 { flex: 1; font-size: 20px; font-weight: 700; }
-.inhalt { max-width: 760px; margin: 0 auto; padding: 4px 14px 28px; }
-.logo { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--blau); color: #fff; font-weight: 800; font-size: 14px; letter-spacing: .02em; }
-.klein-logo { width: 30px; height: 30px; font-size: 12px; border-radius: 9px; }
-.icon-btn { position: relative; display: inline-grid; place-items: center; width: 40px; height: 40px; border: 0; background: transparent; border-radius: 12px; color: var(--text); cursor: pointer; flex: none; }
-.icon-btn:hover { background: rgba(20, 23, 29, .06); }
+.kopf { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 8px 14px; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid transparent; }
+.kopf h1 { flex: 1; font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
+.inhalt { max-width: 880px; margin: 0 auto; padding: 8px 14px 32px; }
+.inhalt.breit { max-width: 1200px; }
+.logo { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 6px; background: var(--akzent); color: var(--akzent-text); font-weight: 700; font-size: 12px; letter-spacing: .02em; flex: none; }
+.klein-logo { width: 26px; height: 26px; font-size: 11px; }
+.icon-btn { position: relative; display: inline-grid; place-items: center; width: 36px; height: 36px; border: 0; background: transparent; border-radius: var(--r-s); color: var(--text-2); cursor: pointer; flex: none; }
+.icon-btn:hover { background: var(--hover); color: var(--text); }
 .icon-btn.spiegel .ik { transform: scaleX(-1); }
-.glocke-zahl, .punkt, .zahl { position: absolute; top: 4px; right: 4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--rot); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; font-style: normal; }
+.glocke-zahl, .punkt, .zahl { position: absolute; top: 3px; right: 3px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--rot); color: #fff; font-size: 10.5px; font-weight: 600; line-height: 16px; text-align: center; font-style: normal; }
 .zahl { position: static; margin-left: auto; }
 
-/* Untere Navigation */
-.unten { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; justify-content: space-around; align-items: stretch; height: var(--unten); padding-bottom: env(safe-area-inset-bottom); background: rgba(255, 255, 255, .96); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-top: 1px solid var(--linie); }
-.nav-p { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--leise); font-size: 11.5px; font-weight: 600; }
-.nav-p .ik { width: 24px; height: 24px; }
-.nav-p.an { color: var(--blau); }
-.nav-p .punkt { top: 6px; right: calc(50% - 22px); }
-.unten .nav-plus .ik { width: 44px; height: 44px; padding: 10px; border-radius: 15px; background: var(--blau); color: #fff; stroke-width: 2.4; margin-top: -4px; }
+/* Untere Navigation (Handy) */
+.unten { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; justify-content: space-around; align-items: stretch; height: var(--unten); padding-bottom: env(safe-area-inset-bottom); background: color-mix(in srgb, var(--flaeche) 96%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-top: 1px solid var(--linie); }
+.nav-p { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--text-3); font-size: 11px; font-weight: 500; }
+.nav-p:hover { text-decoration: none; }
+.nav-p .ik { width: 22px; height: 22px; }
+.nav-p.an { color: var(--text); }
+.nav-p .punkt { top: 5px; right: calc(50% - 20px); }
+.unten .nav-plus .ik { width: 38px; height: 38px; padding: 9px; border-radius: 9px; background: var(--akzent); color: var(--akzent-text); stroke-width: 2.2; }
 .unten .nav-plus span { display: none; }
 
-/* Karten */
-.karte { display: block; background: var(--karte); border-radius: var(--r); box-shadow: var(--schatten); border: 1px solid var(--linie2); padding: 14px; margin-bottom: 12px; color: var(--text); }
-.karte-kopf { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
-.karte-kopf h3 { font-size: 15px; text-transform: none; }
-.karte.ruhig { display: flex; align-items: center; gap: 8px; color: var(--gruen); font-weight: 600; }
-.abschnitt { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--leise); margin: 22px 2px 10px; }
+/* Flächen, Abschnitte */
+.karte { display: block; background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--r); padding: 16px; margin-bottom: 12px; color: var(--text); }
+a.karte:hover { text-decoration: none; border-color: var(--linie-2); }
+.karte-kopf { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.karte-kopf h2 { font-size: 17px; }
+.karte-kopf h3 { font-size: 14px; font-weight: 600; }
+.karte.ruhig { display: flex; align-items: center; gap: 10px; color: var(--text-2); }
+.karte.ruhig .ik { color: var(--gruen); }
+.abschnitt { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--text-3); margin: 24px 2px 8px; }
 .abschnitt-zeile { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.abschnitt-zeile .abschnitt { margin-bottom: 10px; }
-.einleitung { color: var(--leise); margin: 6px 2px 14px; font-size: 15px; }
-.gruss { font-size: 24px; font-weight: 700; margin: 8px 2px 0; }
+.abschnitt-zeile .abschnitt { margin-bottom: 8px; }
+.einleitung { color: var(--text-2); margin: 4px 2px 14px; font-size: 14px; }
+.gruss { font-size: 22px; font-weight: 600; letter-spacing: -.015em; margin: 6px 2px 2px; }
+.gruss-unter { color: var(--text-2); margin: 0 2px 4px; font-size: 14px; }
 
-/* Status */
-.pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
-.pill .ik { width: 14px; height: 14px; stroke-width: 2.4; }
-.pill.gruen { background: var(--gruen-h); color: var(--gruen); }
-.pill.gelb { background: var(--gelb-h); color: var(--gelb); }
-.pill.rot { background: var(--rot-h); color: var(--rot); }
-.pill.lila { background: var(--lila-h); color: var(--lila); }
-.pill.grau { background: var(--grau-h); color: var(--leise); }
-.pill.blau { background: var(--blau-h); color: var(--blau); font-size: 11px; padding: 1px 7px; }
-.tag { display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; border-radius: 6px; background: var(--blau-h); color: var(--blau); font-size: 12px; font-weight: 700; }
-.tag .ik { width: 13px; height: 13px; }
+/* Status: kleiner Punkt + Text */
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 500; color: var(--text-2); white-space: nowrap; }
+.pill::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--text-3); flex: none; }
+.pill .ik { display: none; }
+.pill.gruen::before { background: var(--gruen); } .pill.gruen { color: var(--gruen); }
+.pill.gelb::before { background: var(--gelb); } .pill.gelb { color: var(--gelb); }
+.pill.rot::before { background: var(--rot); } .pill.rot { color: var(--rot); }
+.pill.lila::before { background: var(--grau); }
+.pill.grau { color: var(--text-3); }
+.pill.blau { color: var(--akzent); font-size: 11.5px; }
+.pill.blau::before { background: var(--akzent); }
+.tag { display: inline-flex; align-items: center; gap: 4px; padding: 0 6px; height: 20px; border-radius: 4px; background: var(--flaeche-2); color: var(--text-2); font-size: 11.5px; font-weight: 500; vertical-align: 1px; }
+.tag .ik { width: 12px; height: 12px; }
+.tag.lead { background: var(--akzent-h); color: var(--akzent); }
+.tag.warn { background: var(--gelb-h); color: var(--gelb); }
 
-/* Terminkarte */
-.termin { padding: 0; overflow: hidden; }
-.termin.abgesagt { opacity: .6; }
-.termin-link { display: flex; gap: 12px; padding: 14px; color: inherit; }
-.termin-link:hover { background: #FAFBFC; }
-.dblock { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 52px; height: 60px; border-radius: 12px; background: var(--blau-h); color: var(--blau); flex: none; line-height: 1.05; }
-.dblock .wt { font-size: 11px; font-weight: 700; text-transform: uppercase; }
-.dblock .tg { font-size: 22px; font-weight: 800; }
-.dblock .mo { font-size: 11px; font-weight: 600; }
+/* Termin-Zeilen: Listen in einem gemeinsamen Rahmen */
+.termin { padding: 0; overflow: hidden; margin-bottom: 8px; }
+.termin.abgesagt .termin-kopf h3 { text-decoration: line-through; color: var(--text-3); }
+.termin-link { display: flex; gap: 14px; padding: 12px 14px; color: inherit; }
+.termin-link:hover { background: var(--hover); text-decoration: none; }
+.dblock { display: flex; flex-direction: column; align-items: flex-start; width: 40px; flex: none; line-height: 1.15; padding-top: 1px; }
+.dblock .wt { font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--text-3); letter-spacing: .04em; }
+.dblock .tg { font-size: 19px; font-weight: 600; letter-spacing: -.02em; }
+.dblock .mo { font-size: 11px; color: var(--text-3); }
 .termin-text { flex: 1; min-width: 0; }
-.termin-kopf { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-.termin-kopf h3 { font-size: 16.5px; font-weight: 700; }
-.meta { display: flex; flex-wrap: wrap; gap: 3px 14px; margin-top: 5px; color: var(--leise); font-size: 14px; }
+.termin-kopf { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.termin-kopf h3 { font-size: 15px; font-weight: 600; }
+.meta { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 3px; color: var(--text-2); font-size: 13.5px; }
 .meta-i { display: inline-flex; align-items: center; gap: 5px; }
-.meta-i .ik { width: 16px; height: 16px; }
-.termin-fuss { display: flex; align-items: center; justify-content: space-between; margin-top: 9px; }
-.termin-aktion { padding: 0 14px 14px 78px; }
-.termin-aktion .btn { width: 100%; }
-.hinweis-klein { display: inline-flex; align-items: center; gap: 6px; color: var(--lila); font-size: 13.5px; font-weight: 600; }
-.hinweis-klein .ik { width: 16px; height: 16px; }
+.meta-i .ik { width: 14px; height: 14px; color: var(--text-3); }
+.termin-fuss { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+.termin-aktion { padding: 0 14px 12px 68px; }
+.hinweis-klein { display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); font-size: 13px; }
+.hinweis-klein .ik { width: 14px; height: 14px; }
 .avs { display: inline-flex; }
-.av { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #DDE6F7; color: #23426F; font-size: 12px; font-weight: 700; flex: none; border: 2px solid #fff; }
-.avs .av { margin-left: -6px; width: 28px; height: 28px; font-size: 11px; }
+.av { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--flaeche-2); color: var(--text-2); font-size: 11px; font-weight: 600; flex: none; border: 1.5px solid var(--flaeche); }
+.avs .av { margin-left: -5px; width: 24px; height: 24px; font-size: 10px; }
 .avs .av:first-child { margin-left: 0; }
-.av.ich { background: var(--blau); color: #fff; }
-.av.frei { background: #fff; border: 2px dashed #C3C9D4; }
-.av.eckig { border-radius: 10px; background: var(--blau-h); color: var(--blau); width: 38px; height: 38px; border: 0; font-size: 13px; }
-.av.gross { width: 56px; height: 56px; font-size: 20px; }
+.av.ich { background: var(--akzent-h); color: var(--akzent); }
+.av.frei { background: transparent; border: 1.5px dashed var(--linie-2); }
+.av.eckig { border-radius: 6px; background: var(--flaeche-2); color: var(--text-2); width: 32px; height: 32px; border: 0; }
+.av.eckig .ik { width: 16px; height: 16px; }
+.av.gross { width: 48px; height: 48px; font-size: 17px; }
 
-/* Einsatzkarte */
+/* Einsatz-Karte (Meine Einsätze) */
 .einsatz { padding: 0; overflow: hidden; }
-.einsatz-kopf { display: flex; gap: 12px; padding: 14px; color: inherit; border-bottom: 1px solid var(--linie2); }
-.einsatz-kopf h3 { font-size: 17px; }
-.bald { display: inline-block; font-size: 12px; font-weight: 800; color: var(--blau); text-transform: uppercase; letter-spacing: .05em; }
-.einsatz-info { padding: 6px 14px 10px; }
-.zeile { display: flex; align-items: center; gap: 12px; padding: 9px 0; color: var(--text); }
-.zeile + .zeile { border-top: 1px solid var(--linie2); }
+.einsatz-kopf { display: flex; gap: 14px; padding: 14px; color: inherit; border-bottom: 1px solid var(--linie); }
+.einsatz-kopf:hover { text-decoration: none; background: var(--hover); }
+.einsatz-kopf h3 { font-size: 16px; }
+.bald { display: inline-block; font-size: 11.5px; font-weight: 600; color: var(--akzent); text-transform: uppercase; letter-spacing: .05em; }
+.einsatz-info { padding: 2px 14px 6px; }
+.zeile { display: flex; align-items: center; gap: 12px; padding: 9px 0; color: var(--text); font-size: 14px; }
+.zeile + .zeile { border-top: 1px solid var(--linie); }
 .zeile > span { flex: 1; min-width: 0; }
-.zeile > .ik { color: var(--leise); }
-.zeile.link:hover > span { color: var(--blau); }
+.zeile > .ik { color: var(--text-3); }
+.zeile.link:hover { text-decoration: none; }
+.zeile.link:hover > span { color: var(--akzent); }
 .zeile .btn { flex: none; }
 
 /* Knöpfe */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; padding: 9px 15px; border-radius: 12px; border: 1px solid var(--linie); background: #fff; color: var(--text); font-weight: 600; font-size: 15px; cursor: pointer; text-align: center; white-space: nowrap; }
-.btn:hover { background: #F7F8FA; }
-.btn .ik { width: 18px; height: 18px; }
-.btn.blau { background: var(--blau); border-color: var(--blau); color: #fff; }
-.btn.blau:hover { background: var(--blau-d); }
-.btn.gruen { background: var(--wa); border-color: var(--wa); color: #fff; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 7px 13px; border-radius: var(--r-s); border: 1px solid var(--linie-2); background: var(--flaeche); color: var(--text); font-weight: 500; font-size: 14px; cursor: pointer; text-align: center; white-space: nowrap; }
+.btn:hover { background: var(--hover); text-decoration: none; }
+.btn .ik { width: 16px; height: 16px; }
+.btn.blau { background: var(--akzent); border-color: var(--akzent); color: var(--akzent-text); }
+.btn.blau:hover { background: var(--akzent-2); border-color: var(--akzent-2); }
+.btn.gruen { background: var(--flaeche); border-color: var(--linie-2); color: var(--text); }
+.btn.gruen .ik { color: #1F9D55; }
 .btn.rot { background: var(--rot); border-color: var(--rot); color: #fff; }
-.btn.gross { min-height: 52px; font-size: 17px; border-radius: 14px; width: 100%; }
-.btn.klein { min-height: 34px; padding: 5px 11px; font-size: 13.5px; border-radius: 10px; }
-.btn.link-btn { border: 0; background: none; padding: 8px 0; min-height: 0; color: var(--blau); }
-.knoepfe { display: flex; gap: 10px; justify-content: flex-end; margin-top: 14px; flex-wrap: wrap; }
+.btn.gross { min-height: 46px; font-size: 15.5px; width: 100%; }
+.btn.klein { min-height: 30px; padding: 4px 10px; font-size: 13px; }
+.btn.link-btn { border: 0; background: none; padding: 6px 0; min-height: 0; color: var(--akzent); }
+.btn.link-btn:hover { text-decoration: underline; }
+.knoepfe { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; flex-wrap: wrap; }
 .knoepfe.links { justify-content: flex-start; }
-.knopf-raster { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.knopf-raster .btn { white-space: normal; }
+.knopf-raster { display: flex; flex-wrap: wrap; gap: 8px; }
 .haupt-aktion { margin: 0 0 12px; }
 
-/* Info-Bänder */
-.info-band { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: var(--r); margin-bottom: 12px; font-size: 14.5px; flex-wrap: wrap; }
+/* Hinweise */
+.info-band { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: var(--r); margin-bottom: 12px; font-size: 14px; flex-wrap: wrap; border: 1px solid var(--linie); background: var(--flaeche); }
 .info-band > span { flex: 1; min-width: 200px; }
-.info-band.lila { background: var(--lila-h); color: #3E2390; }
-.info-band.gruen { background: var(--gruen-h); color: #0D5129; }
-.info-band.grau { background: var(--grau-h); color: var(--leise); }
+.info-band .ik { color: var(--text-3); }
+.info-band.lila .ik { color: var(--grau); }
+.info-band.gruen { border-color: color-mix(in srgb, var(--gruen) 35%, var(--linie)); }
+.info-band.gruen .ik { color: var(--gruen); }
+.info-band.gelb { border-color: color-mix(in srgb, var(--gelb) 35%, var(--linie)); }
+.info-band.gelb .ik { color: var(--gelb); }
+.info-band.grau { color: var(--text-2); }
 
 /* Detail */
-.detail-kopf { display: flex; gap: 14px; align-items: center; }
-.detail-kopf h2 { font-size: 21px; }
-.detail-kopf p { margin: 2px 0 6px; color: var(--leise); }
+.detail-kopf { display: flex; gap: 14px; align-items: flex-start; }
+.detail-kopf h2 { font-size: 20px; letter-spacing: -.015em; }
+.detail-kopf p { margin: 2px 0 6px; color: var(--text-2); }
+.person-kopf { align-items: center; }
 .person-kopf p { margin: 2px 0 0; }
 .personen { list-style: none; margin: 0; padding: 0; }
-.personen li { display: flex; align-items: center; gap: 10px; padding: 7px 0; }
-.personen .pname { flex: 1; font-weight: 600; }
-.personen li.frei .pname { font-weight: 500; }
+.personen li { display: flex; align-items: center; gap: 10px; padding: 6px 0; font-size: 14px; }
+.personen .pname { flex: 1; font-weight: 500; }
+.personen li.frei .pname { font-weight: 400; color: var(--text-3); }
 .eintragen { display: flex; gap: 8px; margin-top: 10px; }
 .eintragen select { flex: 1; min-width: 0; }
-.notiz { margin-top: 8px; padding: 10px 12px; border-radius: 10px; background: var(--gelb-h); font-size: 14.5px; white-space: pre-wrap; }
-.log summary, .vorbei summary, .unterteil summary { cursor: pointer; color: var(--blau); font-weight: 600; padding: 6px 0; }
-.log ul { list-style: none; padding: 0; margin: 6px 0 0; font-size: 14px; }
-.log li { padding: 4px 0; }
+.notiz { margin-top: 8px; padding: 10px 12px; border-radius: var(--r-s); background: var(--flaeche-2); font-size: 14px; white-space: pre-wrap; }
+.blau-notiz { margin-top: 0; }
+.log summary, .vorbei summary, .unterteil summary { cursor: pointer; color: var(--text-2); font-weight: 500; padding: 6px 0; font-size: 14px; }
+.log ul { list-style: none; padding: 0; margin: 6px 0 0; font-size: 13.5px; }
+.log li { padding: 4px 0; border-top: 1px solid var(--linie); }
 .vorbei { margin-top: 18px; }
-.link-box { padding: 10px 12px; border-radius: 10px; background: var(--grau-h); font: 13px ui-monospace, Menlo, Consolas, monospace; word-break: break-all; margin: 8px 0 10px; }
+.link-box { padding: 9px 11px; border-radius: var(--r-s); background: var(--flaeche-2); font: 12.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; word-break: break-all; margin: 8px 0 10px; color: var(--text-2); }
 
-/* WhatsApp */
-.wa-karte { background: #fff; border: 1px solid #CDEBD8; border-left: 4px solid var(--wa); border-radius: var(--r); padding: 12px 14px; margin: 0 0 12px; box-shadow: var(--schatten); }
-.karte .wa-karte { margin: 12px 0 0; box-shadow: none; }
-.wa-kopf { display: flex; gap: 10px; align-items: center; }
-.wa-kopf .ik { color: var(--wa); width: 24px; height: 24px; }
-.wa-text { white-space: pre-wrap; font: 14px/1.4 inherit; font-family: inherit; background: #F0F8F3; border-radius: 10px; padding: 10px 12px; margin: 10px 0 0; max-height: 170px; overflow: auto; }
+/* WhatsApp-Entwurf */
+.wa-karte { background: var(--flaeche); border: 1px solid var(--linie); border-radius: var(--r); padding: 12px 14px; margin: 0 0 10px; }
+.karte .wa-karte { margin: 12px 0 0; background: var(--bg); }
+.wa-kopf { display: flex; gap: 10px; align-items: center; font-size: 14px; }
+.wa-kopf .ik { color: #1F9D55; }
+.wa-text { white-space: pre-wrap; font: 13.5px/1.45 inherit; font-family: inherit; background: var(--flaeche-2); border-radius: var(--r-s); padding: 10px 12px; margin: 10px 0 0; max-height: 160px; overflow: auto; color: var(--text-2); }
 
-/* Übersicht: Aufgaben */
-.aufgabe { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
-.aufgabe > .ik { width: 22px; height: 22px; }
-.aufgabe > span { flex: 1; }
-.aufgabe.rot { border-left: 4px solid var(--rot); } .aufgabe.rot > .ik { color: var(--rot); }
-.aufgabe.gelb { border-left: 4px solid #E89400; } .aufgabe.gelb > .ik { color: var(--gelb); }
-.aufgabe.lila { border-left: 4px solid var(--lila); } .aufgabe.lila > .ik { color: var(--lila); }
-.pfeil { color: #A6ADBA; font-size: 22px; line-height: 1; }
+/* Übersicht: Aufgaben als ruhige Liste */
+.todo-liste { padding: 0; overflow: hidden; }
+.aufgabe { display: flex; align-items: center; gap: 12px; padding: 11px 14px; color: var(--text); border: 0; border-radius: 0; margin: 0; background: transparent; }
+.aufgabe + .aufgabe { border-top: 1px solid var(--linie); }
+.aufgabe:hover { background: var(--hover); text-decoration: none; }
+.aufgabe > .ik { width: 16px; height: 16px; color: var(--text-3); }
+.aufgabe > span { flex: 1; font-size: 14px; }
+.aufgabe > .pfeil { flex: none; }
+.kennzahlen b, table.tab, .dblock .tg { font-variant-numeric: tabular-nums; }
+.aufgabe.rot > .ik { color: var(--rot); } .aufgabe.gelb > .ik { color: var(--gelb); } .aufgabe.lila > .ik { color: var(--grau); }
+.pfeil { color: var(--text-3); font-size: 18px; line-height: 1; }
+.kennzahlen { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; background: var(--linie); border: 1px solid var(--linie); border-radius: var(--r); overflow: hidden; margin: 14px 0 4px; }
+.kennzahlen div { background: var(--flaeche); padding: 12px 14px; }
+.kennzahlen b { display: block; font-size: 22px; font-weight: 600; letter-spacing: -.02em; }
+.kennzahlen span { font-size: 12.5px; color: var(--text-2); }
 
-/* Kalender */
-.kal-leiste { display: flex; align-items: center; gap: 4px; margin: 4px 0 12px; }
-.kal-leiste h2 { font-size: 18px; min-width: 150px; text-align: center; }
-.umschalter { display: inline-flex; margin-left: auto; background: #E4E7ED; border-radius: 11px; padding: 3px; }
-.umschalter button { border: 0; background: none; padding: 6px 13px; border-radius: 9px; font-weight: 600; font-size: 14px; color: var(--leise); cursor: pointer; }
-.umschalter button.an { background: #fff; color: var(--text); box-shadow: var(--schatten); }
+/* Termine: Kalender, Liste, Tabelle */
+.kal-leiste { display: flex; align-items: center; gap: 4px; margin: 4px 0 12px; flex-wrap: wrap; }
+.kal-leiste h2 { font-size: 17px; min-width: 140px; text-align: center; white-space: nowrap; }
+.umschalter { display: inline-flex; margin-left: auto; background: var(--flaeche-2); border: 1px solid var(--linie); border-radius: var(--r-s); padding: 2px; }
+.umschalter button { border: 0; background: none; padding: 4px 11px; border-radius: 4px; font-weight: 500; font-size: 13px; color: var(--text-2); cursor: pointer; }
+.umschalter button.an { background: var(--flaeche); color: var(--text); box-shadow: 0 0 0 1px var(--linie); }
 .umschalter.breit { display: flex; margin: 4px 0 14px; }
 .umschalter.breit button { flex: 1; }
-.kal { padding: 10px; }
-.kal-kopf, .kal-raster { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
-.kal-kopf span { text-align: center; font-size: 12px; font-weight: 700; color: var(--leise); padding: 4px 0; }
-.kal-tag { aspect-ratio: 1 / 1; min-height: 42px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 6px; gap: 4px; border: 0; background: none; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 15px; }
-.kal-tag:hover { background: var(--grau-h); }
-.kal-tag.heute span:first-child { color: var(--blau); font-weight: 800; }
-.kal-tag.gewaehlt { background: var(--blau); color: #fff; }
-.kal-tag.gewaehlt .p { box-shadow: 0 0 0 1.5px #fff; }
+.kal { padding: 8px; }
+.kal-kopf, .kal-raster { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.kal-kopf span { text-align: center; font-size: 11.5px; font-weight: 600; color: var(--text-3); padding: 4px 0; text-transform: uppercase; letter-spacing: .04em; }
+.kal-tag { aspect-ratio: 1 / 1; min-height: 40px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 6px; gap: 4px; border: 0; background: none; border-radius: var(--r-s); cursor: pointer; font-size: 14px; color: var(--text); }
+.kal-tag:hover { background: var(--hover); }
+.kal-tag.heute span:first-child { color: var(--akzent); font-weight: 700; }
+.kal-tag.gewaehlt { background: var(--akzent-h); box-shadow: inset 0 0 0 1px var(--akzent); }
 .kal-tag.aus { cursor: default; }
 .punkte { display: flex; gap: 3px; flex-wrap: wrap; justify-content: center; max-width: 34px; }
-.p { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #999; }
-.p.rot { background: var(--rot); } .p.gelb { background: #E89400; } .p.gruen { background: #20A050; } .p.lila { background: var(--lila); } .p.grau { background: #B5BBC6; }
-.legende { display: flex; flex-wrap: wrap; gap: 4px 14px; justify-content: center; padding: 10px 0 2px; font-size: 12.5px; color: var(--leise); }
+.p { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--text-3); }
+.p.rot { background: var(--rot); } .p.gelb { background: var(--gelb); } .p.gruen { background: var(--gruen); } .p.lila { background: var(--grau); } .p.grau { background: var(--linie-2); }
+.legende { display: flex; flex-wrap: wrap; gap: 4px 14px; justify-content: center; padding: 10px 0 2px; font-size: 12px; color: var(--text-2); }
 .legende span { display: inline-flex; align-items: center; gap: 5px; }
+.tabelle-rahmen { overflow-x: auto; border: 1px solid var(--linie); border-radius: var(--r); background: var(--flaeche); }
+table.tab { width: 100%; border-collapse: collapse; font-size: 13.5px; min-width: 860px; }
+table.tab th { text-align: left; font-weight: 600; font-size: 12px; color: var(--text-2); padding: 9px 12px; border-bottom: 1px solid var(--linie); background: var(--flaeche-2); white-space: nowrap; position: sticky; top: 0; }
+table.tab th button { all: unset; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; }
+table.tab th button:hover { color: var(--text); }
+table.tab td { padding: 9px 12px; border-bottom: 1px solid var(--linie); vertical-align: top; }
+table.tab tr:last-child td { border-bottom: 0; }
+table.tab tbody tr { cursor: pointer; }
+table.tab tbody tr:hover td { background: var(--hover); }
+table.tab .nowrap { white-space: nowrap; }
+table.tab tr.abgesagt td { color: var(--text-3); }
+table.tab tr.abgesagt td:nth-child(3) { text-decoration: line-through; }
+.filter-leiste { display: flex; gap: 8px; margin: 0 0 10px; flex-wrap: wrap; }
+.filter-leiste input { flex: 1 1 200px; }
+.filter-leiste select { flex: 0 1 180px; width: auto; }
 
 /* Listen */
-.liste { padding: 4px 0; }
-.listen-zeile { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 14px; border: 0; background: none; text-align: left; color: var(--text); cursor: pointer; }
-a.listen-zeile:hover, button.listen-zeile:hover { background: #FAFBFC; }
-.listen-zeile + .listen-zeile, .aufgabe-zeile + .aufgabe-zeile { border-top: 1px solid var(--linie2); }
+.liste { padding: 0; overflow: hidden; }
+.listen-zeile { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 14px; border: 0; background: none; text-align: left; color: var(--text); cursor: pointer; font-size: 14px; }
+a.listen-zeile:hover, button.listen-zeile:hover { background: var(--hover); text-decoration: none; }
+.listen-zeile + .listen-zeile, .aufgabe-zeile + .aufgabe-zeile { border-top: 1px solid var(--linie); }
 .lz-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.lz-text strong { font-weight: 600; }
+.lz-text strong { font-weight: 500; }
 .listen-zeile.inaktiv, .projekt.inaktiv { opacity: .55; }
 .listen-zeile.alt { opacity: .7; }
-.kanaele { display: flex; gap: 4px; }
-.kanaele span { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; }
-.kanaele .ik { width: 15px; height: 15px; }
-.kanaele .an { background: var(--gruen-h); color: var(--gruen); }
-.kanaele .aus { background: var(--grau-h); color: #A3AAB6; }
+.kanaele { display: flex; gap: 2px; }
+.kanaele span { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 5px; }
+.kanaele .ik { width: 14px; height: 14px; }
+.kanaele .an { color: var(--gruen); }
+.kanaele .aus { color: var(--linie-2); }
 .pad { padding: 10px 14px; margin: 0; }
-.mitteilung.neu { background: #F6F9FF; }
-.mitteilung.neu strong::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--blau); margin-right: 6px; vertical-align: 2px; }
-.mt-text { white-space: pre-line; color: var(--text); margin: 2px 0; }
-.nachricht p { margin: 8px 0 0; white-space: pre-wrap; }
-.n-kopf { display: flex; align-items: center; gap: 8px; }
+.mitteilung.neu { background: var(--akzent-h); }
+.mitteilung.neu strong::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--akzent); margin-right: 6px; vertical-align: 1px; }
+.mt-text { white-space: pre-line; color: var(--text-2); margin: 2px 0; }
+.nachricht p { margin: 8px 0 0; white-space: pre-wrap; font-size: 14px; }
+.n-kopf { display: flex; align-items: center; gap: 8px; font-size: 14px; }
 .n-kopf .leise { margin-left: auto; }
 
 /* Projekte */
-.projekt h3 { font-size: 16px; }
-.fortschritt { height: 7px; border-radius: 4px; background: var(--grau-h); overflow: hidden; margin: 10px 0 6px; }
-.fortschritt i { display: block; height: 100%; background: #20A050; border-radius: 4px; }
-.aufgabe-zeile { display: flex; align-items: center; gap: 12px; padding: 10px 14px; }
-.aufgabe-zeile.erledigt strong { text-decoration: line-through; color: var(--leise); }
-.haken { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; border: 2px solid #BCC3CF; background: #fff; cursor: pointer; flex: none; padding: 0; }
-.erledigt .haken { background: #20A050; border-color: #20A050; color: #fff; }
-.haken .ik { width: 16px; height: 16px; stroke-width: 3; }
+.projekt h3 { font-size: 15px; }
+.fortschritt { height: 4px; border-radius: 2px; background: var(--flaeche-2); overflow: hidden; margin: 10px 0 6px; }
+.fortschritt i { display: block; height: 100%; background: var(--akzent); border-radius: 2px; }
+.aufgabe-zeile { display: flex; align-items: center; gap: 12px; padding: 9px 14px; font-size: 14px; }
+.aufgabe-zeile.erledigt strong { text-decoration: line-through; color: var(--text-3); }
+.haken { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; border: 1.5px solid var(--linie-2); background: var(--flaeche); cursor: pointer; flex: none; padding: 0; color: var(--akzent-text); }
+.erledigt .haken { background: var(--akzent); border-color: var(--akzent); }
+.haken .ik { width: 13px; height: 13px; stroke-width: 2.6; }
 .haken:disabled { cursor: default; opacity: .6; }
+
+/* Statistik */
+.balken { display: flex; align-items: center; gap: 8px; }
+.balken i { display: block; height: 6px; border-radius: 3px; background: var(--akzent); min-width: 2px; }
+
+/* Material */
+.kategorie-chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 12px; }
+.datei-zeile { display: flex; align-items: center; gap: 12px; padding: 10px 14px; font-size: 14px; }
+.datei-zeile + .datei-zeile, .datei-zeile + .versionen, .versionen + .datei-zeile { border-top: 1px solid var(--linie); }
+.datei-typ { display: inline-grid; place-items: center; width: 34px; height: 40px; border-radius: 5px; border: 1px solid var(--linie-2); font-size: 9.5px; font-weight: 700; color: var(--text-2); text-transform: uppercase; flex: none; background: var(--flaeche); }
+.datei-typ.pdf { color: #C2410C; } .datei-typ.bild { color: #0E7490; } .datei-typ.doc { color: #1D4ED8; } .datei-typ.tab { color: #15803D; } .datei-typ.ppt { color: #B45309; }
+.versionen { padding: 4px 14px 10px 60px; font-size: 13px; color: var(--text-2); }
+.versionen div { padding: 3px 0; display: flex; gap: 10px; align-items: center; }
+.ablage { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 22px 16px; border: 1.5px dashed var(--linie-2); border-radius: var(--r); background: var(--bg); color: var(--text-2); text-align: center; cursor: pointer; font-size: 14px; }
+.ablage:hover, .ablage.drueber { border-color: var(--akzent); background: var(--akzent-h); color: var(--text); }
+.ablage .ik { width: 22px; height: 22px; color: var(--text-3); }
+.ablage input { display: none; }
+.warteschlange { list-style: none; margin: 8px 0 0; padding: 0; font-size: 13px; color: var(--text-2); }
+.warteschlange li { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-top: 1px solid var(--linie); }
+.vorschau-bild { display: block; max-width: 100%; max-height: 70vh; margin: 0 auto; border-radius: var(--r-s); }
+.vorschau-pdf { width: 100%; height: 72vh; border: 1px solid var(--linie); border-radius: var(--r-s); background: #fff; }
+
+/* Suche */
+.suche-knopf { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 10px; border: 1px solid var(--linie); border-radius: var(--r-s); background: var(--bg); color: var(--text-3); font-size: 13.5px; cursor: pointer; margin: 0 0 14px; }
+.suche-knopf:hover { border-color: var(--linie-2); color: var(--text-2); }
+.suche-knopf kbd { margin-left: auto; font: 11px ui-monospace, Menlo, monospace; border: 1px solid var(--linie); border-radius: 4px; padding: 0 5px; color: var(--text-3); }
+.such-hg { position: fixed; inset: 0; z-index: 55; background: rgba(10, 12, 14, .35); display: flex; justify-content: center; align-items: flex-start; padding: 10vh 12px 12px; }
+.such-box { width: min(640px, 100%); background: var(--flaeche); border: 1px solid var(--linie); border-radius: 10px; box-shadow: var(--schatten-pop); overflow: hidden; }
+.such-box input { width: 100%; border: 0 !important; border-bottom: 1px solid var(--linie) !important; border-radius: 0 !important; padding: 14px 16px !important; font-size: 16px !important; box-shadow: none !important; background: transparent !important; min-height: 0 !important; }
+.such-ergebnisse { max-height: 60vh; overflow: auto; padding: 6px 0; }
+.such-gruppe { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--text-3); padding: 10px 16px 4px; }
+.such-treffer { display: flex; align-items: center; gap: 10px; padding: 8px 16px; color: var(--text); font-size: 14px; }
+.such-treffer:hover, .such-treffer.aktiv { background: var(--hover); text-decoration: none; }
+.such-treffer .ik { color: var(--text-3); width: 16px; height: 16px; }
+.such-treffer small { color: var(--text-3); margin-left: auto; font-size: 12.5px; white-space: nowrap; }
+.such-leer { padding: 18px 16px; color: var(--text-3); font-size: 14px; }
 
 /* Formulare */
 .formular .feld, .feld { display: flex; flex-direction: column; gap: 5px; margin: 0 0 12px; border: 0; padding: 0; min-width: 0; }
-.feld > span, .feld legend { font-size: 13.5px; font-weight: 600; color: var(--leise); padding: 0; }
-input:not([type=checkbox]):not([type=radio]):not([type=file]), select, textarea { width: 100%; min-height: 44px; padding: 9px 12px; border: 1px solid #D3D8E0; border-radius: 11px; background: #fff; font-size: 16px; }
+.feld > span, .feld legend { font-size: 13px; font-weight: 500; color: var(--text-2); padding: 0; }
+input:not([type=checkbox]):not([type=radio]):not([type=file]), select, textarea { width: 100%; min-height: 38px; padding: 7px 10px; border: 1px solid var(--linie-2); border-radius: var(--r-s); background: var(--flaeche); font-size: 15px; color: var(--text); }
 textarea { resize: vertical; min-height: 0; }
-input:focus, select:focus, textarea:focus { outline: none; border-color: var(--blau); box-shadow: 0 0 0 3px rgba(29, 95, 209, .16); }
-.btn:focus-visible, .icon-btn:focus-visible, a:focus-visible, button:focus-visible { outline: 3px solid rgba(29, 95, 209, .45); outline-offset: 2px; }
+input::placeholder, textarea::placeholder { color: var(--text-3); }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--akzent); box-shadow: 0 0 0 3px var(--akzent-h); }
+.btn:focus-visible, .icon-btn:focus-visible, a:focus-visible, button:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
 .reihe { display: flex; gap: 10px; }
 .reihe > .feld { flex: 1; }
 .reihe > .feld.schmal { flex: 0 0 140px; }
 .feld.kompakt { margin-top: 10px; }
-.stepper { display: flex; align-items: center; border: 1px solid #D3D8E0; border-radius: 11px; overflow: hidden; background: #fff; }
-.stepper button { width: 42px; height: 42px; border: 0; background: var(--grau-h); font-size: 20px; cursor: pointer; flex: none; }
-.stepper input { border: 0 !important; text-align: center; min-height: 42px !important; box-shadow: none !important; border-radius: 0 !important; padding: 0 !important; }
-.segment { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.stepper { display: flex; align-items: center; border: 1px solid var(--linie-2); border-radius: var(--r-s); overflow: hidden; background: var(--flaeche); }
+.stepper button { width: 38px; height: 36px; border: 0; background: var(--flaeche-2); font-size: 18px; cursor: pointer; flex: none; color: var(--text-2); }
+.stepper input { border: 0 !important; text-align: center; min-height: 36px !important; box-shadow: none !important; border-radius: 0 !important; padding: 0 !important; }
+.segment { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; border: 1px solid var(--linie-2); border-radius: var(--r-s); overflow: hidden; }
 .segment label, .chips label { cursor: pointer; }
+.segment label + label span { border-left: 1px solid var(--linie-2); }
 .segment input, .chips input { position: absolute; opacity: 0; pointer-events: none; }
-.segment span { display: flex; align-items: center; justify-content: center; min-height: 42px; padding: 6px; border: 1px solid #D3D8E0; border-radius: 11px; font-weight: 600; font-size: 14px; text-align: center; background: #fff; }
-.segment input:checked + span { border-color: var(--blau); background: var(--blau-h); color: var(--blau); }
-.segment input:focus-visible + span, .chips input:focus-visible + span { box-shadow: 0 0 0 3px rgba(29, 95, 209, .3); }
+.segment span { display: flex; align-items: center; justify-content: center; min-height: 36px; padding: 6px; font-weight: 500; font-size: 13.5px; text-align: center; background: var(--flaeche); color: var(--text-2); }
+.segment input:checked + span { background: var(--akzent-h); color: var(--akzent); }
+.segment input:focus-visible + span, .chips input:focus-visible + span { box-shadow: inset 0 0 0 2px var(--akzent); }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chips span { display: inline-block; padding: 6px 12px; border: 1px solid #D3D8E0; border-radius: 999px; font-size: 14px; background: #fff; }
-.chips input:checked + span { border-color: var(--blau); background: var(--blau-h); color: var(--blau); font-weight: 600; }
-.check { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 11px; background: var(--grau-h); margin: 0 0 12px; cursor: pointer; }
-.check input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--blau); flex: none; }
-.unterteil { margin: 0 0 12px; padding: 0 0 4px; border-bottom: 1px solid var(--linie2); }
+.chips span { display: inline-block; padding: 4px 10px; border: 1px solid var(--linie-2); border-radius: 999px; font-size: 13px; background: var(--flaeche); color: var(--text-2); }
+.chips input:checked + span { border-color: var(--akzent); background: var(--akzent-h); color: var(--akzent); }
+.check { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: var(--r-s); border: 1px solid var(--linie); margin: 0 0 12px; cursor: pointer; font-size: 14px; }
+.check input { width: 17px; height: 17px; margin: 2px 0 0; accent-color: var(--akzent); flex: none; }
+.unterteil { margin: 0 0 12px; padding: 0 0 4px; border-bottom: 1px solid var(--linie); }
 .unterteil[open] summary { margin-bottom: 8px; }
-.klebe { position: sticky; bottom: calc(var(--unten) + 8px); background: #fff; padding: 10px 0 2px; margin-bottom: -4px; }
+.klebe { position: sticky; bottom: calc(var(--unten) + 8px); background: var(--flaeche); padding: 10px 0 2px; margin-bottom: -4px; }
 .such-leiste { display: flex; gap: 8px; margin: 4px 0 12px; flex-wrap: wrap; }
 .such-leiste input { flex: 2 1 180px; }
 .such-leiste select { flex: 1 1 140px; width: auto; }
+.chip-btn { padding: 4px 11px; border: 1px solid var(--linie-2); border-radius: 999px; background: var(--flaeche); font-size: 13px; font-weight: 500; cursor: pointer; color: var(--text-2); }
+.chip-btn:hover, .chip-btn.an { border-color: var(--akzent); color: var(--akzent); background: var(--akzent-h); }
+.export-schnell { margin: 4px 0 14px; }
+.excel-btn { margin-left: 6px; }
+.liste-num { padding-left: 20px; margin: 8px 0 12px; }
+.liste-num li { margin: 4px 0; }
+.links-text { text-align: left; margin-top: 18px; }
 
 /* Leer & Willkommen */
-.leer { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 34px 20px; text-align: center; color: var(--leise); }
-.leer .ik { width: 40px; height: 40px; color: #B4BAC6; stroke-width: 1.5; }
-.leer strong { color: var(--text); font-size: 17px; }
-.willkommen { max-width: 460px; margin: 0 auto; padding: 48px 22px 40px; text-align: center; }
-.willkommen h1 { font-size: 27px; margin: 16px 0 8px; }
-.willkommen > p { color: var(--leise); font-size: 16.5px; }
-.logo-gross { display: inline-grid; place-items: center; width: 68px; height: 68px; border-radius: 20px; background: var(--blau); color: #fff; font-weight: 800; font-size: 25px; }
-.schritte { text-align: left; list-style: none; padding: 0; margin: 26px 0; counter-reset: s; }
-.schritte li { position: relative; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; padding: 14px 14px 14px 56px; background: #fff; border-radius: var(--r); margin-bottom: 10px; box-shadow: var(--schatten); counter-increment: s; }
-.schritte li::before { content: counter(s); position: absolute; left: 14px; top: 14px; width: 28px; height: 28px; border-radius: 50%; background: var(--blau-h); color: var(--blau); font-weight: 800; display: grid; place-items: center; font-size: 14px; }
-.schritte span { color: var(--leise); font-size: 14.5px; }
+.leer { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 30px 20px; text-align: center; color: var(--text-2); font-size: 14px; }
+.leer .ik { width: 28px; height: 28px; color: var(--text-3); stroke-width: 1.5; margin-bottom: 4px; }
+.leer strong { color: var(--text); font-size: 15px; font-weight: 600; }
+.willkommen { max-width: 440px; margin: 0 auto; padding: 56px 20px 40px; }
+.willkommen h1 { font-size: 24px; margin: 18px 0 6px; letter-spacing: -.02em; }
+.willkommen > p { color: var(--text-2); font-size: 15.5px; }
+.logo-gross { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; background: var(--akzent); color: var(--akzent-text); font-weight: 700; font-size: 16px; }
+.schritte { list-style: none; padding: 0; margin: 22px 0; counter-reset: s; border: 1px solid var(--linie); border-radius: var(--r); background: var(--flaeche); }
+.schritte li { position: relative; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; padding: 14px 14px 14px 50px; counter-increment: s; font-size: 14.5px; }
+.schritte li + li { border-top: 1px solid var(--linie); }
+.schritte li::before { content: counter(s); position: absolute; left: 14px; top: 14px; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--linie-2); color: var(--text-2); font-weight: 600; display: grid; place-items: center; font-size: 12px; }
+.schritte span { color: var(--text-2); font-size: 14px; }
 .willkommen .btn.gross { margin: 6px 0 14px; }
 
-/* Dialog */
-.dlg-hg { position: fixed; inset: 0; z-index: 50; background: rgba(15, 18, 25, .45); display: flex; align-items: flex-end; justify-content: center; animation: ein .15s ease-out; }
-.dlg { background: #fff; width: 100%; max-height: 92vh; overflow: auto; border-radius: 20px 20px 0 0; padding: 6px 16px calc(18px + env(safe-area-inset-bottom)); animation: hoch .2s ease-out; }
-.dlg-kopf { display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; background: #fff; padding: 8px 0; z-index: 1; }
-.dlg-kopf h2 { font-size: 19px; }
-@keyframes ein { from { opacity: 0; } }
-@keyframes hoch { from { transform: translateY(40px); opacity: .5; } }
+/* Theme-Umschalter */
+.theme-wahl { display: flex; border: 1px solid var(--linie); border-radius: var(--r-s); overflow: hidden; }
+.theme-wahl button { flex: 1; border: 0; background: var(--flaeche); color: var(--text-3); padding: 5px 0; cursor: pointer; display: grid; place-items: center; }
+.theme-wahl button + button { border-left: 1px solid var(--linie); }
+.theme-wahl button.an { background: var(--flaeche-2); color: var(--text); }
+.theme-wahl .ik { width: 15px; height: 15px; }
 
-/* Toasts */
-#toasts { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--unten) + 12px); z-index: 60; display: flex; flex-direction: column; gap: 8px; width: min(92vw, 440px); pointer-events: none; }
-.toast { background: #1C2230; color: #fff; padding: 11px 15px; border-radius: 12px; font-size: 14.5px; box-shadow: 0 6px 24px rgba(0, 0, 0, .2); transition: opacity .3s, transform .3s; animation: hoch .2s ease-out; }
-.toast.ok { background: #13693A; }
-.toast.fehler { background: #B42222; }
-.toast.info { background: #2B3550; }
-.toast.weg { opacity: 0; transform: translateY(8px); }
+/* Dialog */
+.dlg-hg { position: fixed; inset: 0; z-index: 50; background: rgba(10, 12, 14, .4); display: flex; align-items: flex-end; justify-content: center; animation: ein .12s ease-out; }
+.dlg { background: var(--flaeche); width: 100%; max-height: 92vh; overflow: auto; border-radius: 12px 12px 0 0; padding: 4px 16px calc(16px + env(safe-area-inset-bottom)); animation: hoch .16s ease-out; border: 1px solid var(--linie); }
+.dlg-kopf { display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; background: var(--flaeche); padding: 10px 0; z-index: 1; }
+.dlg-kopf h2 { font-size: 16px; }
+@keyframes ein { from { opacity: 0; } }
+@keyframes hoch { from { transform: translateY(24px); opacity: .6; } }
+
+/* Rückmeldungen */
+#toasts { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--unten) + 12px); z-index: 60; display: flex; flex-direction: column; gap: 6px; width: min(92vw, 420px); pointer-events: none; }
+.toast { background: #1F2022; color: #F1F1EF; padding: 10px 14px; border-radius: var(--r); font-size: 14px; box-shadow: var(--schatten-pop); transition: opacity .25s, transform .25s; animation: hoch .16s ease-out; border-left: 3px solid #6B6E72; }
+.toast.ok { border-left-color: #4CAF7A; }
+.toast.fehler { border-left-color: #E5675C; }
+.toast.info { border-left-color: #3AAAB0; }
+.toast.weg { opacity: 0; transform: translateY(6px); }
 
 /* Kleine Handys */
 @media (max-width: 420px) {
   .reihe { flex-wrap: wrap; }
-  .reihe > .feld { flex: 1 1 100%; }
-  .reihe > .feld.schmal { flex: 1 1 100%; }
-  .knopf-raster { grid-template-columns: 1fr; }
+  .reihe > .feld, .reihe > .feld.schmal { flex: 1 1 100%; }
   .termin-aktion { padding-left: 14px; }
   .demo-lang { display: none; }
   .demo select { max-width: 150px; }
   .demo-zeit { margin-left: 0; }
-  .kal-leiste h2 { min-width: 0; font-size: 16px; }
+  .kal-leiste h2 { min-width: 0; font-size: 15px; }
+  .umschalter button { padding: 4px 8px; }
+  .excel-btn span { display: none; }
 }
-@media (max-width: 600px) { .demo + .rahmen .kopf { top: 0; } .demo { position: static; } }
+@media (max-width: 600px) { .demo { position: static; } }
 
 /* Tablet & Desktop */
 @media (min-width: 900px) {
+  body { font-size: 14px; }
+  input:not([type=checkbox]):not([type=radio]):not([type=file]), select, textarea { font-size: 14px; min-height: 34px; }
+  .btn { min-height: 32px; font-size: 13.5px; }
   .unten { display: none; }
   .haupt { padding-bottom: 0; }
-  .seite { display: flex; flex-direction: column; position: sticky; top: 0; align-self: flex-start; height: 100vh; width: 240px; flex: none; background: #fff; border-right: 1px solid var(--linie); padding: 18px 12px; }
-  .demo + .rahmen .seite { top: 41px; height: calc(100vh - 41px); }
-  .marke { display: flex; align-items: center; gap: 10px; padding: 0 8px 20px; font-weight: 800; }
-  .marke small { display: block; font-weight: 500; color: var(--leise); font-size: 12.5px; }
-  .nav { display: flex; flex-direction: column; gap: 2px; }
-  .nav .nav-p { flex-direction: row; justify-content: flex-start; gap: 12px; padding: 10px 12px; border-radius: 11px; font-size: 15px; flex: none; }
-  .nav .nav-p:hover { background: var(--grau-h); }
-  .nav .nav-p.an { background: var(--blau-h); }
-  .nav .nav-p .ik { width: 21px; height: 21px; }
+  .seite { display: flex; flex-direction: column; position: sticky; top: 0; align-self: flex-start; height: 100vh; width: 236px; flex: none; background: var(--flaeche); border-right: 1px solid var(--linie); padding: 14px 10px; overflow-y: auto; }
+  .demo + .rahmen .seite { top: 35px; height: calc(100vh - 35px); }
+  .marke { display: flex; align-items: center; gap: 9px; padding: 2px 6px 14px; font-weight: 600; font-size: 14px; }
+  .marke small { display: block; font-weight: 400; color: var(--text-3); font-size: 12px; margin-top: -1px; }
+  .nav { display: flex; flex-direction: column; gap: 1px; }
+  .nav .nav-p { flex-direction: row; justify-content: flex-start; gap: 10px; padding: 6px 8px; border-radius: var(--r-s); font-size: 14px; flex: none; color: var(--text-2); font-weight: 500; }
+  .nav .nav-p:hover { background: var(--hover); color: var(--text); }
+  .nav .nav-p.an { background: var(--flaeche-2); color: var(--text); }
+  .nav .nav-p .ik { width: 17px; height: 17px; }
   .nav .nav-p .punkt { position: static; margin-left: auto; }
-  .nav .nav-plus { background: var(--blau); color: #fff !important; margin: 6px 0; }
-  .nav .nav-plus span::after { content: 'er Termin'; }
-  .nav .nav-plus:hover { background: var(--blau-d) !important; }
-  .wer { margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 10px 8px; font-weight: 600; font-size: 14px; }
-  .wer small { display: block; font-weight: 500; color: var(--leise); }
-  .kopf { padding: 16px 24px 8px; }
+  .nav .nav-plus { display: none; }
+  .nav-trenner { height: 1px; background: var(--linie); margin: 10px 6px; }
+  .seite-fuss { margin-top: auto; display: flex; flex-direction: column; gap: 10px; padding-top: 12px; }
+  .wer { display: flex; align-items: center; gap: 10px; padding: 4px 4px; font-weight: 500; font-size: 13.5px; }
+  .wer small { display: block; font-weight: 400; color: var(--text-3); font-size: 12px; }
+  .kopf { padding: 14px 28px 10px; min-height: 60px; }
+  .kopf h1 { font-size: 20px; }
   .klein-logo { display: none; }
-  .inhalt { padding: 4px 24px 40px; }
+  .inhalt { padding: 6px 28px 40px; margin: 0; max-width: 920px; }
+  .inhalt.breit { max-width: 1280px; }
   .dlg-hg { align-items: center; }
-  .dlg { width: 520px; border-radius: 18px; padding-bottom: 18px; }
-  .dlg.breit { width: 680px; }
+  .dlg { width: 540px; border-radius: 12px; padding-bottom: 16px; box-shadow: var(--schatten-pop); }
+  .dlg.breit { width: min(900px, 94vw); }
   #toasts { bottom: 24px; }
   .klebe { bottom: 0; }
+  .kopf-neu { display: inline-flex; }
 }
+.kopf-neu { display: none; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 @media print { .demo, .unten, .seite, .kopf .icon-btn { display: none !important; } body { background: #fff; } }
-.liste-num { padding-left: 20px; margin: 8px 0 12px; }
-.liste-num li { margin: 4px 0; }
-.links-text { text-align: left; margin-top: 18px; }
-code { font: 13px ui-monospace, Menlo, Consolas, monospace; background: var(--grau-h); padding: 1px 5px; border-radius: 5px; }
-.tag.lead { background: var(--lila-h); color: var(--lila); }
-.blau-notiz { background: var(--blau-h); margin-top: 0; }
-.excel-btn { margin-left: 8px; color: #13793A; border-color: #BFE3CB; }
-.excel-btn .ik { color: #13793A; }
-.export-schnell { margin: 4px 0 14px; }
-.chip-btn { padding: 7px 13px; border: 1px solid #D3D8E0; border-radius: 999px; background: #fff; font-size: 14px; font-weight: 600; cursor: pointer; }
-.chip-btn:hover { border-color: var(--blau); color: var(--blau); }
-@media (max-width: 420px) { .excel-btn span { display: none; } }
-.kal-leiste h2 { white-space: nowrap; }
-@media (max-width: 420px) { .umschalter button { padding: 6px 9px; } .kal-leiste { gap: 2px; } }
 
 </style>
 </head>
@@ -445,11 +557,37 @@ var IS = (function () {
   }
   function neueDb() {
     return { version: 2, personen: [], schulen: [], workshops: [], termine: [], projekte: [], material: [],
-      nachrichten: [], mitteilungen: [], whatsapp: [], protokoll: [], einstellungen: standardEinstellungen() };
+      nachrichten: [], mitteilungen: [], whatsapp: [], protokoll: [], abwesenheiten: [], ideen: [], ehemalige: {},
+      einstellungen: standardEinstellungen() };
+  }
+  // Ältere Datenstände auf den aktuellen bringen (fehlende Listen, Material mit Versionen → Dateien)
+  function normalisieren(db) {
+    ['abwesenheiten', 'ideen', 'personen', 'schulen', 'workshops', 'termine', 'projekte', 'material', 'nachrichten', 'mitteilungen', 'whatsapp', 'protokoll']
+      .forEach(function (k) { if (!Array.isArray(db[k])) db[k] = []; });
+    if (!db.ehemalige || typeof db.ehemalige !== 'object') db.ehemalige = {};
+    db.material.forEach(function (m) {
+      if (!Array.isArray(m.dateien)) {
+        m.dateien = [];
+        (m.versionen || []).forEach(function (v) {
+          var nameV = v.datei || v.link || 'Datei', e = null;
+          m.dateien.forEach(function (x) { if (x.name === nameV && !!x.link === !!v.link) e = x; });
+          if (!e) { e = { id: neueId('d'), name: nameV, link: v.link || '', versionen: [] }; m.dateien.push(e); }
+          if (!v.link) e.versionen.push({ nr: e.versionen.length + 1, zeit: v.zeit, wer: v.wer, dateiId: v.dateiId || '', dateiPfad: v.dateiPfad || '', inhalt: v.inhalt || null, notiz: v.notiz || '' });
+        });
+      }
+      delete m.versionen;
+      if (m.kategorie === undefined) m.kategorie = '';
+    });
+    return db;
   }
 
   function finde(liste, id) { for (var i = 0; i < liste.length; i++) if (liste[i].id === id) return liste[i]; return null; }
   function person(db, id) { return finde(db.personen, id); }
+  // Name auch für gelöschte Personen (bleibt in vergangenen Terminen stehen)
+  function name(db, id) { var p = person(db, id); return p ? p.name : ((db.ehemalige && db.ehemalige[id]) || 'Ehemalige Person'); }
+  function abwesend(db, pid, datum) {
+    return (db.abwesenheiten || []).some(function (a) { return a.personId === pid && a.von <= datum && datum <= a.bis; });
+  }
   function rang(p) { return p ? (ROLLEN[p.rolle] || 0) : 0; }
   function istKoord(p) { return rang(p) >= 2; }
   function istAdmin(p) { return rang(p) >= 3; }
@@ -529,10 +667,10 @@ var IS = (function () {
     var b = besetzung(t);
     if (b.frei === 0) return;
     aktive(T.db).forEach(function (p) {
-      if (!dabei(t, p.id) && !ueberschneidung(T.db, t, p.id))
+      if (!dabei(t, p.id) && !ueberschneidung(T.db, t, p.id) && !abwesend(T.db, p.id, t.datum))
         melde(T, p.id, 'Neuer offener Termin', terminKurz(T.db, t), t.id, 'offen');
     });
-    whatsapp(T, t.id, anlass || 'offen', '📣 ' + (anlass === 'ersatz' ? 'Ersatz gesucht' : 'Neuer Termin') + '\n\n' + terminKurz(T.db, t) +
+    whatsapp(T, t.id, anlass || 'offen', (anlass === 'ersatz' ? 'Ersatz gesucht' : 'Neuer Termin') + '\n\n' + terminKurz(T.db, t) +
       '\n\nWer Zeit hat: ' + terminLink(T.db, t));
   }
 
@@ -568,13 +706,17 @@ var IS = (function () {
     t.autoBis = t.auto !== 'kein' && istZeit(d.autoBis) ? d.autoBis : '';
     if (t.autoVon && t.autoBis && t.autoBis <= t.autoVon) throw Fehler('Die Autoreservierung muss nach dem Beginn enden.');
     t.treffpunkt = text(d.treffpunkt, 200); t.notiz = text(d.notiz, 2000);
+    if (neu && d.ideeId) {
+      var idee = finde(T.db.ideen, d.ideeId);
+      if (idee) { idee.status = 'erledigt'; idee.terminId = t.id; }
+    }
     if (neu) {
       t.vorrechtBis = d.sofortFrei ? T.jetzt : T.jetzt + T.db.einstellungen.vorrechtStunden * STUNDE;
       T.db.termine.push(t);
       protokoll(T, 'Termin angelegt' + (d.sofortFrei ? ' und sofort für alle geöffnet' : ''), t.id);
       if (d.sofortFrei) oeffnen(T, t);
       else aktive(T.db).forEach(function (p) {
-        if (p.vorrecht && p.id !== T.wer) melde(T, p.id, 'Neuer Termin – dein Vorrecht', terminKurz(T.db, t) + '\nVorrecht bis ' + wannText(t.vorrechtBis), t.id, 'vorrecht');
+        if (p.vorrecht && p.id !== T.wer && !abwesend(T.db, p.id, t.datum)) melde(T, p.id, 'Neuer Termin – dein Vorrecht', terminKurz(T.db, t) + '\nVorrecht bis ' + wannText(t.vorrechtBis), t.id, 'vorrecht');
       });
     } else {
       protokoll(T, 'Termin geändert', t.id);
@@ -616,7 +758,7 @@ var IS = (function () {
     meldeKoord(T, 'Abmeldung', logText + ' – ' + terminTitel(T.db, t) + ', ' + datumKurz(t.datum), t.id, 'abmeldung', T.wer);
     // Kurzfristig wieder frei → gleich Ersatz suchen
     if (phase(t, T.jetzt) === 'offen' && startMs(t) - T.jetzt < T.db.einstellungen.nachfassTage * TAG) oeffnen(T, t, 'ersatz');
-    else if (war && phase(t, T.jetzt) === 'offen') whatsapp(T, t.id, 'ersatz', '📣 Ersatz gesucht\n\n' + terminKurz(T.db, t) + '\n\nWer Zeit hat: ' + terminLink(T.db, t));
+    else if (war && phase(t, T.jetzt) === 'offen') whatsapp(T, t.id, 'ersatz', 'Ersatz gesucht\n\n' + terminKurz(T.db, t) + '\n\nWer Zeit hat: ' + terminLink(T.db, t));
   }
 
   AKTIONEN['termin.eintragen'] = function (T, d) {
@@ -728,6 +870,73 @@ var IS = (function () {
     protokoll(T, (neu ? 'Person angelegt: ' : 'Person geändert: ') + p.name);
     return { id: p.id };
   };
+  function kommendeEinsaetze(db, pid, jetzt) {
+    return db.termine.filter(function (t) { return dabei(t, pid) && t.status !== 'abgesagt' && endeMs(t) >= jetzt; });
+  }
+  AKTIONEN['person.loeschen'] = function (T, d) {
+    nurKoord(T);
+    var ich = person(T.db, T.wer), p = person(T.db, d.id);
+    if (!p) throw Fehler('Person nicht gefunden.', 404);
+    if (p.id === T.wer) throw Fehler('Du kannst dich nicht selbst löschen.');
+    if (p.rolle === 'admin' && !istAdmin(ich)) throw Fehler('Admins können nur von Admins gelöscht werden.', 403);
+    if (p.rolle === 'admin' && T.db.personen.filter(function (x) { return x.rolle === 'admin' && x.aktiv !== false; }).length < 2) throw Fehler('Es muss mindestens einen Admin geben.');
+    var kommend = kommendeEinsaetze(T.db, p.id, T.jetzt);
+    if (kommend.length && !d.austragen) throw Fehler(p.name + ' ist noch bei ' + kommend.length + (kommend.length === 1 ? ' kommendem Termin' : ' kommenden Terminen') + ' eingetragen.', 409);
+    kommend.forEach(function (t) { entfernen(T, t, p.id, p.name + ' ausgetragen (Person gelöscht)'); });
+    T.db.ehemalige[p.id] = p.name;
+    T.db.personen = T.db.personen.filter(function (x) { return x.id !== p.id; });
+    T.db.abwesenheiten = T.db.abwesenheiten.filter(function (a) { return a.personId !== p.id; });
+    T.db.mitteilungen = T.db.mitteilungen.filter(function (m) { return m.an !== p.id; });
+    T.db.projekte.forEach(function (pr) {
+      pr.verantwortlich = (pr.verantwortlich || []).filter(function (x) { return x !== p.id; });
+      pr.aufgaben.forEach(function (a) { if (a.zustaendig === p.id) a.zustaendig = null; });
+    });
+    protokoll(T, 'Person gelöscht: ' + p.name + (kommend.length ? ' (aus ' + kommend.length + ' Terminen ausgetragen)' : ''));
+    return { ok: true, ausgetragen: kommend.length };
+  };
+
+  /* Abwesenheiten */
+  AKTIONEN['abwesenheit.speichern'] = function (T, d) {
+    var ich = person(T.db, T.wer), pid = istKoord(ich) && d.personId ? d.personId : T.wer;
+    if (!person(T.db, pid)) throw Fehler('Person nicht gefunden.', 404);
+    if (!istDatum(d.von) || !istDatum(d.bis || d.von)) throw Fehler('Bitte gültige Daten wählen.');
+    var bis = d.bis || d.von;
+    if (bis < d.von) throw Fehler('„Bis“ muss nach „Von“ liegen.');
+    if (lokalMs(bis, '12:00') - lokalMs(d.von, '12:00') > 366 * TAG) throw Fehler('Höchstens ein Jahr am Stück.');
+    var a = d.id ? finde(T.db.abwesenheiten, d.id) : { id: neueId('ab'), personId: pid };
+    if (!a) throw Fehler('Eintrag nicht gefunden.', 404);
+    if (a.personId !== T.wer && !istKoord(ich)) throw Fehler('Nur eigene Abwesenheiten.', 403);
+    a.von = d.von; a.bis = bis; a.notiz = text(d.notiz, 120);
+    if (!d.id) T.db.abwesenheiten.push(a);
+    var kollision = kommendeEinsaetze(T.db, a.personId, T.jetzt).filter(function (t) { return a.von <= t.datum && t.datum <= a.bis; });
+    if (kollision.length && a.personId === T.wer) meldeKoord(T, 'Abwesend trotz Einsatz', name(T.db, a.personId) + ' ist abwesend, aber eingetragen: ' + kollision.map(function (t) { return terminTitel(T.db, t) + ', ' + datumKurz(t.datum); }).join('; '), kollision[0].id, 'warnung');
+    return { id: a.id, kollision: kollision.length };
+  };
+  AKTIONEN['abwesenheit.loeschen'] = function (T, d) {
+    var a = finde(T.db.abwesenheiten, d.id), ich = person(T.db, T.wer);
+    if (!a) throw Fehler('Eintrag nicht gefunden.', 404);
+    if (a.personId !== T.wer && !istKoord(ich)) throw Fehler('Nur eigene Abwesenheiten.', 403);
+    T.db.abwesenheiten = T.db.abwesenheiten.filter(function (x) { return x.id !== a.id; });
+    return { ok: true };
+  };
+
+  /* Ideen / Pipeline */
+  AKTIONEN['idee.speichern'] = function (T, d) {
+    nurKoord(T);
+    var i = d.id ? finde(T.db.ideen, d.id) : { id: neueId('i'), erstellt: T.jetzt, status: 'offen' };
+    if (!i) throw Fehler('Idee nicht gefunden.', 404);
+    i.titel = text(d.titel, 160); if (!i.titel) throw Fehler('Bitte eintragen, worum es geht.');
+    i.ort = text(d.ort, 80); i.auto = text(d.auto, 20); i.zusatz = text(d.zusatz, 500);
+    if (d.status === 'erledigt' || d.status === 'offen') i.status = d.status;
+    if (!d.id) T.db.ideen.push(i);
+    return { id: i.id };
+  };
+  AKTIONEN['idee.loeschen'] = function (T, d) {
+    nurKoord(T);
+    T.db.ideen = T.db.ideen.filter(function (x) { return x.id !== d.id; });
+    return { ok: true };
+  };
+
   AKTIONEN['person.neuerLink'] = function (T, d) {
     nurKoord(T);
     var p = person(T.db, d.id);
@@ -835,32 +1044,50 @@ var IS = (function () {
     return { ok: true };
   };
 
-  /* Materialbibliothek mit Versionen */
+  /* Materialbibliothek: mehrere Dateien je Material, gleicher Dateiname = neue Version */
   AKTIONEN['material.speichern'] = function (T, d) {
     nurKoord(T);
-    var m = d.id ? finde(T.db.material, d.id) : { id: neueId('mt'), versionen: [] };
+    var m = d.id ? finde(T.db.material, d.id) : { id: neueId('mt'), dateien: [], erstellt: T.jetzt };
     if (!m) throw Fehler('Material nicht gefunden.', 404);
     m.name = text(d.name, 160); if (!m.name) throw Fehler('Bitte einen Namen eingeben.');
-    m.beschreibung = text(d.beschreibung, 1000);
+    m.beschreibung = text(d.beschreibung, 1000); m.kategorie = text(d.kategorie, 60);
     m.workshopIds = (d.workshopIds || []).filter(function (id) { return finde(T.db.workshops, id); });
     if (!d.id) T.db.material.push(m);
     return { id: m.id };
   };
-  AKTIONEN['material.version'] = function (T, d) {
+  AKTIONEN['material.datei'] = function (T, d) {
     nurKoord(T);
     var m = finde(T.db.material, d.id); if (!m) throw Fehler('Material nicht gefunden.', 404);
     var datei = text(d.datei, 200), link = text(d.link, 500);
     if (!datei && !link) throw Fehler('Bitte eine Datei wählen oder einen Link angeben.');
     if (link && !/^https?:\/\//.test(link)) throw Fehler('Der Link muss mit https:// beginnen.');
+    if (link) {
+      m.dateien.push({ id: neueId('d'), name: text(d.titel, 160) || link.replace(/^https?:\/\//, '').slice(0, 60), link: link, versionen: [], zeit: T.jetzt, wer: name(T.db, T.wer) });
+      return { ok: true };
+    }
     var inhalt = typeof d.inhalt === 'string' && d.inhalt.indexOf('data:') === 0 && d.inhalt.length < 2100000 ? d.inhalt : null;
-    m.versionen.push({ nr: m.versionen.length + 1, zeit: T.jetzt, wer: person(T.db, T.wer).name, datei: datei, link: link,
-      inhalt: inhalt, dateiId: text(d.dateiId, 40), dateiPfad: text(d.dateiPfad, 300), notiz: text(d.notiz, 300) });
-    return { nr: m.versionen.length };
+    var e = null;
+    m.dateien.forEach(function (x) { if (!x.link && x.name.toLowerCase() === datei.toLowerCase()) e = x; });
+    if (!e) { e = { id: neueId('d'), name: datei, link: '', versionen: [] }; m.dateien.push(e); }
+    e.versionen.push({ nr: e.versionen.length + 1, zeit: T.jetzt, wer: name(T.db, T.wer), dateiId: text(d.dateiId, 40), dateiPfad: text(d.dateiPfad, 300),
+      inhalt: inhalt, groesse: +d.groesse || 0, typ: text(d.typ, 100), notiz: text(d.notiz, 300) });
+    return { nr: e.versionen.length, neueVersion: e.versionen.length > 1 };
+  };
+  AKTIONEN['material.version'] = AKTIONEN['material.datei']; // ältere Aufrufe
+  function dateiIds(eintraege) { var ids = []; eintraege.forEach(function (e) { (e.versionen || []).forEach(function (v) { if (v.dateiId) ids.push(v.dateiId); }); }); return ids; }
+  AKTIONEN['material.dateiLoeschen'] = function (T, d) {
+    nurKoord(T);
+    var m = finde(T.db.material, d.id); if (!m) throw Fehler('Material nicht gefunden.', 404);
+    var weg = m.dateien.filter(function (x) { return x.id === d.dateiId; });
+    if (!weg.length) throw Fehler('Datei nicht gefunden.', 404);
+    m.dateien = m.dateien.filter(function (x) { return x.id !== d.dateiId; });
+    return { entfernt: dateiIds(weg) };
   };
   AKTIONEN['material.loeschen'] = function (T, d) {
     nurKoord(T);
+    var m = finde(T.db.material, d.id);
     T.db.material = T.db.material.filter(function (x) { return x.id !== d.id; });
-    return { ok: true };
+    return { ok: true, entfernt: m ? dateiIds(m.dateien) : [] };
   };
 
   /* Nachrichten an alle, Mitteilungen, WhatsApp-Entwürfe */
@@ -917,14 +1144,14 @@ var IS = (function () {
     if (typeof fn !== 'function') throw Fehler('Unbekannte Aktion.', 404);
     var ich = person(db, ctx.wer);
     if (!ich || ich.aktiv === false) throw Fehler('Nicht angemeldet.', 401);
-    var T = { db: kopie(db), wer: ctx.wer, jetzt: ctx.jetzt, neu: [] };
+    var T = { db: normalisieren(kopie(db)), wer: ctx.wer, jetzt: ctx.jetzt, neu: [] };
     var ergebnis = fn(T, daten && typeof daten === 'object' ? daten : {});
     zeitlaufIntern(T);
     return { db: T.db, ergebnis: ergebnis, neu: T.neu };
   }
 
   /* ---------- Automatik ---------- */
-  function namen(db, t) { return t.teilnehmer.map(function (x) { var p = person(db, x.personId); return p ? p.name : '?'; }).join(', '); }
+  function namen(db, t) { return t.teilnehmer.map(function (x) { return name(db, x.personId); }).join(', '); }
   function details(db, t) {
     var f = t.fahrerId && person(db, t.fahrerId), l = t.leadId && person(db, t.leadId);
     return workshopName(db, t) + ', ' + datumLang(t.datum) + ', ' + t.beginn + '–' + t.ende + '\n' + schuleName(db, t) +
@@ -944,18 +1171,18 @@ var IS = (function () {
         t.nachgefasst = true;
         protokoll(T, 'Nachgefasst: noch nicht besetzt', t.id);
         aktive(db).forEach(function (p) {
-          if (!dabei(t, p.id) && !ueberschneidung(db, t, p.id)) melde(T, p.id, 'Wir suchen noch jemanden', terminKurz(db, t), t.id, 'nachfassen');
+          if (!dabei(t, p.id) && !ueberschneidung(db, t, p.id) && !abwesend(db, p.id, t.datum)) melde(T, p.id, 'Wir suchen noch jemanden', terminKurz(db, t), t.id, 'nachfassen');
         });
-        whatsapp(T, t.id, 'nachfassen', '🔔 Noch offen\n\n' + terminKurz(db, t) + '\n\nWer kann? ' + terminLink(db, t));
+        whatsapp(T, t.id, 'nachfassen', 'Noch offen\n\n' + terminKurz(db, t) + '\n\nWer kann? ' + terminLink(db, t));
       }
       if (b.frei > 0 && !t.gewarnt && start - jetzt <= e.warnTage * TAG) {
         t.gewarnt = true;
-        meldeKoord(T, '⚠️ Noch nicht besetzt', terminTitel(db, t) + ', ' + datumKurz(t.datum) + ': ' + b.anzahl + ' von ' + b.bedarf + ' Personen', t.id, 'warnung');
+        meldeKoord(T, 'Noch nicht besetzt', terminTitel(db, t) + ', ' + datumKurz(t.datum) + ': ' + b.anzahl + ' von ' + b.bedarf + ' Personen', t.id, 'warnung');
       }
       if (!t.erinnert.vorher && start - jetzt <= e.erinnerungTage * TAG) {
         t.erinnert.vorher = true;
         t.teilnehmer.forEach(function (x) { melde(T, x.personId, 'Erinnerung: Einsatz in ' + e.erinnerungTage + ' Tagen', details(db, t), t.id, 'erinnerung'); });
-        if (t.auto !== 'kein' && !t.fahrerId && t.teilnehmer.length) meldeKoord(T, '⚠️ Fahrer fehlt', terminTitel(db, t) + ', ' + datumKurz(t.datum), t.id, 'warnung');
+        if (t.auto !== 'kein' && !t.fahrerId && t.teilnehmer.length) meldeKoord(T, 'Fahrer fehlt', terminTitel(db, t) + ', ' + datumKurz(t.datum), t.id, 'warnung');
       }
       var vortag = lokalMs(datumVon(lokalMs(t.datum, '12:00') - TAG), e.vortagUhrzeit);
       if (!t.erinnert.vortag && jetzt >= vortag) {
@@ -970,7 +1197,7 @@ var IS = (function () {
     T.wer = alt;
   }
   function zeitlauf(db, jetzt) {
-    var T = { db: kopie(db), wer: null, jetzt: jetzt, neu: [] };
+    var T = { db: normalisieren(kopie(db)), wer: null, jetzt: jetzt, neu: [] };
     zeitlaufIntern(T);
     return { db: T.db, neu: T.neu };
   }
@@ -988,9 +1215,9 @@ var IS = (function () {
       var ts = db.termine.filter(function (t) { return t.datum.slice(0, 7) === mo && (opt.abgesagte !== false || t.status !== 'abgesagt'); })
         .sort(function (a, b) { return startMs(a) - startMs(b); });
       var zeilen = ts.map(function (t) {
-        var s = t.schuleId && finde(db.schulen, t.schuleId), f = t.fahrerId && person(db, t.fahrerId), l = t.leadId && person(db, t.leadId);
+        var s = t.schuleId && finde(db.schulen, t.schuleId), f = t.fahrerId ? { id: t.fahrerId, name: name(db, t.fahrerId) } : null, l = t.leadId ? { id: t.leadId } : null;
         function rolle(p) { var r = []; if (l && l.id === p.id) r.push('Lead'); if (f && f.id === p.id) r.push('Autofahrer*in'); return p.name + (r.length ? ' (' + r.join(', ') + ')' : ''); }
-        var ps = t.teilnehmer.map(function (x) { return person(db, x.personId); }).filter(Boolean);
+        var ps = t.teilnehmer.map(function (x) { return { id: x.personId, name: name(db, x.personId) }; });
         var vorne = ps.filter(function (p) { return (l && l.id === p.id) || (f && f.id === p.id); });
         var rest = ps.filter(function (p) { return vorne.indexOf(p) < 0; });
         var personen = vorne.map(rolle).join('\n') + (vorne.length && rest.length ? '\n' : '') + rest.map(function (p) { return p.name; }).join(', ');
@@ -1024,21 +1251,23 @@ var IS = (function () {
         bezirk: p.bezirk || ''
       };
     });
-    return { monate: monate, initiativen: initiativen };
+    var ideen = (db.ideen || []).filter(function (i) { return i.status !== 'erledigt'; }).map(function (i) { return { titel: i.titel, ort: i.ort || '', auto: i.auto || '', zusatz: i.zusatz || '' }; });
+    return { monate: monate, initiativen: initiativen, ideen: ideen };
   }
 
   // Sicht für eine Person: Teammitglieder sehen keine Telefonnummern/Links der anderen, keine Tokens
   function sichtFuer(db, pid) {
     var p = person(db, pid);
     if (!p) return null;
-    var s = kopie(db);
+    var s = normalisieren(kopie(db));
     delete s.pushAbos;
     if (!istKoord(p)) {
       s.personen = s.personen.filter(function (x) { return x.aktiv !== false; }).map(function (x) {
         return { id: x.id, name: x.name, rolle: x.rolle, vorrecht: x.vorrecht, tel: x.id === pid ? x.tel : '', email: x.id === pid ? x.email : '', push: x.id === pid ? x.push : undefined };
       });
       s.mitteilungen = s.mitteilungen.filter(function (m) { return m.an === pid; });
-      s.whatsapp = []; s.protokoll = [];
+      s.whatsapp = []; s.protokoll = []; s.ideen = [];
+      s.abwesenheiten = (s.abwesenheiten || []).filter(function (a) { return a.personId === pid; });
       s.einstellungen = { koordTel: db.einstellungen.koordTel, appUrl: db.einstellungen.appUrl };
     } else {
       s.mitteilungen = s.mitteilungen.filter(function (m) { return m.an === pid || istAdmin(p); });
@@ -1048,7 +1277,7 @@ var IS = (function () {
   }
 
   return {
-    neueDb: neueDb, exportDaten: exportDaten, monateZwischen: monateZwischen, adminAnlegen: adminAnlegen, ausfuehren: ausfuehren, zeitlauf: zeitlauf, sichtFuer: sichtFuer, AKTIONEN: AKTIONEN,
+    neueDb: neueDb, normalisieren: normalisieren, name: name, abwesend: abwesend, kommendeEinsaetze: kommendeEinsaetze, exportDaten: exportDaten, monateZwischen: monateZwischen, adminAnlegen: adminAnlegen, ausfuehren: ausfuehren, zeitlauf: zeitlauf, sichtFuer: sichtFuer, AKTIONEN: AKTIONEN,
     phase: phase, besetzung: besetzung, darfZusagen: darfZusagen, dabei: dabei, ueberschneidung: ueberschneidung,
     person: person, istKoord: istKoord, istAdmin: istAdmin, schuleName: schuleName, workshopName: workshopName,
     terminTitel: terminTitel, terminKurz: terminKurz, details: details, namen: namen, startMs: startMs, endeMs: endeMs,
@@ -1111,7 +1340,7 @@ var DEMO = (function () {
     t('t8', 17, '13:00', '15:00', 'w5', 's1', 2, 'kein', [], { status: 'abgesagt', schuleId: 's1' });
 
     db.whatsapp.push({ id: 'wa1', zeit: jetzt - 20 * H, terminId: 't2', art: 'nachfassen', erledigt: false,
-      text: '🔔 Noch offen\n\n' + IS.terminKurz(db, IS.finde(db.termine, 't2')) + '\n\nWer kann? ' + IS.terminLink(db, IS.finde(db.termine, 't2')) });
+      text: 'Noch offen\n\n' + IS.terminKurz(db, IS.finde(db.termine, 't2')) + '\n\nWer kann? ' + IS.terminLink(db, IS.finde(db.termine, 't2')) });
 
     db.projekte = [
       { id: 'pr1', name: 'Power UP 2026 – Inklusions-Lab', status: 'aktiv', stand: 'Konzept in Erarbeitung', bezirk: 'Steiermark', verantwortlich: ['jul', 'flo'], erstellt: jetzt - 3 * D, beschreibung: 'Einreichung bei Volksbank Power UP: 16 Workshops in 4 Einrichtungen.',
@@ -1127,14 +1356,22 @@ var DEMO = (function () {
           { id: 'a6', titel: 'Feedbackbogen überarbeiten', zustaendig: 'max', faellig: '', erledigt: false }
         ] }
     ];
+    function datei(n, nr, tage, wer, notiz) { var v = []; for (var k = 1; k <= nr; k++) v.push({ nr: k, zeit: jetzt - (tage + (nr - k) * 30) * D, wer: wer, dateiId: '', dateiPfad: '', inhalt: null, groesse: 1200000 + k * 90000, typ: 'application/pdf', notiz: k === nr ? notiz : '' }); return { id: 'd' + n.length + nr + tage, name: n, link: '', versionen: v }; }
     db.material = [
-      { id: 'm1', name: 'KI-Workshop – Foliensatz', beschreibung: 'Präsentation für 3 Stunden', workshopIds: ['w1'],
-        versionen: [{ nr: 1, zeit: jetzt - 60 * D, wer: 'Florian Leitner', datei: 'KI-Workshop_v1.pdf', link: '', notiz: 'Erste Fassung' },
-                    { nr: 2, zeit: jetzt - 6 * D, wer: 'Elena Kazarov', datei: 'KI-Workshop_v2.pdf', link: '', notiz: 'Neue Übung zu Bildgeneratoren' }] },
-      { id: 'm2', name: 'Robotik – Arbeitsblätter', beschreibung: '', workshopIds: ['w2'],
-        versionen: [{ nr: 1, zeit: jetzt - 40 * D, wer: 'Florian Leitner', datei: 'Spike_Arbeitsblaetter.pdf', link: '', notiz: '' }] },
-      { id: 'm3', name: 'Checkliste FH-Auto', beschreibung: 'Schlüssel, Fahrtenbuch, Tankkarte', workshopIds: [],
-        versionen: [{ nr: 1, zeit: jetzt - 90 * D, wer: 'Elena Kazarov', datei: 'Checkliste_FH-Auto.pdf', link: '', notiz: '' }] }
+      { id: 'm1', name: 'KI-Workshop', kategorie: 'Präsentationen', beschreibung: 'Folien und Übungen für 3 Stunden', workshopIds: ['w1'],
+        dateien: [datei('KI-Workshop_Folien.pdf', 2, 6, 'Elena Kazarov', 'Neue Übung zu Bildgeneratoren'), datei('Ideensteckbrief.pdf', 1, 40, 'Florian Leitner', '')] },
+      { id: 'm2', name: 'Robotik – Arbeitsblätter', kategorie: 'Arbeitsblätter', beschreibung: '', workshopIds: ['w2'], dateien: [datei('Spike_Arbeitsblaetter.pdf', 1, 40, 'Florian Leitner', '')] },
+      { id: 'm3', name: 'Checkliste FH-Auto', kategorie: 'Organisation', beschreibung: 'Schlüssel, Fahrtenbuch, Tankkarte', workshopIds: [], dateien: [datei('Checkliste_FH-Auto.pdf', 1, 90, 'Elena Kazarov', '')] },
+      { id: 'm4', name: '6-3-5-Methode', kategorie: 'Methoden', beschreibung: 'Vorlage und Ablauf', workshopIds: ['w1', 'w4'], dateien: [datei('635_Vorlage.pdf', 3, 12, 'Florian Leitner', 'Größere Felder')] }
+    ];
+    db.ideen = [
+      { id: 'i1', titel: 'Pitch-Training Innovation@School', ort: 'Kärnten', auto: 'JA', zusatz: 'Ende April kontaktieren', status: 'offen', erstellt: jetzt - 20 * D },
+      { id: 'i2', titel: 'Hackathon OM x HAK Judenburg', ort: 'Knittelfeld', auto: 'JA', zusatz: 'HAK Judenburg gegen 15.04. kontaktieren', status: 'offen', erstellt: jetzt - 15 * D },
+      { id: 'i3', titel: 'BENKO Business School, Open House', ort: 'Graz', auto: 'NEIN', zusatz: 'Im Juni nachfragen', status: 'offen', erstellt: jetzt - 8 * D }
+    ];
+    db.abwesenheiten = [
+      { id: 'ab1', personId: 'dav', von: tag(5), bis: tag(16), notiz: 'Prüfungszeit' },
+      { id: 'ab2', personId: 'lis', von: tag(20), bis: tag(24), notiz: 'Urlaub' }
     ];
     db.nachrichten = [{ id: 'n1', zeit: jetzt - 2 * D, von: 'flo', text: 'Bitte die FH-Autoschlüssel nach dem Einsatz bis 17 Uhr im Büro abgeben. Danke!' }];
     db.mitteilungen = [
@@ -1403,6 +1640,18 @@ if (typeof module !== 'undefined' && module.exports) module.exports = XLSX_EXPOR
     protokoll: '<path d="M12 8v4l2.5 1.5"/><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6L3.5 8.5"/><path d="M3.5 4v4.5H8"/>',
     stern: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
     handy: '<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/>',
+    suche: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
+    sonne: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/>',
+    mond: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+    monitor: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+    hoch: '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>',
+    runter: '<path d="M12 4v12M7 11l5 5 5-5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>',
+    auge: '<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
+    muell: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+    kopie: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
+    idee: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',
+    statistik: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    abwesend: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9.5 13.5l5 5M14.5 13.5l-5 5"/>',
     tabelle: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 4v16M15 4v16"/>',
     lenkrad: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M3.5 10.5h6.5M14 10.5h6.5M12 14v7"/>'
   };
@@ -1476,7 +1725,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = XLSX_EXPOR
     var namen = [];
     neu.forEach(function (n) { var p = IS.person(S.db, n.an); if (p && namen.indexOf(vorname(p)) < 0) namen.push(vorname(p)); });
     setTimeout(function () {
-      toast('📱 ' + neu.length + (neu.length === 1 ? ' Mitteilung' : ' Mitteilungen') + ' verschickt (Handy + E-Mail) an ' + namen.slice(0, 4).join(', ') + (namen.length > 4 ? ' +' + (namen.length - 4) : ''), 'info', 4200);
+      toast(neu.length + (neu.length === 1 ? ' Mitteilung' : ' Mitteilungen') + ' verschickt (Handy + E-Mail) an ' + namen.slice(0, 4).join(', ') + (namen.length > 4 ? ' +' + (namen.length - 4) : ''), 'info', 4200);
     }, 350);
   }
 
@@ -1529,9 +1778,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = XLSX_EXPOR
     var j = jetzt(), ph = IS.phase(t, j), b = IS.besetzung(t);
     if (ph === 'abgesagt') return '<span class="pill grau">Abgesagt</span>';
     if (ph === 'vorbei') return '<span class="pill grau">Vorbei</span>';
-    if (b.frei === 0) return '<span class="pill gruen">' + ik('check') + 'Besetzt</span>';
-    var frei = b.frei === 1 ? 'Noch 1 Platz' : 'Noch ' + b.frei + ' Plätze';
-    if (ph === 'vorrecht') return '<span class="pill lila">' + ik('stern') + 'Vorrecht · ' + frei + '</span>';
+    if (b.frei === 0) return '<span class="pill gruen">Besetzt</span>';
+    var frei = b.frei === 1 ? '1 Platz frei' : b.frei + ' Plätze frei';
+    if (ph === 'vorrecht') return '<span class="pill lila">Vorrecht · ' + frei + '</span>';
     return '<span class="pill ' + (b.anzahl ? 'gelb' : 'rot') + '">' + frei + '</span>';
   }
   function datumBlock(t) {
@@ -1540,7 +1789,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = XLSX_EXPOR
   }
   function plaetze(t) {
     var out = '';
-    t.teilnehmer.forEach(function (x) { var p = IS.person(S.db, x.personId); out += '<span class="av' + (x.personId === S.wer ? ' ich' : '') + '" title="' + h(p ? p.name : '') + '">' + h(initialen(p)) + '</span>'; });
+    t.teilnehmer.forEach(function (x) { var n = IS.name(S.db, x.personId); out += '<span class="av' + (x.personId === S.wer ? ' ich' : '') + '" title="' + h(n) + '">' + h(initialen({ name: n })) + '</span>'; });
     for (var i = t.teilnehmer.length; i < t.bedarf; i++) out += '<span class="av frei" title="frei"></span>';
     return '<span class="avs">' + out + '</span>';
   }
@@ -1564,7 +1813,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = XLSX_EXPOR
       '<a class="termin-link" href="#/t/' + t.id + '">' + datumBlock(t) +
       '<div class="termin-text"><div class="termin-kopf"><h3>' + h(IS.workshopName(S.db, t)) + '</h3>' + pill(t) + '</div>' +
       '<div class="meta"><span class="meta-i">' + ik('uhr') + h(t.beginn + '–' + t.ende) + '</span><span class="meta-i">' + ik('schule') + h(IS.schuleName(S.db, t)) + (t.klasse ? ' · ' + h(t.klasse) : '') + '</span>' + autoText(t) + '</div>' +
-      '<div class="termin-fuss">' + plaetze(t) + '<span class="leise klein">' + h(tageBis(t)) + '</span></div></div></a>' +
+      '<div class="termin-fuss">' + plaetze(t) + '<span class="leise klein">' + (S.wer && !IS.dabei(t, S.wer) && IS.abwesend(S.db, S.wer, t.datum) ? '<span class="tag warn">Du bist abwesend</span> ' : '') + h(tageBis(t)) + '</span></div></div></a>' +
       (b ? '<div class="termin-aktion">' + b + '</div>' : '') + '</article>';
   }
   function leer(icon, titel, txt) { return '<div class="leer">' + ik(icon) + '<strong>' + h(titel) + '</strong>' + (txt ? '<span>' + h(txt) + '</span>' : '') + '</div>'; }
@@ -1623,14 +1872,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = XLSX_EXPOR
     // Team
     html += '<section class="karte"><div class="karte-kopf"><h3>Team</h3><span class="leise">' + b.anzahl + ' von ' + b.bedarf + '</span></div><ul class="personen">';
     t.teilnehmer.forEach(function (x) {
-      var p = IS.person(S.db, x.personId);
-      html += '<li><span class="av' + (x.personId === S.wer ? ' ich' : '') + '">' + h(initialen(p)) + '</span><span class="pname">' + h(p ? p.name : 'Unbekannt') + (x.personId === S.wer ? ' (du)' : '') + (t.leadId === x.personId ? ' <span class="tag lead">' + ik('stern') + 'Lead</span>' : '') + (t.fahrerId === x.personId ? ' <span class="tag">' + ik('lenkrad') + 'Fahrer</span>' : '') + '</span>' +
+      var p = IS.person(S.db, x.personId) || { name: IS.name(S.db, x.personId) };
+      html += '<li><span class="av' + (x.personId === S.wer ? ' ich' : '') + '">' + h(initialen(p)) + '</span><span class="pname">' + h(p.name) + (x.personId === S.wer ? ' (du)' : '') + (t.leadId === x.personId ? ' <span class="tag lead">' + ik('stern') + 'Lead</span>' : '') + (t.fahrerId === x.personId ? ' <span class="tag">' + ik('lenkrad') + 'Fahrer</span>' : '') + '</span>' +
         (k && ph !== 'vorbei' ? '<button class="icon-btn" data-a="austragen" data-id="' + t.id + '" data-p="' + x.personId + '" aria-label="' + h(p ? p.name : '') + ' austragen">' + ik('x') + '</button>' : '') + '</li>';
     });
     for (var i = b.anzahl; i < b.bedarf; i++) html += '<li class="frei"><span class="av frei"></span><span class="pname leise">Platz frei</span></li>';
     html += '</ul>';
     if (k && ph !== 'vorbei' && ph !== 'abgesagt' && b.frei > 0) {
-      var opts = IS.istKoord(ich()) ? S.db.personen.filter(function (p) { return p.aktiv !== false && !IS.dabei(t, p.id); }).map(function (p) { return '<option value="' + p.id + '">' + h(p.name) + '</option>'; }).join('') : '';
+      var opts = IS.istKoord(ich()) ? S.db.personen.filter(function (p) { return p.aktiv !== false && !IS.dabei(t, p.id); }).map(function (p) { return '<option value="' + p.id + '">' + h(p.name) + (IS.abwesend(S.db, p.id, t.datum) ? ' (abwesend)' : '') + '</option>'; }).join('') : '';
       html += '<div class="eintragen"><select id="eintragen-wer" aria-label="Person eintragen"><option value="">Person eintragen …</option>' + opts + '</select><button class="btn" data-a="eintragen" data-id="' + t.id + '">Eintragen</button></div><p class="leise klein">Für mündliche Zusagen. Die Person bekommt eine Mitteilung.</p>';
     }
     if (t.teilnehmer.length && ph !== 'vorbei' && ph !== 'abgesagt') {
@@ -1660,13 +1909,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = XLSX_EXPOR
     if (t.packliste) html += '<section class="karte"><div class="karte-kopf"><h3>Packliste</h3></div><div class="notiz blau-notiz">' + h(t.packliste) + '</div></section>';
     // Material zum Workshop
     var mat = t.workshopId ? S.db.material.filter(function (m) { return (m.workshopIds || []).indexOf(t.workshopId) >= 0; }) : [];
-    if (mat.length) html += '<section class="karte"><div class="karte-kopf"><h3>Material</h3></div>' + mat.map(materialZeile).join('') + '</section>';
+    if (mat.length) html += '<h2 class="abschnitt">Material</h2><div class="karte liste">' + mat.map(materialZeile).join('') + '</div>';
 
     // Koordination
     if (k) {
       var wa = S.db.whatsapp.filter(function (w) { return w.terminId === t.id && !w.erledigt; })[0];
       html += '<section class="karte"><div class="karte-kopf"><h3>Koordination</h3></div><div class="knopf-raster">' +
         '<a class="btn" href="#/bearbeiten/' + t.id + '">' + ik('stift') + 'Bearbeiten</a>' +
+        '<button class="btn" data-a="duplizieren" data-id="' + t.id + '">' + ik('kopie') + 'Duplizieren</button>' +
         (ph === 'offen' && b.frei > 0 ? '<button class="btn" data-a="wa-termin" data-id="' + t.id + '">' + ik('wa') + 'In WhatsApp-Gruppe teilen</button>' : '') +
         (ph === 'abgesagt' ? '<button class="btn" data-a="reaktivieren" data-id="' + t.id + '">Wieder aktivieren</button><button class="btn rot-text" data-a="loeschen" data-id="' + t.id + '">Löschen</button>' :
           ph !== 'vorbei' ? '<button class="btn rot-text" data-a="absagen" data-id="' + t.id + '">Termin absagen</button>' : '<button class="btn rot-text" data-a="loeschen" data-id="' + t.id + '">Löschen</button>') +
@@ -1678,9 +1928,21 @@ if (typeof module !== 'undefined' && module.exports) module.exports = XLSX_EXPOR
     return { titel: 'Termin', zurueck: true, html: html };
   };
 
+  function dateiTyp(n) {
+    var e = (String(n || '').split('.').pop() || '').toLowerCase();
+    if (e === 'pdf') return ['pdf', 'PDF'];
+    if (/^(png|jpe?g|gif|webp|heic|svg)$/.test(e)) return ['bild', e.slice(0, 4)];
+    if (/^(docx?|odt|rtf|pages)$/.test(e)) return ['doc', 'DOC'];
+    if (/^(xlsx?|ods|csv|numbers)$/.test(e)) return ['tab', 'XLS'];
+    if (/^(pptx?|odp|key)$/.test(e)) return ['ppt', 'PPT'];
+    return ['', (e || '?').slice(0, 4)];
+  }
+  function groesseText(b) { return !b ? '' : b < 1e6 ? Math.max(1, Math.round(b / 1e3)) + ' KB' : (b / 1e6).toFixed(1).replace('.', ',') + ' MB'; }
   function materialZeile(m) {
-    var v = m.versionen[m.versionen.length - 1];
-    return '<a class="zeile link" href="#/material/' + m.id + '">' + ik('material') + '<span><strong>' + h(m.name) + '</strong><br><span class="leise klein">' + (v ? 'Version ' + v.nr + ' · ' + h(IS.datumKurz(IS.datumVon(v.zeit))) : 'Noch keine Datei') + '</span></span></a>';
+    var n = (m.dateien || []).length, letzte = 0;
+    (m.dateien || []).forEach(function (d) { (d.versionen || []).forEach(function (v) { if (v.zeit > letzte) letzte = v.zeit; }); if (d.zeit > letzte) letzte = d.zeit; });
+    return '<a class="listen-zeile" href="#/material/' + m.id + '"><span class="av eckig">' + ik('material') + '</span><span class="lz-text"><strong>' + h(m.name) + '</strong><span class="leise klein">' +
+      (m.kategorie ? h(m.kategorie) + ' · ' : '') + (n ? n + (n === 1 ? ' Datei' : ' Dateien') : 'Noch keine Datei') + (letzte ? ' · geändert ' + h(IS.datumKurz(IS.datumVon(letzte))) : '') + '</span></span><span class="pfeil">›</span></a>';
   }
   function waKarte(w, kompakt) {
     var t = w.terminId && IS.finde(S.db.termine, w.terminId);
@@ -1692,8 +1954,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = XLSX_EXPOR
   V.start = function () {
     if (!koord()) return V.termine();
     var j = jetzt(), p = ich(), k = kommende();
-    var todo = '';
-    S.db.whatsapp.filter(function (w) { return !w.erledigt; }).forEach(function (w) { todo += waKarte(w); });
+    var todo = '', wa = '';
+    S.db.whatsapp.filter(function (w) { return !w.erledigt; }).forEach(function (w) { wa += waKarte(w); });
     k.forEach(function (t) {
       var b = IS.besetzung(t), tage = (IS.startMs(t) - j) / IS.TAG;
       if (b.frei > 0 && tage <= S.db.einstellungen.nachfassTage && IS.phase(t, j) !== 'vorrecht')
@@ -1703,16 +1965,21 @@ if (typeof module !== 'undefined' && module.exports) module.exports = XLSX_EXPOR
       if (IS.phase(t, j) === 'vorrecht' && p.vorrecht && !IS.dabei(t, p.id) && b.frei > 0)
         todo += aufgabeZeile('stern', 'lila', 'Dein Vorrecht · noch ' + relativ(t.vorrechtBis).replace('in ', ''), IS.terminTitel(S.db, t) + ' · ' + IS.datumKurz(t.datum), t.id);
     });
-    var html = '<p class="gruss">Hallo ' + h(vorname(p)) + ' 👋</p>';
-    html += '<h2 class="abschnitt">Zu erledigen</h2>' + (todo || '<div class="karte ruhig">' + ik('check') + ' Nichts zu tun. Alles läuft.</div>');
+    var std = new Date(j).getHours(), gruss = std < 11 ? 'Guten Morgen' : std < 18 ? 'Hallo' : 'Guten Abend';
+    var monat = k.filter(function (t) { return IS.startMs(t) - j < 30 * IS.TAG; });
+    var offenePlaetze = monat.reduce(function (a, t) { return a + IS.besetzung(t).frei; }, 0);
+    var besetzt = monat.filter(function (t) { return IS.besetzung(t).frei === 0; }).length;
+    var html = '<p class="gruss">' + gruss + ', ' + h(vorname(p)) + '</p><p class="gruss-unter">' + h(IS.datumLang(IS.datumVon(j))) + '</p>';
+    html += '<div class="kennzahlen"><div><b>' + monat.length + '</b><span>Termine in 30 Tagen</span></div><div><b>' + besetzt + '</b><span>davon voll besetzt</span></div><div><b>' + offenePlaetze + '</b><span>offene Plätze</span></div><div><b>' + (S.db.ideen || []).filter(function (i) { return i.status !== 'erledigt'; }).length + '</b><span>offene Ideen</span></div></div>';
+    html += '<h2 class="abschnitt">Zu erledigen</h2>' + wa + (todo ? '<div class="karte todo-liste">' + todo + '</div>' : (wa ? '' : '<div class="karte ruhig">' + ik('check') + ' Nichts zu tun.</div>'));
     var bald = k.filter(function (t) { return IS.startMs(t) - j < 21 * IS.TAG; });
-    html += '<div class="abschnitt-zeile"><h2 class="abschnitt">Nächste 3 Wochen</h2><a href="#/kalender" class="klein">Kalender</a></div>' + (bald.length ? bald.map(function (t) { return terminKarte(t, { zusage: true }); }).join('') : leer('kalender', 'Keine Termine', ''));
+    html += '<div class="abschnitt-zeile"><h2 class="abschnitt">Nächste 3 Wochen</h2><a href="#/kalender" class="klein">Alle Termine</a></div>' + (bald.length ? bald.map(function (t) { return terminKarte(t, { zusage: true }); }).join('') : leer('kalender', 'Keine Termine', ''));
     var m = meine().slice(0, 3);
     if (m.length) html += '<h2 class="abschnitt">Meine nächsten Einsätze</h2>' + m.map(einsatzKarte).join('');
     return { titel: 'Übersicht', html: html, fab: true };
   };
   function aufgabeZeile(icon, farbe, titel, txt, tid) {
-    return '<a class="karte aufgabe ' + farbe + '" href="#/t/' + tid + '">' + ik(icon) + '<span><strong>' + h(titel) + '</strong><br><span class="leise klein">' + h(txt) + '</span></span><span class="pfeil">›</span></a>';
+    return '<a class="aufgabe ' + farbe + '" href="#/t/' + tid + '">' + ik(icon) + '<span><strong>' + h(titel) + '</strong><br><span class="leise klein">' + h(txt) + '</span></span><span class="pfeil">›</span></a>';
   }
 
   V.kalender = function () {
@@ -1720,12 +1987,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = XLSX_EXPOR
     var gewaehlt = S.ui.tag && S.ui.tag.slice(0, 7) === m ? S.ui.tag : (heute.slice(0, 7) === m ? heute : m + '-01');
     var erster = new Date(y, mo, 1), versatz = (erster.getDay() + 6) % 7, tage = new Date(y, mo + 1, 0).getDate();
     var html = '<div class="kal-leiste"><button class="icon-btn" data-a="monat" data-d="-1" aria-label="Voriger Monat">' + ik('zurueck') + '</button><h2>' + IS.MONAT[mo] + ' ' + y + '</h2><button class="icon-btn spiegel" data-a="monat" data-d="1" aria-label="Nächster Monat">' + ik('zurueck') + '</button>' +
-      '<div class="umschalter"><button class="' + (S.ui.kalListe ? '' : 'an') + '" data-a="kal-ansicht" data-v="">Monat</button><button class="' + (S.ui.kalListe ? 'an' : '') + '" data-a="kal-ansicht" data-v="1">Liste</button></div>' +
+      '<div class="umschalter">' + [['monat', 'Monat'], ['liste', 'Liste'], ['tabelle', 'Tabelle']].map(function (v) { return '<button class="' + ((S.ui.kalAnsicht || 'monat') === v[0] ? 'an' : '') + '" data-a="kal-ansicht" data-v="' + v[0] + '">' + v[1] + '</button>'; }).join('') + '</div>' +
       (koord() ? '<button class="btn klein excel-btn" data-a="export" data-m="' + m + '" title="Als Excel-Tabelle herunterladen">' + ik('tabelle') + '<span>Excel</span></button>' : '') + '</div>';
-    if (S.ui.kalListe) {
+    if (S.ui.kalAnsicht === 'liste') {
       var alle = sortiert(S.db.termine.filter(function (t) { return t.datum.slice(0, 7) === m; }));
-      return { titel: 'Kalender', html: html + (alle.length ? alle.map(function (t) { return terminKarte(t, { zusage: true }); }).join('') : leer('kalender', 'Keine Termine in diesem Monat', '')), fab: true };
+      return { titel: 'Termine', html: html + (alle.length ? alle.map(function (t) { return terminKarte(t, { zusage: true }); }).join('') : leer('kalender', 'Keine Termine in diesem Monat', '')), fab: true };
     }
+    if (S.ui.kalAnsicht === 'tabelle') return { titel: 'Termine', html: html + terminTabelle(m), fab: true, breit: true };
     html += '<div class="karte kal"><div class="kal-kopf">' + ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div><div class="kal-raster">';
     for (var i = 0; i < versatz; i++) html += '<span class="kal-tag aus"></span>';
     for (var d = 1; d <= tage; d++) {
@@ -1736,25 +2004,52 @@ if (typeof module !== 'undefined' && module.exports) module.exports = XLSX_EXPOR
     html += '</div><div class="legende"><span><i class="p rot"></i>offen</span><span><i class="p gelb"></i>teilweise</span><span><i class="p gruen"></i>besetzt</span><span><i class="p lila"></i>Vorrecht</span></div></div>';
     var amTag = sortiert(S.db.termine.filter(function (t) { return t.datum === gewaehlt; }));
     html += '<h2 class="abschnitt">' + h(IS.datumLang(gewaehlt)) + '</h2>' + (amTag.length ? amTag.map(function (t) { return terminKarte(t, { zusage: true }); }).join('') : '<p class="leise">Keine Termine.' + (koord() ? ' <a href="#/neu" data-a="neu-am" data-d="' + gewaehlt + '">Termin anlegen</a>' : '') + '</p>');
-    return { titel: 'Kalender', html: html, fab: true };
+    return { titel: 'Termine', html: html, fab: true };
   };
+
+  function statusText(t) {
+    var ph = IS.phase(t, jetzt()), b = IS.besetzung(t);
+    if (ph === 'abgesagt') return 'abgesagt'; if (b.frei === 0) return 'besetzt';
+    return ph === 'vorrecht' ? 'vorrecht' : 'offen';
+  }
+  function terminTabelle(m) {
+    var f = S.ui.tabFilter || {}, sort = S.ui.tabSort || 'datum', ab = S.ui.tabAb ? -1 : 1, q = (f.q || '').toLowerCase();
+    var zeilen = S.db.termine.filter(function (t) { return t.datum.slice(0, 7) === m; }).map(function (t) {
+      var team = t.teilnehmer.map(function (x) { return IS.name(S.db, x.personId) + (t.leadId === x.personId ? ' (Lead)' : ''); }).join(', ');
+      return { t: t, datum: t.datum + t.beginn, workshop: IS.workshopName(S.db, t) + (t.thema ? ' – ' + t.thema : ''), schule: IS.schuleName(S.db, t) + (t.klasse ? ' (' + t.klasse + ')' : ''),
+        ort: t.ort || '', team: team, fahrer: t.auto === 'kein' ? '' : IS.AUTOS[t.auto] + ' · ' + (t.fahrerId ? IS.name(S.db, t.fahrerId) : 'Fahrer offen'), status: statusText(t), schueler: t.schueler || '' };
+    }).filter(function (z) {
+      if (f.status && z.status !== f.status) return false;
+      return !q || (z.workshop + ' ' + z.schule + ' ' + z.ort + ' ' + z.team).toLowerCase().indexOf(q) >= 0;
+    }).sort(function (a, b) { return (a[sort] > b[sort] ? 1 : a[sort] < b[sort] ? -1 : 0) * ab; });
+    function kopf(k, txt) { return '<th><button data-a="tab-sort" data-v="' + k + '">' + txt + (sort === k ? (ab > 0 ? ' ↑' : ' ↓') : '') + '</button></th>'; }
+    var html = '<div class="filter-leiste"><input type="search" placeholder="Filtern nach Schule, Workshop, Person …" value="' + h(f.q || '') + '" data-a="tab-q" aria-label="Filtern">' +
+      '<select data-a="tab-status" aria-label="Status"><option value="">Alle Status</option>' + [['offen', 'Offen'], ['vorrecht', 'Vorrecht'], ['besetzt', 'Besetzt'], ['abgesagt', 'Abgesagt']].map(function (o) { return '<option value="' + o[0] + '"' + (f.status === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>';
+    html += '<div class="tabelle-rahmen"><table class="tab"><thead><tr>' + kopf('datum', 'Datum') + '<th>Zeit</th>' + kopf('workshop', 'Workshop') + kopf('schule', 'Schule') + kopf('ort', 'Ort') + kopf('team', 'Team') + '<th>Auto</th>' + kopf('schueler', 'Schüler') + kopf('status', 'Status') + '</tr></thead><tbody>';
+    html += zeilen.length ? zeilen.map(function (z) {
+      return '<tr data-a="tab-zeile" data-id="' + z.t.id + '" class="' + (z.status === 'abgesagt' ? 'abgesagt' : '') + '"><td class="nowrap">' + h(IS.datumKurz(z.t.datum)) + '</td><td class="nowrap">' + h(z.t.beginn + '–' + z.t.ende) + '</td><td>' + h(z.workshop) + '</td><td>' + h(z.schule) + '</td><td>' + h(z.ort) + '</td><td>' + h(z.team || '–') + '</td><td>' + h(z.fahrer || '–') + '</td><td>' + h(z.schueler) + '</td><td class="nowrap">' + pill(z.t) + '</td></tr>';
+    }).join('') : '<tr><td colspan="9" class="leise">Keine Termine für diese Auswahl.</td></tr>';
+    return html + '</tbody></table></div><p class="leise klein">' + zeilen.length + (zeilen.length === 1 ? ' Termin' : ' Termine') + ' · Spaltenkopf antippen zum Sortieren</p>';
+  }
 
   /* Termin anlegen / bearbeiten */
   V.neu = function () { return terminForm(null); };
   V.bearbeiten = function (r) { return terminForm(IS.finde(S.db.termine, r.id)); };
   function terminForm(t) {
     if (!koord()) return { titel: 'Kein Zugriff', html: leer('warn', 'Nur für die Koordination', '') };
-    var neu = !t, w0 = S.db.workshops[0];
-    t = t || { datum: S.ui.neuDatum || IS.datumVon(jetzt() + 14 * IS.TAG), beginn: '08:00', ende: '', bedarf: w0 ? w0.bedarf : 2, auto: 'fh', workshopId: '', schuleId: '' };
-    var html = '<form class="karte formular" data-f="termin">' + (neu ? '' : '<input type="hidden" name="id" value="' + t.id + '">') +
+    var neu = !t, w0 = S.db.workshops[0], vorlage = neu && S.ui.vorlage;
+    t = t || vorlage || { datum: S.ui.neuDatum || IS.datumVon(jetzt() + 14 * IS.TAG), beginn: '08:00', ende: '', bedarf: w0 ? w0.bedarf : 2, auto: 'fh', workshopId: '', schuleId: '' };
+    var frei = !neu || !!vorlage;
+    var html = (vorlage ? '<div class="info-band">' + ik(vorlage.ideeId ? 'idee' : 'kopie') + '<span>' + (vorlage.ideeId ? 'Aus der Idee „' + h(vorlage.ideeTitel) + '“. Die Idee wird nach dem Anlegen als erledigt markiert.' : 'Kopie eines bestehenden Termins. Datum und Klasse anpassen, das Team wird nicht übernommen.') + '</span></div>' : '') +
+      '<form class="karte formular" data-f="termin">' + (neu ? '' : '<input type="hidden" name="id" value="' + t.id + '">') + (vorlage && vorlage.ideeId ? '<input type="hidden" name="ideeId" value="' + h(vorlage.ideeId) + '">' : '') +
       '<label class="feld"><span>Workshop</span><select name="workshopId" data-a="ws-wahl"><option value="">Bitte wählen …</option>' +
       S.db.workshops.map(function (w) { return '<option value="' + w.id + '"' + (t.workshopId === w.id ? ' selected' : '') + '>' + h(w.name) + '</option>'; }).join('') +
-      '<option value="_frei"' + (!neu && !t.workshopId ? ' selected' : '') + '>Anderer Workshop …</option></select></label>' +
-      '<label class="feld' + (!neu && !t.workshopId ? '' : ' versteckt') + '" id="ws-frei"><span>Name des Workshops</span><input name="workshopText" value="' + h(t.workshopText || '') + '"></label>' +
+      '<option value="_frei"' + (frei && !t.workshopId ? ' selected' : '') + '>Anderer Workshop …</option></select></label>' +
+      '<label class="feld' + (frei && !t.workshopId ? '' : ' versteckt') + '" id="ws-frei"><span>Name des Workshops</span><input name="workshopText" value="' + h(t.workshopText || '') + '"></label>' +
       '<label class="feld"><span>Schule</span><select name="schuleId" data-a="schule-wahl"><option value="">Bitte wählen …</option>' +
       S.db.schulen.map(function (s) { return '<option value="' + s.id + '"' + (t.schuleId === s.id ? ' selected' : '') + '>' + h(s.name) + '</option>'; }).join('') +
-      '<option value="_frei"' + (!neu && !t.schuleId ? ' selected' : '') + '>Andere Schule …</option></select></label>' +
-      '<label class="feld' + (!neu && !t.schuleId ? '' : ' versteckt') + '" id="schule-frei"><span>Name der Schule</span><input name="schuleText" value="' + h(t.schuleText || '') + '"></label>' +
+      '<option value="_frei"' + (frei && !t.schuleId ? ' selected' : '') + '>Andere Schule …</option></select></label>' +
+      '<label class="feld' + (frei && !t.schuleId ? '' : ' versteckt') + '" id="schule-frei"><span>Name der Schule</span><input name="schuleText" value="' + h(t.schuleText || '') + '"></label>' +
       '<div class="reihe"><label class="feld"><span>Ort</span><input name="ort" value="' + h(t.ort || '') + '" placeholder="z. B. Graz"></label>' +
       '<label class="feld"><span>Schüleranzahl</span><input name="schueler" inputmode="numeric" value="' + h(t.schueler || '') + '" placeholder="z. B. 22"></label></div>' +
       '<label class="feld"><span>Thema / Schwerpunkt (optional)</span><input name="thema" value="' + h(t.thema || '') + '" placeholder="z. B. Junior Company Ideenfindung"></label>' +
@@ -1785,7 +2080,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = XLSX_EXPOR
     var html = '<div class="abschnitt-zeile"><p class="einleitung">Jede Person bekommt einmal ihren persönlichen Link. Danach bleibt das Handy angemeldet.</p><button class="btn blau" data-a="person-neu">' + ik('plus') + 'Person</button></div><div class="karte liste">';
     personen.forEach(function (p) {
       var n = kommende().filter(function (t) { return IS.dabei(t, p.id); }).length;
-      html += '<a class="listen-zeile' + (p.aktiv === false ? ' inaktiv' : '') + '" href="#/person/' + p.id + '"><span class="av">' + h(initialen(p)) + '</span><span class="lz-text"><strong>' + h(p.name) + '</strong><span class="leise klein">' + rollen[p.rolle] + (p.vorrecht ? ' · Vorrecht' : '') + (p.aktiv === false ? ' · deaktiviert' : ' · ' + n + (n === 1 ? ' Einsatz' : ' Einsätze')) + '</span></span>' +
+      html += '<a class="listen-zeile' + (p.aktiv === false ? ' inaktiv' : '') + '" href="#/person/' + p.id + '"><span class="av">' + h(initialen(p)) + '</span><span class="lz-text"><strong>' + h(p.name) + (abwesendText(p.id) ? ' <span class="tag warn">' + h(abwesendText(p.id)) + '</span>' : '') + '</strong><span class="leise klein">' + rollen[p.rolle] + (p.vorrecht ? ' · Vorrecht' : '') + (p.aktiv === false ? ' · deaktiviert' : ' · ' + n + (n === 1 ? ' Einsatz' : ' Einsätze')) + '</span></span>' +
         '<span class="kanaele" title="Benachrichtigungen">' + '<span class="' + (p.push ? 'an' : 'aus') + '" title="Handy-Mitteilungen ' + (p.push ? 'aktiv' : 'nicht aktiviert') + '">' + ik('handy') + '</span><span class="' + (p.email ? 'an' : 'aus') + '" title="E-Mail ' + (p.email ? 'vorhanden' : 'fehlt') + '">' + ik('mail') + '</span></span><span class="pfeil">›</span></a>';
     });
     html += '</div><p class="leise klein">' + ik('handy', 'mini') + ' Handy-Mitteilungen aktiv · ' + ik('mail', 'mini') + ' E-Mail-Adresse vorhanden. Grau = fehlt, dann kommen Erinnerungen nur über den anderen Weg.</p>';
@@ -1805,8 +2100,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = XLSX_EXPOR
       (DEMO_MODUS ? '<button class="btn" data-a="link-demo" data-id="' + p.id + '">' + ik('handy') + 'Demo: als ' + h(vorname(p)) + ' öffnen</button>' : '') +
       '<button class="btn rot-text" data-a="link-neu" data-id="' + p.id + '">Neuen Link erzeugen</button></div><p class="leise klein">„Neuen Link erzeugen" macht den alten Link ungültig, zum Beispiel wenn ein Handy verloren ging.</p></section>';
     if (darf) html += '<section class="karte"><div class="karte-kopf"><h3>Daten</h3></div>' + personFormular(p) + '</section>';
+    var abw = (S.db.abwesenheiten || []).filter(function (a) { return a.personId === p.id && a.bis >= IS.datumVon(jetzt()); });
+    if (abw.length) html += '<section class="karte"><div class="karte-kopf"><h3>Abwesenheiten</h3><a class="klein" href="#/abwesenheiten">Verwalten</a></div>' + abw.map(function (a) { return '<div class="zeile">' + ik('abwesend') + '<span>' + h(IS.datumKurz(a.von)) + (a.bis !== a.von ? ' – ' + h(IS.datumKurz(a.bis)) : '') + (a.notiz ? ' · ' + h(a.notiz) : '') + '</span></div>'; }).join('') + '</section>';
     var einsaetze = kommende().filter(function (t) { return IS.dabei(t, p.id); });
     html += '<section class="karte"><div class="karte-kopf"><h3>Kommende Einsätze</h3></div>' + (einsaetze.length ? einsaetze.map(function (t) { return '<a class="zeile link" href="#/t/' + t.id + '">' + ik('kalender') + '<span>' + h(IS.datumKurz(t.datum)) + ' · ' + h(IS.terminTitel(S.db, t)) + '</span></a>'; }).join('') : '<p class="leise">Keine.</p>') + '</section>';
+    if (darf && p.id !== S.wer) html += '<div class="knoepfe links"><button class="btn rot-text" data-a="person-loeschen" data-id="' + p.id + '">' + ik('muell') + 'Person löschen</button></div>';
     return { titel: 'Person', zurueck: true, html: html };
   };
   function personFormular(p) {
@@ -1868,28 +2166,166 @@ if (typeof module !== 'undefined' && module.exports) module.exports = XLSX_EXPOR
     return { titel: 'Projekt', zurueck: true, html: html };
   };
 
+  var KATEGORIEN = ['Präsentationen', 'Arbeitsblätter', 'Methoden', 'Organisation'];
+  function kategorien() { var k = KATEGORIEN.slice(); S.db.material.forEach(function (m) { if (m.kategorie && k.indexOf(m.kategorie) < 0) k.push(m.kategorie); }); return k; }
   V.material = function (r) {
     if (r.id) return materialDetail(r.id);
-    var q = (S.ui.suche || '').toLowerCase(), ws = S.ui.matWs || '';
-    var liste = S.db.material.filter(function (m) { return (!q || (m.name + ' ' + m.beschreibung).toLowerCase().indexOf(q) >= 0) && (!ws || (m.workshopIds || []).indexOf(ws) >= 0); });
-    var html = '<div class="such-leiste"><input type="search" placeholder="Material suchen …" value="' + h(S.ui.suche || '') + '" data-a="suche" aria-label="Material suchen"><select data-a="mat-ws" aria-label="Nach Workshop filtern"><option value="">Alle Workshops</option>' + S.db.workshops.map(function (w) { return '<option value="' + w.id + '"' + (ws === w.id ? ' selected' : '') + '>' + h(w.name) + '</option>'; }).join('') + '</select>' +
+    var q = (S.ui.suche || '').toLowerCase(), ws = S.ui.matWs || '', kat = S.ui.matKat || '';
+    var liste = S.db.material.filter(function (m) {
+      return (!q || (m.name + ' ' + m.beschreibung + ' ' + (m.dateien || []).map(function (d) { return d.name; }).join(' ')).toLowerCase().indexOf(q) >= 0) &&
+        (!ws || (m.workshopIds || []).indexOf(ws) >= 0) && (!kat || m.kategorie === kat);
+    }).sort(function (a, b) { return a.name.localeCompare(b.name); });
+    var vorhanden = kategorien().filter(function (k) { return S.db.material.some(function (m) { return m.kategorie === k; }); });
+    var html = '<div class="such-leiste"><input type="search" placeholder="Material oder Datei suchen …" value="' + h(S.ui.suche || '') + '" data-a="suche-material" aria-label="Material suchen"><select data-a="mat-ws" aria-label="Nach Workshop filtern"><option value="">Alle Workshops</option>' + S.db.workshops.map(function (w) { return '<option value="' + w.id + '"' + (ws === w.id ? ' selected' : '') + '>' + h(w.name) + '</option>'; }).join('') + '</select>' +
       (koord() ? '<button class="btn blau" data-a="material-neu">' + ik('plus') + 'Material</button>' : '') + '</div>';
-    html += '<div class="karte liste">' + (liste.length ? liste.map(materialZeile).join('') : '<p class="leise pad">Nichts gefunden.</p>') + '</div>';
-    return { titel: 'Material', zurueck: koord(), html: html };
+    if (vorhanden.length) html += '<div class="kategorie-chips"><button class="chip-btn' + (!kat ? ' an' : '') + '" data-a="mat-kat" data-v="">Alle</button>' + vorhanden.map(function (k) { return '<button class="chip-btn' + (kat === k ? ' an' : '') + '" data-a="mat-kat" data-v="' + h(k) + '">' + h(k) + '</button>'; }).join('') + '</div>';
+    if (!liste.length) return { titel: 'Material', html: html + '<div class="karte">' + leer('material', 'Nichts gefunden', koord() ? 'Lege Material an und zieh Dateien hinein.' : '') + '</div>' };
+    var gruppen = {};
+    liste.forEach(function (m) { var k = m.kategorie || 'Ohne Kategorie'; (gruppen[k] = gruppen[k] || []).push(m); });
+    Object.keys(gruppen).sort(function (a, b) { return (a === 'Ohne Kategorie') - (b === 'Ohne Kategorie') || a.localeCompare(b); }).forEach(function (k) {
+      html += '<h2 class="abschnitt">' + h(k) + '</h2><div class="karte liste">' + gruppen[k].map(materialZeile).join('') + '</div>';
+    });
+    return { titel: 'Material', html: html };
   };
   function materialDetail(id) {
-    var m = IS.finde(S.db.material, id);
+    var m = IS.finde(S.db.material, id), k = koord();
     if (!m) return { titel: 'Material', zurueck: true, html: leer('warn', 'Nicht gefunden', '') };
     var ws = (m.workshopIds || []).map(function (w) { var x = IS.finde(S.db.workshops, w); return x ? x.name : ''; }).filter(Boolean);
-    var vs = m.versionen.slice().reverse();
-    var html = '<section class="karte"><div class="karte-kopf"><h2>' + h(m.name) + '</h2>' + (koord() ? '<button class="icon-btn" data-a="material-edit" data-id="' + m.id + '" aria-label="Bearbeiten">' + ik('stift') + '</button>' : '') + '</div>' +
-      (m.beschreibung ? '<p class="leise">' + h(m.beschreibung) + '</p>' : '') + (ws.length ? '<p class="klein">Für: ' + h(ws.join(', ')) + '</p>' : '') + '</section>';
-    html += '<div class="abschnitt-zeile"><h2 class="abschnitt">Versionen</h2>' + (koord() ? '<button class="btn" data-a="version-neu" data-id="' + m.id + '">' + ik('plus') + 'Neue Version</button>' : '') + '</div><div class="karte liste">';
-    html += vs.length ? vs.map(function (v, i) {
-      return '<div class="listen-zeile' + (i ? ' alt' : '') + '"><span class="av eckig">v' + v.nr + '</span><span class="lz-text"><strong>' + h(v.datei || v.link) + (i === 0 ? ' <span class="pill blau">Aktuell</span>' : '') + '</strong><span class="leise klein">' + h(IS.datumKurz(IS.datumVon(v.zeit))) + ' · ' + h(v.wer) + (v.notiz ? ' · ' + h(v.notiz) : '') + '</span></span>' +
-        '<button class="btn klein" data-a="version-oeffnen" data-id="' + m.id + '" data-v="' + v.nr + '">Öffnen</button></div>';
-    }).join('') : '<p class="leise pad">Noch keine Version.</p>';
-    return { titel: 'Material', zurueck: true, html: html + '</div>' };
+    var html = '<section class="karte"><div class="karte-kopf"><h2>' + h(m.name) + '</h2>' + (k ? '<button class="icon-btn" data-a="material-edit" data-id="' + m.id + '" aria-label="Bearbeiten">' + ik('stift') + '</button>' : '') + '</div>' +
+      (m.kategorie ? '<span class="tag">' + h(m.kategorie) + '</span> ' : '') + (ws.length ? '<span class="leise klein">Für ' + h(ws.join(', ')) + '</span>' : '') +
+      (m.beschreibung ? '<p class="leise" style="margin-top:8px">' + h(m.beschreibung) + '</p>' : '') + '</section>';
+    html += '<h2 class="abschnitt">Dateien</h2><div class="karte liste">';
+    var dateien = m.dateien || [];
+    html += dateien.length ? dateien.map(function (d) {
+      var v = (d.versionen || [])[d.versionen.length - 1], typ = d.link ? ['', 'LINK'] : dateiTyp(d.name), vorschau = !d.link && (typ[0] === 'pdf' || typ[0] === 'bild');
+      var info = d.link ? 'Link · ' + h(d.link.replace(/^https?:\/\//, '').slice(0, 50)) : (v ? 'Version ' + v.nr + (v.groesse ? ' · ' + groesseText(v.groesse) : '') + ' · ' + h(IS.datumKurz(IS.datumVon(v.zeit))) + ' · ' + h(v.wer || '') : '');
+      var zeile = '<div class="datei-zeile"><span class="datei-typ ' + typ[0] + '">' + h(typ[1]) + '</span><span class="lz-text"><strong>' + h(d.name) + '</strong><span class="leise klein">' + info + (v && v.notiz ? ' · ' + h(v.notiz) : '') + '</span></span>' +
+        (vorschau ? '<button class="icon-btn" data-a="datei-vorschau" data-id="' + m.id + '" data-d="' + d.id + '" title="Vorschau" aria-label="Vorschau">' + ik('auge') + '</button>' : '') +
+        '<button class="icon-btn" data-a="datei-laden" data-id="' + m.id + '" data-d="' + d.id + '" title="' + (d.link ? 'Öffnen' : 'Herunterladen') + '" aria-label="' + (d.link ? 'Öffnen' : 'Herunterladen') + '">' + ik(d.link ? 'link' : 'runter') + '</button>' +
+        (d.versionen && d.versionen.length > 1 ? '<button class="btn klein" data-a="datei-versionen" data-d="' + d.id + '">' + d.versionen.length + ' Versionen</button>' : '') +
+        (k ? '<button class="icon-btn" data-a="datei-loeschen" data-id="' + m.id + '" data-d="' + d.id + '" title="Löschen" aria-label="Löschen">' + ik('muell') + '</button>' : '') + '</div>';
+      if (S.ui.offeneVersionen === d.id) zeile += '<div class="versionen">' + d.versionen.slice().reverse().map(function (x) { return '<div><span>Version ' + x.nr + ' · ' + h(IS.datumKurz(IS.datumVon(x.zeit))) + ' · ' + h(x.wer || '') + (x.notiz ? ' · ' + h(x.notiz) : '') + '</span><button class="btn link-btn klein" data-a="datei-laden" data-id="' + m.id + '" data-d="' + d.id + '" data-v="' + x.nr + '">Laden</button></div>'; }).join('') + '</div>';
+      return zeile;
+    }).join('') : '<p class="leise pad">Noch keine Dateien.</p>';
+    html += '</div>';
+    if (k) html += '<label class="ablage" data-material="' + m.id + '"><input type="file" multiple data-a="datei-wahl" data-id="' + m.id + '">' + ik('hoch') + '<span><strong>Dateien hierher ziehen</strong> oder klicken zum Auswählen</span><span class="klein">Gleicher Dateiname = neue Version · bis 50 MB je Datei</span></label>' +
+      '<div class="knoepfe links"><button class="btn" data-a="link-hinzu" data-id="' + m.id + '">' + ik('link') + 'Link hinzufügen</button></div>';
+    return { titel: 'Material', zurueck: true, html: html };
+  }
+
+  /* ---------- Ideen ---------- */
+  V.ideen = function () {
+    if (!koord()) return V.mehr();
+    var offen = (S.db.ideen || []).filter(function (i) { return i.status !== 'erledigt'; }), fertig = (S.db.ideen || []).filter(function (i) { return i.status === 'erledigt'; });
+    function zeile(i) {
+      var t = i.terminId && IS.finde(S.db.termine, i.terminId);
+      return '<div class="listen-zeile"><span class="av eckig">' + ik('idee') + '</span><span class="lz-text"><strong>' + h(i.titel) + '</strong><span class="leise klein">' + [i.ort, i.auto ? 'Auto: ' + i.auto : '', i.zusatz].filter(Boolean).map(h).join(' · ') + (t ? ' · <a href="#/t/' + t.id + '">Termin ' + h(IS.datumKurz(t.datum)) + '</a>' : '') + '</span></span>' +
+        (i.status !== 'erledigt' ? '<button class="btn klein" data-a="idee-termin" data-id="' + i.id + '">' + ik('plus') + 'Termin</button>' : '') + '<button class="icon-btn" data-a="idee-edit" data-id="' + i.id + '" aria-label="Bearbeiten">' + ik('stift') + '</button></div>';
+    }
+    var html = '<div class="abschnitt-zeile"><p class="einleitung">Anfragen und Pläne ohne festes Datum. Mit „Termin“ wird daraus ein Termin. Offene Ideen stehen auch im Excel-Export.</p><button class="btn blau" data-a="idee-neu">' + ik('plus') + 'Idee</button></div>';
+    html += '<div class="karte liste">' + (offen.length ? offen.map(zeile).join('') : leer('idee', 'Keine offenen Ideen', '')) + '</div>';
+    if (fertig.length) html += '<details class="vorbei"><summary>Erledigt (' + fertig.length + ')</summary><div class="karte liste">' + fertig.map(zeile).join('') + '</div></details>';
+    return { titel: 'Ideen', html: html };
+  };
+  function ideeFormular(i) {
+    return '<form class="formular" data-f="idee">' + (i.id ? '<input type="hidden" name="id" value="' + i.id + '">' : '') +
+      '<label class="feld"><span>Worum geht es?</span><input name="titel" required value="' + h(i.titel || '') + '" placeholder="z. B. Hackathon HTL Weiz"></label>' +
+      '<div class="reihe"><label class="feld"><span>Ort</span><input name="ort" value="' + h(i.ort || '') + '"></label><label class="feld schmal"><span>Auto</span><select name="auto">' + ['', 'JA', 'NEIN'].map(function (a) { return '<option value="' + a + '"' + ((i.auto || '') === a ? ' selected' : '') + '>' + (a || 'offen') + '</option>'; }).join('') + '</select></label></div>' +
+      '<label class="feld"><span>Zusatzinfo / nächster Schritt</span><textarea name="zusatz" rows="2">' + h(i.zusatz || '') + '</textarea></label>' +
+      (i.id ? '<label class="check"><input type="checkbox" name="erledigt"' + (i.status === 'erledigt' ? ' checked' : '') + '><span>Erledigt</span></label>' : '') +
+      '<div class="knoepfe">' + (i.id ? '<button type="button" class="btn rot-text" data-a="idee-loeschen" data-id="' + i.id + '">Löschen</button>' : '') + '<button class="btn blau" type="submit">Speichern</button></div></form>';
+  }
+
+  /* ---------- Statistik ---------- */
+  V.statistik = function () {
+    if (!koord()) return V.mehr();
+    var j = jetzt(), heute = IS.datumVon(j), y = +heute.slice(0, 4), sj = +heute.slice(5, 7) >= 9 ? y : y - 1, z = S.ui.statZeit || 'sj';
+    var bereiche = { sj: [sj + '-09-01', (sj + 1) + '-08-31', 'Schuljahr ' + sj + '/' + String(sj + 1).slice(2)], sjv: [(sj - 1) + '-09-01', sj + '-08-31', 'Schuljahr ' + (sj - 1) + '/' + String(sj).slice(2)], jahr: [y + '-01-01', y + '-12-31', 'Jahr ' + y], alle: ['0000', '9999', 'Gesamt'] };
+    var b = bereiche[z], ts = S.db.termine.filter(function (t) { return t.datum >= b[0] && t.datum <= b[1]; });
+    var aktiv = ts.filter(function (t) { return t.status !== 'abgesagt'; }), vorbei = aktiv.filter(function (t) { return t.datum < heute; });
+    var schueler = vorbei.reduce(function (a, t) { var n = parseInt(t.schueler, 10); return a + (n > 0 ? n : 0); }, 0);
+    var schulen = {}; aktiv.forEach(function (t) { schulen[IS.schuleName(S.db, t)] = 1; });
+    var pro = {};
+    aktiv.forEach(function (t) {
+      t.teilnehmer.forEach(function (x) { var e = pro[x.personId] = pro[x.personId] || { n: 0, lead: 0, fahrer: 0, kommend: 0 }; e.n++; if (t.leadId === x.personId) e.lead++; if (t.fahrerId === x.personId) e.fahrer++; if (t.datum >= heute) e.kommend++; });
+    });
+    var ids = Object.keys(pro).sort(function (a, c) { return pro[c].n - pro[a].n; }), max = ids.length ? pro[ids[0]].n : 1;
+    var html = '<div class="kal-leiste"><div class="umschalter" style="margin-left:0">' + [['sj', 'Dieses Schuljahr'], ['sjv', 'Letztes'], ['jahr', 'Kalenderjahr'], ['alle', 'Gesamt']].map(function (o) { return '<button class="' + (z === o[0] ? 'an' : '') + '" data-a="stat-zeit" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div></div>';
+    html += '<div class="kennzahlen"><div><b>' + aktiv.length + '</b><span>Workshops (' + vorbei.length + ' durchgeführt)</span></div><div><b>' + Object.keys(schulen).length + '</b><span>Schulen</span></div><div><b>' + schueler + '</b><span>Schüler*innen erreicht</span></div><div><b>' + (ts.length - aktiv.length) + '</b><span>abgesagt</span></div></div>';
+    html += '<h2 class="abschnitt">Einsätze pro Person · ' + h(b[2]) + '</h2><div class="tabelle-rahmen"><table class="tab" style="min-width:560px"><thead><tr><th>Person</th><th>Einsätze</th><th>davon kommend</th><th>Lead</th><th>Gefahren</th></tr></thead><tbody>' +
+      (ids.length ? ids.map(function (id) { var e = pro[id]; return '<tr><td>' + h(IS.name(S.db, id)) + '</td><td><span class="balken"><i style="width:' + Math.round(e.n / max * 120) + 'px"></i>' + e.n + '</span></td><td>' + e.kommend + '</td><td>' + e.lead + '</td><td>' + e.fahrer + '</td></tr>'; }).join('') : '<tr><td colspan="5" class="leise">Keine Einsätze in diesem Zeitraum.</td></tr>') + '</tbody></table></div>';
+    var nachWs = {}; aktiv.forEach(function (t) { var n = IS.workshopName(S.db, t); nachWs[n] = (nachWs[n] || 0) + 1; });
+    var wsIds = Object.keys(nachWs).sort(function (a, c) { return nachWs[c] - nachWs[a]; });
+    if (wsIds.length) html += '<h2 class="abschnitt">Nach Workshop</h2><div class="karte liste">' + wsIds.map(function (n) { return '<div class="listen-zeile"><span class="lz-text">' + h(n) + '</span><strong>' + nachWs[n] + '</strong></div>'; }).join('') + '</div>';
+    return { titel: 'Statistik', html: html, breit: true };
+  };
+
+  /* ---------- Abwesenheiten ---------- */
+  V.abwesenheiten = function () {
+    var k = koord(), heute = IS.datumVon(jetzt());
+    var liste = (S.db.abwesenheiten || []).filter(function (a) { return a.bis >= heute && (k || a.personId === S.wer); }).sort(function (a, b) { return a.von < b.von ? -1 : 1; });
+    var html = '<p class="einleitung">Trag ein, wann du nicht kannst. Für diese Tage bekommst du keine Anfragen, und die Koordination sieht es beim Planen.</p>';
+    html += '<form class="karte formular" data-f="abwesenheit">' + (k ? '<label class="feld"><span>Person</span><select name="personId">' + S.db.personen.filter(function (p) { return p.aktiv !== false; }).map(function (p) { return '<option value="' + p.id + '"' + (p.id === S.wer ? ' selected' : '') + '>' + h(p.name) + '</option>'; }).join('') + '</select></label>' : '') +
+      '<div class="reihe"><label class="feld"><span>Von</span><input type="date" name="von" required value="' + heute + '"></label><label class="feld"><span>Bis</span><input type="date" name="bis" required value="' + heute + '"></label></div>' +
+      '<label class="feld"><span>Notiz (optional)</span><input name="notiz" placeholder="z. B. Urlaub, Prüfungszeit"></label><div class="knoepfe"><button class="btn blau" type="submit">Eintragen</button></div></form>';
+    html += '<h2 class="abschnitt">' + (k ? 'Aktuelle und kommende Abwesenheiten' : 'Deine Abwesenheiten') + '</h2><div class="karte liste">' +
+      (liste.length ? liste.map(function (a) { return '<div class="listen-zeile"><span class="av eckig">' + ik('abwesend') + '</span><span class="lz-text"><strong>' + (k ? h(IS.name(S.db, a.personId)) + ' · ' : '') + h(IS.datumKurz(a.von)) + (a.bis !== a.von ? ' – ' + h(IS.datumKurz(a.bis)) : '') + '</strong>' + (a.notiz ? '<span class="leise klein">' + h(a.notiz) + '</span>' : '') + '</span><button class="icon-btn" data-a="abw-loeschen" data-id="' + a.id + '" aria-label="Löschen">' + ik('muell') + '</button></div>'; }).join('') : '<p class="leise pad">Keine Einträge.</p>') + '</div>';
+    return { titel: 'Abwesenheiten', zurueck: true, html: html };
+  };
+  function abwesendText(pid) {
+    var heute = IS.datumVon(jetzt()), grenze = IS.datumVon(jetzt() + 14 * IS.TAG);
+    var a = (S.db.abwesenheiten || []).filter(function (x) { return x.personId === pid && x.bis >= heute && x.von <= grenze; }).sort(function (x, y) { return x.von < y.von ? -1 : 1; })[0];
+    if (!a) return '';
+    return a.von <= heute ? 'abwesend bis ' + IS.datumKurz(a.bis) : 'abwesend ab ' + IS.datumKurz(a.von);
+  }
+
+  /* ---------- Suche ---------- */
+  function suchTreffer(q) {
+    q = q.trim().toLowerCase();
+    if (q.length < 2) return '<div class="such-leer">Mindestens 2 Zeichen eingeben – Termine, Schulen, Personen, Material, Projekte.</div>';
+    function passt(x) { return String(x || '').toLowerCase().indexOf(q) >= 0; }
+    var gruppen = [], k = koord();
+    var ts = sortiert(S.db.termine.filter(function (t) { return passt(IS.workshopName(S.db, t)) || passt(IS.schuleName(S.db, t)) || passt(t.ort) || passt(t.thema) || passt(t.klasse) || t.teilnehmer.some(function (x) { return passt(IS.name(S.db, x.personId)); }); })).reverse().slice(0, 8);
+    if (ts.length) gruppen.push(['Termine', ts.map(function (t) { return ['#/t/' + t.id, 'kalender', IS.workshopName(S.db, t) + ' – ' + IS.schuleName(S.db, t), IS.datumKurz(t.datum)]; })]);
+    if (k) { var ps = S.db.personen.filter(function (p) { return passt(p.name) || passt(p.email); }).slice(0, 6); if (ps.length) gruppen.push(['Personen', ps.map(function (p) { return ['#/person/' + p.id, 'person', p.name, p.rolle === 'team' ? 'Team' : p.rolle === 'admin' ? 'Admin' : 'Koordination']; })]); }
+    var sch = S.db.schulen.filter(function (x) { return passt(x.name) || passt(x.ort) || passt(x.kontaktName); }).slice(0, 5);
+    if (sch.length && k) gruppen.push(['Schulen', sch.map(function (x) { return ['#/listen', 'schule', x.name, x.ort || '']; })]);
+    var mt = S.db.material.filter(function (m) { return passt(m.name) || passt(m.kategorie) || (m.dateien || []).some(function (d) { return passt(d.name); }); }).slice(0, 5);
+    if (mt.length) gruppen.push(['Material', mt.map(function (m) { return ['#/material/' + m.id, 'material', m.name, m.kategorie || '']; })]);
+    var pr = S.db.projekte.filter(function (x) { return passt(x.name) || x.aufgaben.some(function (a) { return passt(a.titel); }); }).slice(0, 4);
+    if (pr.length) gruppen.push(['Projekte', pr.map(function (x) { return ['#/projekt/' + x.id, 'projekt', x.name, x.stand || '']; })]);
+    if (k) { var id = (S.db.ideen || []).filter(function (x) { return passt(x.titel) || passt(x.ort) || passt(x.zusatz); }).slice(0, 4); if (id.length) gruppen.push(['Ideen', id.map(function (x) { return ['#/ideen', 'idee', x.titel, x.ort || '']; })]); }
+    if (!gruppen.length) return '<div class="such-leer">Nichts gefunden für „' + h(q) + '“.</div>';
+    return gruppen.map(function (g) { return '<div class="such-gruppe">' + g[0] + '</div>' + g[1].map(function (x) { return '<a class="such-treffer" href="' + x[0] + '">' + ik(x[1]) + '<span>' + h(x[2]) + '</span><small>' + h(x[3]) + '</small></a>'; }).join(''); }).join('');
+  }
+  var suchEl = null;
+  function sucheSchliessen() { if (suchEl) { suchEl.remove(); suchEl = null; } }
+  function sucheOeffnen() {
+    if (!S.wer || suchEl) return;
+    suchEl = document.createElement('div');
+    suchEl.className = 'such-hg';
+    suchEl.innerHTML = '<div class="such-box" role="dialog" aria-label="Suche"><input type="search" placeholder="Suchen …" aria-label="Suchen" autocomplete="off"><div class="such-ergebnisse">' + suchTreffer('') + '</div></div>';
+    document.body.appendChild(suchEl);
+    var inp = suchEl.querySelector('input'), erg = suchEl.querySelector('.such-ergebnisse');
+    inp.addEventListener('input', function () { erg.innerHTML = suchTreffer(inp.value); });
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { var a = erg.querySelector('.such-treffer'); if (a) { location.hash = a.getAttribute('href'); sucheSchliessen(); } } });
+    suchEl.addEventListener('mousedown', function (e) { if (e.target === suchEl) sucheSchliessen(); });
+    suchEl.addEventListener('click', function (e) { if (e.target.closest('.such-treffer')) setTimeout(sucheSchliessen, 0); });
+    setTimeout(function () { inp.focus(); }, 20);
+  }
+
+  /* ---------- Hell / Dunkel ---------- */
+  var THEME_KEY = 'is2-theme';
+  function themeWert() { try { return localStorage.getItem(THEME_KEY) || 'auto'; } catch (e) { return 'auto'; } }
+  function themeAnwenden() {
+    var w = themeWert(), r = document.documentElement;
+    if (w === 'auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', w);
+    var dunkel = w === 'dark' || (w === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+    var m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', dunkel ? '#18191B' : '#FFFFFF');
+  }
+  function themeWahl() {
+    var w = themeWert();
+    return '<div class="theme-wahl" role="group" aria-label="Darstellung">' + [['auto', 'monitor', 'Wie Gerät'], ['light', 'sonne', 'Hell'], ['dark', 'mond', 'Dunkel']].map(function (x) { return '<button data-a="theme" data-v="' + x[0] + '" class="' + (w === x[0] ? 'an' : '') + '" title="' + x[2] + '" aria-label="' + x[2] + '">' + ik(x[1]) + '</button>'; }).join('') + '</div>';
   }
 
   V.nachrichten = function () {
@@ -1931,19 +2367,24 @@ if (typeof module !== 'undefined' && module.exports) module.exports = XLSX_EXPOR
     var k = koord(), unge = S.db.mitteilungen.filter(function (m) { return m.an === S.wer && !m.gelesen; }).length;
     function z(href, icon, titel, txt, badge) { return '<a class="listen-zeile" href="' + href + '"><span class="av eckig">' + ik(icon) + '</span><span class="lz-text"><strong>' + titel + '</strong>' + (txt ? '<span class="leise klein">' + txt + '</span>' : '') + '</span>' + (badge ? '<span class="zahl">' + badge + '</span>' : '') + '<span class="pfeil">›</span></a>'; }
     var html = '<div class="karte liste">' +
-      (k ? z('#/termine', 'liste', 'Offene Termine', 'Termine, bei denen du mitmachen kannst') + z('#/meine', 'kalender', 'Meine Einsätze', '') : '') +
+      (k ? z('#/termine', 'liste', 'Offene Termine', 'Bei denen du mitmachen kannst') + z('#/meine', 'kalender', 'Meine Einsätze', '') : '') +
       z('#/mitteilungen', 'glocke', 'Mitteilungen', '', unge) +
-      z('#/nachrichten', 'nachricht', 'Nachrichten', k ? 'An alle schreiben, Pinnwand' : 'Pinnwand der Koordination') +
-      z('#/projekte', 'projekt', 'Projekte & Aufgaben', '') +
-      (k ? '' : z('#/material', 'material', 'Material', '')) +
-      (k ? z('#/material', 'material', 'Material', 'Bibliothek mit Versionen') + '<button class="listen-zeile" data-a="export"><span class="av eckig">' + ik('tabelle') + '</span><span class="lz-text"><strong>Excel-Export</strong><span class="leise klein">Termine eines Monats als Tabelle</span></span><span class="pfeil">›</span></button>' + z('#/listen', 'schule', 'Schulen & Workshops', 'Listen für neue Termine') + z('#/protokoll', 'protokoll', 'Protokoll', 'Wer hat wann was gemacht') : '') +
-      z('#/einstellungen', 'zahnrad', 'Einstellungen', admin() ? 'Konto, Automatik' : 'Konto, Mitteilungen') + '</div>';
+      z('#/abwesenheiten', 'abwesend', 'Abwesenheiten', 'Wann du nicht kannst') +
+      (k ? '' : z('#/projekte', 'projekt', 'Projekte & Aufgaben', '') + z('#/nachrichten', 'nachricht', 'Nachrichten', 'Pinnwand der Koordination')) + '</div>';
+    if (k) html += '<h2 class="abschnitt">Koordination</h2><div class="karte liste">' +
+      z('#/material', 'material', 'Material', 'Dateien und Links zu den Workshops') + z('#/projekte', 'projekt', 'Projekte & Aufgaben', '') +
+      z('#/ideen', 'idee', 'Ideen', 'Anfragen ohne festes Datum') + z('#/statistik', 'statistik', 'Statistik', 'Einsätze pro Person') +
+      z('#/nachrichten', 'nachricht', 'Nachrichten', 'An alle schreiben, Pinnwand') +
+      '<button class="listen-zeile" data-a="export"><span class="av eckig">' + ik('tabelle') + '</span><span class="lz-text"><strong>Excel-Export</strong><span class="leise klein">Termine eines Monats als Tabelle</span></span><span class="pfeil">›</span></button>' +
+      z('#/listen', 'schule', 'Schulen & Workshops', 'Listen für neue Termine') + z('#/protokoll', 'protokoll', 'Protokoll', 'Wer hat wann was gemacht') + '</div>';
+    html += '<div class="karte liste" style="margin-top:12px">' + z('#/einstellungen', 'zahnrad', 'Einstellungen', admin() ? 'Konto, Automatik' : 'Konto, Mitteilungen') + '<div class="listen-zeile"><span class="lz-text"><strong>Darstellung</strong></span>' + themeWahl() + '</div></div>';
     return { titel: 'Mehr', html: html };
   };
 
   V.einstellungen = function () {
     var p = ich(), e = S.db.einstellungen;
-    var html = '<section class="karte"><div class="karte-kopf"><h3>Mitteilungen</h3></div>' +
+    var html = '<section class="karte"><div class="karte-kopf"><h3>Darstellung</h3>' + themeWahl() + '</div><p class="leise klein" style="margin:0">„Wie Gerät“ folgt der Einstellung deines Handys oder PCs.</p></section>' +
+      '<section class="karte"><div class="karte-kopf"><h3>Mitteilungen</h3></div>' +
       '<div class="zeile">' + ik('handy') + '<span><strong>Aufs Handy</strong><br><span class="leise klein">' + (pushHierAktiv() ? 'Aktiv auf diesem Gerät' : 'Auf diesem Gerät noch nicht aktiviert') + '</span></span>' + (pushHierAktiv() ? '<span class="pill gruen">' + ik('check') + 'An</span>' : '<button class="btn blau klein" data-a="push-an">Aktivieren</button>') + '</div>' +
       '<div class="zeile">' + ik('mail') + '<span><strong>Per E-Mail</strong><br><span class="leise klein">' + (p.email ? 'An ' + h(p.email) : 'Keine E-Mail-Adresse eingetragen') + '</span></span></div>' +
       '<form class="formular" data-f="konto"><label class="feld"><span>E-Mail für Erinnerungen</span><input name="email" type="email" value="' + h(p.email || '') + '"></label><label class="feld"><span>Handynummer</span><input name="tel" type="tel" value="' + h(p.tel || '') + '"></label><div class="knoepfe"><button class="btn" type="submit">Speichern</button></div></form></section>';
@@ -1984,7 +2425,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = XLSX_EXPOR
   V.willkommen = function () {
     var p = ich();
     if (!p) return V.termine();
-    var html = '<div class="willkommen"><div class="logo-gross">IS</div><h1>Hallo ' + h(vorname(p)) + '! 👋</h1><p>Dein Handy ist jetzt mit der InnoSchool-Einsatzplanung verbunden. Du musst dich nie wieder anmelden.</p>' +
+    var html = '<div class="willkommen"><div class="logo-gross">IS</div><h1>Willkommen, ' + h(vorname(p)) + '</h1><p>Dein Handy ist jetzt mit der InnoSchool-Einsatzplanung verbunden. Du musst dich nie wieder anmelden.</p>' +
       '<ol class="schritte"><li><strong>App auf den Startbildschirm legen – am besten gleich hier</strong><span>iPhone (in Safari): unten Teilen → „Zum Home-Bildschirm". Android (in Chrome): ⋮ → „App installieren".</span></li>' +
       '<li><strong>Mitteilungen erlauben</strong><span>So bekommst du neue Termine und Erinnerungen sofort.</span>' + (pushHierAktiv() ? '<span class="pill gruen">' + ik('check') + 'Erledigt</span>' : '<button class="btn blau" data-a="push-an">Mitteilungen erlauben</button>') + '</li>' +
       '<li><strong>Termine übernehmen</strong><span>Unter „Offene Termine" auf <em>Ich mache mit</em> tippen. Fertig.</span></li></ol>' +
@@ -2021,16 +2462,34 @@ if (typeof module !== 'undefined' && module.exports) module.exports = XLSX_EXPOR
   }
 
   /* ---------- Layout ---------- */
-  function navPunkte() {
-    var k = koord(), j = jetzt();
-    if (k) {
-      var todo = S.db.whatsapp.filter(function (w) { return !w.erledigt; }).length + kommende().filter(function (t) { var b = IS.besetzung(t), tg = (IS.startMs(t) - j) / IS.TAG; return (b.frei > 0 && tg <= S.db.einstellungen.nachfassTage && IS.phase(t, j) !== 'vorrecht') || (t.auto !== 'kein' && !t.fahrerId && b.anzahl > 0 && tg <= 14); }).length;
-      return [['start', 'haus', 'Übersicht', todo], ['kalender', 'kalender', 'Kalender'], ['neu', 'plus', 'Neu', 0, true], ['team', 'team', 'Team'], ['mehr', 'mehr', 'Mehr']];
-    }
-    var offen = kommende().filter(function (t) { return IS.darfZusagen(S.db, t, ich(), j).ja; }).length;
+  function todoAnzahl() {
+    var j = jetzt();
+    return S.db.whatsapp.filter(function (w) { return !w.erledigt; }).length + kommende().filter(function (t) { var b = IS.besetzung(t), tg = (IS.startMs(t) - j) / IS.TAG; return (b.frei > 0 && tg <= S.db.einstellungen.nachfassTage && IS.phase(t, j) !== 'vorrecht') || (t.auto !== 'kein' && !t.fahrerId && b.anzahl > 0 && tg <= 14); }).length;
+  }
+  function navUnten() {
+    if (koord()) return [['start', 'haus', 'Übersicht', todoAnzahl()], ['kalender', 'kalender', 'Termine'], ['neu', 'plus', 'Neu', 0, true], ['team', 'team', 'Team'], ['mehr', 'mehr', 'Mehr']];
+    var offen = kommende().filter(function (t) { return IS.darfZusagen(S.db, t, ich(), jetzt()).ja; }).length;
     return [['termine', 'liste', 'Offen', offen], ['meine', 'kalender', 'Meine'], ['material', 'material', 'Material'], ['mehr', 'mehr', 'Mehr']];
   }
-  var ZUGEHOERIG = { t: null, bearbeiten: 'kalender', person: 'team', listen: 'mehr', projekte: 'mehr', projekt: 'mehr', nachrichten: 'mehr', mitteilungen: 'mehr', protokoll: 'mehr', einstellungen: 'mehr' };
+  function navSeite() {
+    var unge = S.db.mitteilungen.filter(function (m) { return m.an === S.wer && !m.gelesen; }).length;
+    if (koord()) return [['start', 'haus', 'Übersicht', todoAnzahl()], ['kalender', 'kalender', 'Termine'], ['team', 'team', 'Team'], ['material', 'material', 'Material'], ['projekte', 'projekt', 'Projekte'], ['ideen', 'idee', 'Ideen'], ['statistik', 'statistik', 'Statistik'], ['nachrichten', 'nachricht', 'Nachrichten'],
+      '-', ['termine', 'liste', 'Offene Termine'], ['meine', 'kalender', 'Meine Einsätze'], ['abwesenheiten', 'abwesend', 'Abwesenheiten'], ['mitteilungen', 'glocke', 'Mitteilungen', unge], ['listen', 'schule', 'Schulen & Workshops'], ['protokoll', 'protokoll', 'Protokoll'], ['einstellungen', 'zahnrad', 'Einstellungen']];
+    var offen = kommende().filter(function (t) { return IS.darfZusagen(S.db, t, ich(), jetzt()).ja; }).length;
+    return [['termine', 'liste', 'Offene Termine', offen], ['meine', 'kalender', 'Meine Einsätze'], ['material', 'material', 'Material'], ['projekte', 'projekt', 'Projekte'], ['nachrichten', 'nachricht', 'Nachrichten'], ['abwesenheiten', 'abwesend', 'Abwesenheiten'],
+      '-', ['mitteilungen', 'glocke', 'Mitteilungen', unge], ['einstellungen', 'zahnrad', 'Einstellungen']];
+  }
+  function aktivSeite(n) { return { t: '', bearbeiten: 'kalender', neu: '', person: 'team', projekt: 'projekte' }.hasOwnProperty(n) ? { t: '', bearbeiten: 'kalender', neu: '', person: 'team', projekt: 'projekte' }[n] : n; }
+  function aktivUnten(n) {
+    if (koord()) return { start: 'start', kalender: 'kalender', bearbeiten: 'kalender', neu: 'neu', team: 'team', person: 'team', t: '' }[n] !== undefined ? { start: 'start', kalender: 'kalender', bearbeiten: 'kalender', neu: 'neu', team: 'team', person: 'team', t: '' }[n] : 'mehr';
+    return { termine: 'termine', meine: 'meine', material: 'material', t: '' }[n] !== undefined ? { termine: 'termine', meine: 'meine', material: 'material', t: '' }[n] : 'mehr';
+  }
+  function navHtml(punkte, aktiv) {
+    return punkte.map(function (n) {
+      if (n === '-') return '<div class="nav-trenner"></div>';
+      return '<a href="#/' + n[0] + '" class="nav-p' + (n[4] ? ' nav-plus' : '') + (aktiv === n[0] ? ' an' : '') + '"' + (aktiv === n[0] ? ' aria-current="page"' : '') + '>' + ik(n[1]) + '<span>' + n[2] + '</span>' + (n[3] ? '<b class="punkt">' + n[3] + '</b>' : '') + '</a>';
+    }).join('');
+  }
 
   function demoLeiste() {
     if (!DEMO_MODUS) return '';
@@ -2051,20 +2510,18 @@ if (typeof module !== 'undefined' && module.exports) module.exports = XLSX_EXPOR
     else if (r.name === 'login' && !S.wer) ansicht = V.login();
     else if (!S.wer) ansicht = { titel: '', ohneNav: true, html: nichtVerbunden(r.name === 't' ? 'Dieses Handy ist noch nicht verbunden' : 'Willkommen bei InnoSchool', r.name === 't' ? 'Um dich für diesen Termin einzutragen, öffne zuerst deinen persönlichen Link. Den bekommst du von der Koordination.' : 'Öffne deinen persönlichen Link, den du von der Koordination bekommen hast. Danach bleibt dein Handy angemeldet.') };
     else ansicht = (V[r.name] || V[koord() ? 'start' : 'termine'])(r);
-    var aktiv = ZUGEHOERIG.hasOwnProperty(r.name) ? ZUGEHOERIG[r.name] : r.name;
-    if (r.name === 'material' && koord()) aktiv = 'mehr';
-    if ((r.name === 'termine' || r.name === 'meine') && koord()) aktiv = 'mehr';
     var unge = S.wer ? S.db.mitteilungen.filter(function (m) { return m.an === S.wer && !m.gelesen; }).length : 0;
-    var nav = '';
-    if (!ansicht.ohneNav) {
-      nav = navPunkte().map(function (n) { return '<a href="#/' + n[0] + '" class="nav-p' + (n[4] ? ' nav-plus' : '') + (aktiv === n[0] ? ' an' : '') + '"' + (aktiv === n[0] ? ' aria-current="page"' : '') + '>' + ik(n[1]) + '<span>' + n[2] + '</span>' + (n[3] ? '<b class="punkt">' + n[3] + '</b>' : '') + '</a>'; }).join('');
-    }
     var p = ich();
     $app.innerHTML = demoLeiste() + '<div class="rahmen' + (ansicht.ohneNav ? ' ohne-nav' : '') + '">' +
-      (ansicht.ohneNav ? '' : '<aside class="seite"><div class="marke"><span class="logo">IS</span><span>InnoSchool<small>Einsatzplanung</small></span></div><nav class="nav" aria-label="Hauptnavigation">' + nav + '</nav>' + (p ? '<div class="wer"><span class="av">' + h(initialen(p)) + '</span><span>' + h(p.name) + '<small>' + (IS.istAdmin(p) ? 'Admin' : IS.istKoord(p) ? 'Koordination' : 'Team') + '</small></span></div>' : '') + '</aside>') +
-      '<main class="haupt">' + (ansicht.ohneNav ? '' : '<header class="kopf">' + (ansicht.zurueck ? '<button class="icon-btn" data-a="zurueck" aria-label="Zurück">' + ik('zurueck') + '</button>' : '<span class="logo klein-logo">IS</span>') + '<h1>' + h(ansicht.titel) + '</h1><a class="icon-btn glocke" href="#/mitteilungen" aria-label="Mitteilungen">' + ik('glocke') + '<b class="glocke-zahl"' + (unge ? '' : ' style="display:none"') + '>' + unge + '</b></a></header>') +
-      '<div class="inhalt">' + ansicht.html + '</div></main></div>' +
-      (ansicht.ohneNav ? '' : '<nav class="unten" aria-label="Navigation">' + nav + '</nav>');
+      (ansicht.ohneNav ? '' : '<aside class="seite"><div class="marke"><span class="logo">IS</span><span>InnoSchool<small>Einsatzplanung</small></span></div>' +
+        '<button class="suche-knopf" data-a="suche">' + ik('suche') + '<span>Suchen</span><kbd>' + (/Mac|iPhone|iPad/.test(navigator.platform || '') ? '⌘' : 'Strg') + ' K</kbd></button>' +
+        (koord() ? '<a class="btn blau" href="#/neu" style="width:100%;margin-bottom:12px">' + ik('plus') + 'Neuer Termin</a>' : '') +
+        '<nav class="nav" aria-label="Hauptnavigation">' + navHtml(navSeite(), aktivSeite(r.name)) + '</nav>' +
+        '<div class="seite-fuss">' + themeWahl() + (p ? '<div class="wer"><span class="av">' + h(initialen(p)) + '</span><span>' + h(p.name) + '<small>' + (IS.istAdmin(p) ? 'Admin' : IS.istKoord(p) ? 'Koordination' : 'Team') + '</small></span></div>' : '') + '</div></aside>') +
+      '<main class="haupt">' + (ansicht.ohneNav ? '' : '<header class="kopf">' + (ansicht.zurueck ? '<button class="icon-btn" data-a="zurueck" aria-label="Zurück">' + ik('zurueck') + '</button>' : '<span class="logo klein-logo">IS</span>') + '<h1>' + h(ansicht.titel) + '</h1>' +
+        '<button class="icon-btn" data-a="suche" aria-label="Suchen">' + ik('suche') + '</button><a class="icon-btn glocke" href="#/mitteilungen" aria-label="Mitteilungen">' + ik('glocke') + '<b class="glocke-zahl"' + (unge ? '' : ' style="display:none"') + '>' + unge + '</b></a></header>') +
+      '<div class="inhalt' + (ansicht.breit ? ' breit' : '') + '">' + ansicht.html + '</div></main></div>' +
+      (ansicht.ohneNav ? '' : '<nav class="unten" aria-label="Navigation">' + navHtml(navUnten(), aktivUnten(r.name)) + '</nav>');
     document.title = (ansicht.titel ? ansicht.titel + ' · ' : '') + 'InnoSchool';
   }
 
@@ -2072,7 +2529,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = XLSX_EXPOR
   var A = {};
   A['dlg-zu'] = schliessen;
   A.zurueck = function () { if (history.length > 1) history.back(); else geh(koord() ? 'start' : 'termine'); };
-  A.zusagen = function (el) { tun('termin.zusagen', { id: el.dataset.id }).then(function (r) { if (r) toast(r.besetzt ? 'Du bist dabei! Der Termin ist jetzt voll besetzt.' : 'Du bist dabei! 🎉', 'ok'); }); };
+  A.zusagen = function (el) { tun('termin.zusagen', { id: el.dataset.id }).then(function (r) { if (r) toast(r.besetzt ? 'Du bist dabei. Der Termin ist jetzt voll besetzt.' : 'Du bist dabei.', 'ok'); }); };
   A.abmelden = function (el) {
     var t = IS.finde(S.db.termine, el.dataset.id), kurz = IS.startMs(t) - jetzt() < 3 * IS.TAG;
     frage('Abmelden?', (kurz ? 'Der Termin ist schon bald. ' : '') + 'Die Koordination bekommt sofort Bescheid' + (kurz ? ' und es wird automatisch Ersatz gesucht.' : '.'), 'Abmelden', true, true).then(function (g) { if (g) tun('termin.abmelden', { id: t.id, grund: g === true ? '' : g }, 'Abgemeldet'); });
@@ -2086,7 +2543,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = XLSX_EXPOR
   A.absagen = function (el) { frage('Termin absagen?', 'Alle Eingetragenen bekommen eine Mitteilung.', 'Absagen', true, true).then(function (g) { if (g) tun('termin.absagen', { id: el.dataset.id, grund: g === true ? '' : g }, 'Termin abgesagt'); }); };
   A.reaktivieren = function (el) { tun('termin.reaktivieren', { id: el.dataset.id }, 'Wieder aktiv'); };
   A.loeschen = function (el) { frage('Endgültig löschen?', 'Der Termin wird entfernt. Das lässt sich nicht rückgängig machen.', 'Löschen', true).then(function (ok) { if (ok) tun('termin.loeschen', { id: el.dataset.id }, 'Gelöscht').then(function (r) { if (r) geh('kalender'); }); }); };
-  A['wa-termin'] = function (el) { var t = IS.finde(S.db.termine, el.dataset.id); oeffne(waLink('', '📣 Termin\n\n' + IS.terminKurz(S.db, t) + '\n\nWer Zeit hat: ' + basisUrl() + '#/t/' + t.id)); };
+  A['wa-termin'] = function (el) { var t = IS.finde(S.db.termine, el.dataset.id); oeffne(waLink('', 'Termin\n\n' + IS.terminKurz(S.db, t) + '\n\nWer Zeit hat: ' + basisUrl() + '#/t/' + t.id)); };
   A['wa-senden'] = function (el) {
     var w = IS.finde(S.db.whatsapp, el.dataset.id);
     oeffne(waLink('', w.text));
@@ -2095,12 +2552,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = XLSX_EXPOR
   A['wa-erledigt'] = function (el) { tun('whatsapp.erledigt', { id: el.dataset.id }, 'Erledigt'); };
   A.monat = function (el) { var m = S.ui.monat || IS.datumVon(jetzt()).slice(0, 7), d = new Date(+m.slice(0, 4), +m.slice(5, 7) - 1 + (+el.dataset.d), 1); S.ui.monat = d.getFullYear() + '-' + (d.getMonth() < 9 ? '0' : '') + (d.getMonth() + 1); S.ui.tag = null; render(); };
   A['kal-tag'] = function (el) { S.ui.tag = el.dataset.d; render(); };
-  A['kal-ansicht'] = function (el) { S.ui.kalListe = !!el.dataset.v; render(); };
+  A['kal-ansicht'] = function (el) { S.ui.kalAnsicht = el.dataset.v; render(); };
+  A['tab-sort'] = function (el) { if (S.ui.tabSort === el.dataset.v) S.ui.tabAb = !S.ui.tabAb; else { S.ui.tabSort = el.dataset.v; S.ui.tabAb = false; } render(); };
+  A['tab-zeile'] = function (el) { geh('t/' + el.dataset.id); };
   A['neu-am'] = function (el) { S.ui.neuDatum = el.dataset.d; };
   A.step = function (el) { var i = el.parentNode.querySelector('input'); i.value = Math.max(1, Math.min(10, (parseInt(i.value, 10) || 2) + (+el.dataset.d))); };
   A.reiter = function (el) { S.ui.listenReiter = el.dataset.v; render(); };
   A['person-neu'] = function () { dialog('Neue Person', personFormular(null)); };
-  A['link-wa'] = function (el) { var p = IS.person(S.db, el.dataset.id); oeffne(waLink(p.tel, 'Hallo ' + vorname(p) + '! 👋\n\nDas ist dein persönlicher Zugang zur InnoSchool-Einsatzplanung:\n' + persLink(p) + '\n\nEinmal antippen, dann bleibt dein Handy angemeldet. Am besten gleich zum Startbildschirm hinzufügen und Mitteilungen erlauben.\nBitte nicht weiterleiten.')); };
+  A['link-wa'] = function (el) { var p = IS.person(S.db, el.dataset.id); oeffne(waLink(p.tel, 'Hallo ' + vorname(p) + ',\n\ndas ist dein persönlicher Zugang zur InnoSchool-Einsatzplanung:\n' + persLink(p) + '\n\nEinmal antippen, dann bleibt dein Handy angemeldet. Am besten gleich zum Startbildschirm hinzufügen und Mitteilungen erlauben.\nBitte nicht weiterleiten.')); };
   A['link-kopieren'] = function (el) { kopieren(persLink(IS.person(S.db, el.dataset.id))); };
   A['link-demo'] = function (el) { var p = IS.person(S.db, el.dataset.id); location.hash = '#/k/' + p.token; };
   A['link-neu'] = function (el) { frage('Neuen Link erzeugen?', 'Der alte Link funktioniert dann nicht mehr. Auf Geräten, die schon verbunden sind, muss der neue Link einmal geöffnet werden.', 'Neuen Link erzeugen', true).then(function (ok) { if (ok) tun('person.neuerLink', { id: el.dataset.id }, 'Neuer Link erstellt. Jetzt verschicken.'); }); };
@@ -2116,25 +2575,61 @@ if (typeof module !== 'undefined' && module.exports) module.exports = XLSX_EXPOR
   A['aufgabe-haken'] = function (el) { var p = IS.finde(S.db.projekte, el.dataset.p), a = IS.finde(p.aufgaben, el.dataset.id); tun('aufgabe.erledigt', { projektId: p.id, id: a.id, erledigt: !a.erledigt }); };
   A['aufgabe-loeschen'] = function (el) { tun('aufgabe.loeschen', { projektId: el.dataset.p, id: el.dataset.id }, 'Gelöscht').then(function (r) { if (r) schliessen(); }); };
   A['projekt-loeschen'] = function (el) { frage('Projekt löschen?', 'Alle Aufgaben werden mitgelöscht.', 'Löschen', true).then(function (ok) { if (ok) tun('projekt.loeschen', { id: el.dataset.id }, 'Gelöscht').then(function (r) { if (r) { schliessen(); geh('projekte'); } }); }); };
-  A['material-neu'] = function () { dialog('Neues Material', materialFormular({})); };
+  A['material-neu'] = function () { S.ui.warteschlange = []; dialog('Neues Material', materialFormular({})); };
   A['material-edit'] = function (el) { dialog('Material bearbeiten', materialFormular(IS.finde(S.db.material, el.dataset.id))); };
-  A['material-loeschen'] = function (el) { frage('Material löschen?', 'Alle Versionen werden entfernt.', 'Löschen', true).then(function (ok) { if (ok) tun('material.loeschen', { id: el.dataset.id }, 'Gelöscht').then(function (r) { if (r) { schliessen(); geh('material'); } }); }); };
-  A['version-neu'] = function (el) {
-    dialog('Neue Version', '<form class="formular" data-f="version"><input type="hidden" name="id" value="' + el.dataset.id + '"><label class="feld"><span>Datei</span><input type="file" name="datei"></label><p class="leise klein mitte">oder</p><label class="feld"><span>Link (z. B. Google Drive)</span><input name="link" type="url" placeholder="https://"></label><label class="feld"><span>Was ist neu? (optional)</span><input name="notiz"></label><div class="knoepfe"><button class="btn blau" type="submit">Hochladen</button></div></form>');
+  A['material-loeschen'] = function (el) { frage('Material löschen?', 'Das Material und alle Dateien werden entfernt.', 'Löschen', true).then(function (ok) { if (ok) tun('material.loeschen', { id: el.dataset.id }, 'Gelöscht').then(function (r) { if (r) { schliessen(); geh('material'); } }); }); };
+  A['ws-entfernen'] = function (el) { (S.ui.warteschlange || []).splice(+el.dataset.i, 1); warteschlangeZeigen(); };
+  A['datei-versionen'] = function (el) { S.ui.offeneVersionen = S.ui.offeneVersionen === el.dataset.d ? null : el.dataset.d; render(); };
+  A['datei-loeschen'] = function (el) { var x = dateiVersion(el.dataset.id, el.dataset.d); frage('Datei löschen?', '„' + x.d.name + '“ wird mit allen Versionen entfernt.', 'Löschen', true).then(function (ok) { if (ok) tun('material.dateiLoeschen', { id: el.dataset.id, dateiId: el.dataset.d }, 'Gelöscht'); }); };
+  A['link-hinzu'] = function (el) { dialog('Link hinzufügen', '<form class="formular" data-f="link"><input type="hidden" name="id" value="' + el.dataset.id + '"><label class="feld"><span>Adresse</span><input name="link" type="url" required placeholder="https://…"></label><label class="feld"><span>Bezeichnung (optional)</span><input name="titel" placeholder="z. B. Google-Drive-Ordner"></label><div class="knoepfe"><button class="btn blau" type="submit">Hinzufügen</button></div></form>'); };
+  A['datei-laden'] = function (el) {
+    var x = dateiVersion(el.dataset.id, el.dataset.d, el.dataset.v); if (!x) return;
+    var fenster = x.d.link ? null : null;
+    dateiUrl(x, true).then(function (url) {
+      if (x.d.link) { oeffne(url); return; }
+      var a = document.createElement('a'); a.href = url; a.download = x.d.name; document.body.appendChild(a); a.click(); a.remove();
+    }, function (e) { toast(e.message, 'info', 3500); });
   };
-  A['version-oeffnen'] = function (el) {
-    var m = IS.finde(S.db.material, el.dataset.id), v = IS.finde(m.versionen.map(function (x) { x.id = String(x.nr); return x; }), el.dataset.v);
-    if (v.link) oeffne(v.link);
-    else if (v.dateiId && !DEMO_MODUS) {
-      var w = window.open('', '_blank');
-      api('/api/files/token', {}).then(function (r) {
-        var url = '/api/files/dateien/' + encodeURIComponent(v.dateiId) + '/' + encodeURIComponent(v.dateiPfad) + '?token=' + encodeURIComponent(r.token);
-        if (w) w.location.href = url; else location.href = url;
-      }, function (e) { if (w) w.close(); toast(e.message, 'fehler'); });
-    }
-    else if (v.inhalt) { var a = document.createElement('a'); a.href = v.inhalt; a.download = v.datei; document.body.appendChild(a); a.click(); a.remove(); }
-    else toast('Beispieldatei in der Demo – im echten Programm wird sie hier geöffnet.', 'info', 3500);
+  A['datei-vorschau'] = function (el) {
+    var x = dateiVersion(el.dataset.id, el.dataset.d); if (!x) return;
+    var typ = dateiTyp(x.d.name)[0];
+    dateiUrl(x, false).then(function (url) {
+      if (typ === 'pdf' && window.innerWidth < 700) { oeffne(url); return; }
+      dialog(x.d.name, typ === 'bild' ? '<img class="vorschau-bild" src="' + h(url) + '" alt="' + h(x.d.name) + '">' : '<iframe class="vorschau-pdf" src="' + h(url) + '" title="' + h(x.d.name) + '"></iframe>', { breit: true });
+    }, function (e) { toast(e.message, 'info', 3500); });
   };
+  /* Ideen, Duplizieren, Abwesenheiten, Person löschen, Statistik, Suche, Darstellung */
+  A['idee-neu'] = function () { dialog('Neue Idee', ideeFormular({})); };
+  A['idee-edit'] = function (el) { dialog('Idee bearbeiten', ideeFormular(IS.finde(S.db.ideen, el.dataset.id))); };
+  A['idee-loeschen'] = function (el) { frage('Idee löschen?', 'Die Idee wird entfernt.', 'Löschen', true).then(function (ok) { if (ok) tun('idee.loeschen', { id: el.dataset.id }, 'Gelöscht').then(zuWenn); }); };
+  A['idee-termin'] = function (el) {
+    var i = IS.finde(S.db.ideen, el.dataset.id);
+    var sch = S.db.schulen.filter(function (x) { return i.titel.toLowerCase().indexOf(x.name.toLowerCase()) >= 0; })[0];
+    S.ui.vorlage = { ideeId: i.id, ideeTitel: i.titel, datum: IS.datumVon(jetzt() + 14 * IS.TAG), beginn: '08:00', ende: '', bedarf: 2, auto: i.auto === 'NEIN' ? 'kein' : 'fh', workshopId: '', schuleId: sch ? sch.id : '', schuleText: sch ? '' : i.titel,
+      ort: i.ort || (sch && sch.ort) || '', adresse: sch ? sch.adresse : '', kontaktName: sch ? sch.kontaktName : '', kontaktTel: sch ? sch.kontaktTel : '', kontaktMail: sch ? sch.kontaktMail : '', notiz: i.zusatz || '' };
+    geh('neu');
+  };
+  A.duplizieren = function (el) {
+    var t = IS.finde(S.db.termine, el.dataset.id), v = JSON.parse(JSON.stringify(t));
+    ['id', 'teilnehmer', 'fahrerId', 'leadId', 'status', 'erinnert', 'gewarnt', 'nachgefasst', 'geoeffnetGemeldet', 'vorrechtBis', 'erstellt'].forEach(function (k) { delete v[k]; });
+    v.klasse = ''; v.schueler = '';
+    S.ui.vorlage = v; geh('neu');
+  };
+  A['abw-loeschen'] = function (el) { tun('abwesenheit.loeschen', { id: el.dataset.id }, 'Gelöscht'); };
+  A['person-loeschen'] = function (el) {
+    var p = IS.person(S.db, el.dataset.id), kommend = IS.kommendeEinsaetze(S.db, p.id, jetzt());
+    function loeschen(aus) { tun('person.loeschen', { id: p.id, austragen: aus }, p.name + ' wurde gelöscht').then(function (r) { if (r) { schliessen(); geh('team'); } }); }
+    if (!kommend.length) { frage(p.name + ' löschen?', 'Persönlicher Link und Anmeldung werden sofort ungültig. In vergangenen Terminen bleibt der Name stehen. Das lässt sich nicht rückgängig machen.', 'Löschen', true).then(function (ok) { if (ok) loeschen(false); }); return; }
+    var d = dialog(p.name + ' löschen?', '<p>' + h(vorname(p)) + ' ist noch bei ' + kommend.length + (kommend.length === 1 ? ' kommendem Termin' : ' kommenden Terminen') + ' eingetragen:</p><div class="karte liste">' +
+      kommend.map(function (t) { return '<div class="listen-zeile"><span class="lz-text"><strong>' + h(IS.terminTitel(S.db, t)) + '</strong><span class="leise klein">' + h(IS.datumLang(t.datum)) + '</span></span></div>'; }).join('') + '</div>' +
+      '<p class="leise klein">Beim Löschen wird ' + h(vorname(p)) + ' dort ausgetragen. Die Koordination bekommt Bescheid, und bei kurzfristigen Terminen startet automatisch die Ersatzsuche.</p>' +
+      '<div class="knoepfe"><button class="btn" data-a="dlg-zu">Abbrechen</button><button class="btn rot" id="loeschen-ok">Austragen und löschen</button></div>');
+    d.querySelector('#loeschen-ok').onclick = function () { loeschen(true); };
+  };
+  A['stat-zeit'] = function (el) { S.ui.statZeit = el.dataset.v; render(); };
+  A['mat-kat'] = function (el) { S.ui.matKat = el.dataset.v; render(); };
+  A.suche = function () { sucheOeffnen(); };
+  A.theme = function (el) { try { localStorage.setItem(THEME_KEY, el.dataset.v); } catch (e) { /* egal */ } themeAnwenden(); render(); };
   function b64zuBytes(b) { var p = '='.repeat((4 - b.length % 4) % 4), r = atob((b + p).replace(/-/g, '+').replace(/_/g, '/')), a = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; }
   function pushMoeglich() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
   function pushHierAktiv() { return DEMO_MODUS ? !!(ich() && ich().push) : pushMoeglich() && Notification.permission === 'granted' && !!(ich() && ich().push); }
@@ -2181,7 +2676,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = XLSX_EXPOR
       if (erlaubt !== 'granted') { toast('Mitteilungen wurden nicht erlaubt. Du bekommst Erinnerungen per E-Mail.', 'info', 4500); return null; }
       return navigator.serviceWorker.ready.then(function (reg) {
         return reg.pushManager.getSubscription().then(function (sub) { return sub || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64zuBytes(S.status.vapid) }); });
-      }).then(function (sub) { return api('/api/is/push', { abo: sub.toJSON() }); }).then(function (r) { uebernehme(r.daten); render(); toast('Mitteilungen sind an 🎉', 'ok'); });
+      }).then(function (sub) { return api('/api/is/push', { abo: sub.toJSON() }); }).then(function (r) { uebernehme(r.daten); render(); toast('Mitteilungen sind aktiviert.', 'ok'); });
     }).catch(function (e) { toast('Hat nicht geklappt: ' + e.message, 'fehler', 4500); });
   };
   A.trennen = function () { frage('Gerät abmelden?', 'Danach brauchst du deinen persönlichen Link (oder dein Passwort), um dich wieder anzumelden.', 'Abmelden', true).then(function (ok) { if (!ok) return; if (DEMO_MODUS) { S.wer = null; speichern(); geh('termine'); } else { abmeldenLokal(); geh('termine'); } }); };
@@ -2222,10 +2717,51 @@ if (typeof module !== 'undefined' && module.exports) module.exports = XLSX_EXPOR
   }
   function materialFormular(m) {
     return '<form class="formular" data-f="material">' + (m.id ? '<input type="hidden" name="id" value="' + m.id + '">' : '') +
-      '<label class="feld"><span>Name</span><input name="name" required value="' + h(m.name || '') + '"></label><label class="feld"><span>Beschreibung</span><textarea name="beschreibung" rows="2">' + h(m.beschreibung || '') + '</textarea></label>' +
+      '<div class="reihe"><label class="feld"><span>Name</span><input name="name" required value="' + h(m.name || '') + '" placeholder="z. B. KI-Workshop"></label>' +
+      '<label class="feld schmal" style="flex-basis:190px"><span>Kategorie</span><input name="kategorie" list="kat-liste" value="' + h(m.kategorie || '') + '"></label></div>' +
+      '<datalist id="kat-liste">' + kategorien().map(function (k) { return '<option value="' + h(k) + '">'; }).join('') + '</datalist>' +
+      '<label class="feld"><span>Beschreibung (optional)</span><textarea name="beschreibung" rows="2">' + h(m.beschreibung || '') + '</textarea></label>' +
       '<fieldset class="feld"><legend>Gehört zu Workshop</legend><div class="chips">' + S.db.workshops.map(function (w) { return '<label><input type="checkbox" name="ws_' + w.id + '"' + ((m.workshopIds || []).indexOf(w.id) >= 0 ? ' checked' : '') + '><span>' + h(w.name) + '</span></label>'; }).join('') + '</div></fieldset>' +
-      (m.id ? '' : '<p class="leise klein">Die Datei fügst du danach als erste Version hinzu.</p>') +
-      '<div class="knoepfe">' + (m.id ? '<button type="button" class="btn rot-text" data-a="material-loeschen" data-id="' + m.id + '">Löschen</button>' : '') + '<button class="btn blau" type="submit">Speichern</button></div></form>';
+      (m.id ? '' : '<label class="ablage" data-warteschlange="1"><input type="file" multiple data-a="datei-wahl">' + ik('hoch') + '<span><strong>Dateien hierher ziehen</strong> oder klicken</span><span class="klein">Folien, Arbeitsblätter, PDFs, Bilder …</span></label><ul class="warteschlange" id="warteschlange"></ul>') +
+      '<div class="knoepfe">' + (m.id ? '<button type="button" class="btn rot-text" data-a="material-loeschen" data-id="' + m.id + '">Löschen</button>' : '') + '<button class="btn blau" type="submit">' + (m.id ? 'Speichern' : 'Anlegen') + '</button></div></form>';
+  }
+  function warteschlangeZeigen() {
+    var ul = document.getElementById('warteschlange'); if (!ul) return;
+    ul.innerHTML = (S.ui.warteschlange || []).map(function (f, i) { return '<li><span>' + h(f.name) + '</span><span>' + groesseText(f.size) + ' <button type="button" class="btn link-btn klein" data-a="ws-entfernen" data-i="' + i + '">entfernen</button></span></li>'; }).join('');
+  }
+  // Dateien hochladen: Demo speichert kleine Dateien im Browser, am Server landen sie in der Datenbank
+  function hochladen(materialId, dateien) {
+    dateien = Array.prototype.slice.call(dateien || []).filter(function (f) { return f && f.size >= 0; });
+    if (!dateien.length) return Promise.resolve(null);
+    var zuGross = dateien.filter(function (f) { return f.size > 50 * 1024 * 1024; });
+    if (zuGross.length) { toast('Zu groß (max. 50 MB): ' + zuGross.map(function (f) { return f.name; }).join(', '), 'fehler', 4500); dateien = dateien.filter(function (f) { return zuGross.indexOf(f) < 0; }); if (!dateien.length) return Promise.resolve(null); }
+    toast(dateien.length === 1 ? 'Wird hochgeladen …' : dateien.length + ' Dateien werden hochgeladen …', 'info');
+    if (!DEMO_MODUS) {
+      var fd = new FormData(); dateien.forEach(function (f) { fd.append('datei', f); }); fd.append('id', materialId);
+      return api('/api/is/upload', fd).then(function (r) { uebernehme(r.daten); toast(dateien.length === 1 ? 'Datei gespeichert' : dateien.length + ' Dateien gespeichert', 'ok'); render(); return true; }, function (e) { toast(e.message, 'fehler'); return null; });
+    }
+    var kette = Promise.resolve();
+    dateien.forEach(function (f) {
+      kette = kette.then(function () {
+        return new Promise(function (fertig) {
+          if (f.size > 1500000) { fertig(null); return; }
+          var fr = new FileReader(); fr.onload = function () { fertig(fr.result); }; fr.onerror = function () { fertig(null); }; fr.readAsDataURL(f);
+        }).then(function (inhalt) { return tun('material.datei', { id: materialId, datei: f.name, inhalt: inhalt, groesse: f.size, typ: f.type }); });
+      });
+    });
+    return kette.then(function () { toast('Gespeichert' + (dateien.some(function (f) { return f.size > 1500000; }) ? ' (in der Demo werden große Dateien nur mit Namen gespeichert)' : ''), 'ok'); return true; });
+  }
+  function dateiVersion(mid, did, nr) {
+    var m = IS.finde(S.db.material, mid), d = m && IS.finde(m.dateien || [], did);
+    if (!d) return null;
+    var v = nr ? (d.versionen || []).filter(function (x) { return String(x.nr) === String(nr); })[0] : (d.versionen || [])[d.versionen.length - 1];
+    return { m: m, d: d, v: v };
+  }
+  function dateiUrl(x, herunterladen) {
+    if (x.d.link) return Promise.resolve(x.d.link);
+    if (!x.v) return Promise.reject(new Error('Keine Version vorhanden.'));
+    if (DEMO_MODUS || !x.v.dateiId) return x.v.inhalt ? Promise.resolve(x.v.inhalt) : Promise.reject(new Error('Beispieldatei in der Demo – am Server wird die echte Datei geöffnet.'));
+    return api('/api/files/token', {}).then(function (r) { return '/api/files/dateien/' + encodeURIComponent(x.v.dateiId) + '/' + encodeURIComponent(x.v.dateiPfad) + '?token=' + encodeURIComponent(r.token) + (herunterladen ? '&download=1' : ''); });
   }
 
   /* ---------- Formulare ---------- */
@@ -2245,7 +2781,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = XLSX_EXPOR
     if (d.workshopId === '_frei') d.workshopId = ''; else d.workshopText = '';
     if (d.schuleId === '_frei') d.schuleId = ''; else d.schuleText = '';
     tun('termin.speichern', d, d.id ? 'Gespeichert' : (d.sofortFrei ? 'Termin angelegt und für alle geöffnet' : 'Termin angelegt. Vorrecht läuft ' + S.db.einstellungen.vorrechtStunden + ' Stunden.'))
-      .then(function (r) { if (r) { S.ui.neuDatum = null; geh('t/' + r.id); } });
+      .then(function (r) { if (r) { S.ui.neuDatum = null; S.ui.vorlage = null; geh('t/' + r.id); } });
   };
   F.person = function (d) {
     var neu = !d.id;
@@ -2258,19 +2794,17 @@ if (typeof module !== 'undefined' && module.exports) module.exports = XLSX_EXPOR
   F.aufgabe = function (d) { tun('aufgabe.speichern', d, 'Gespeichert').then(zuWenn); };
   F.material = function (d) {
     d.workshopIds = S.db.workshops.filter(function (w) { return d['ws_' + w.id]; }).map(function (w) { return w.id; });
-    tun('material.speichern', d, 'Gespeichert').then(function (r) { if (r) { schliessen(); if (!d.id) geh('material/' + r.id); } });
+    var neu = !d.id, warte = (S.ui.warteschlange || []).slice();
+    tun('material.speichern', d, neu ? 'Material angelegt' : 'Gespeichert').then(function (r) {
+      if (!r) return;
+      schliessen(); S.ui.warteschlange = [];
+      if (neu) { geh('material/' + r.id); if (warte.length) hochladen(r.id, warte); }
+    });
   };
-  F.version = function (d, f) {
-    var datei = f.querySelector('input[type=file]').files[0];
-    if (!DEMO_MODUS && datei) {
-      var fd = new FormData(); fd.append('datei', datei); fd.append('id', d.id); fd.append('notiz', d.notiz || '');
-      toast('Wird hochgeladen …', 'info');
-      api('/api/is/upload', fd).then(function (r) { uebernehme(r.daten); schliessen(); toast('Neue Version gespeichert', 'ok'); render(); }, function (e) { toast(e.message, 'fehler'); });
-      return;
-    }
-    function weiter(inhalt) { d.datei = datei ? datei.name : ''; d.inhalt = inhalt || null; tun('material.version', d, 'Neue Version gespeichert').then(zuWenn); }
-    if (datei && datei.size < 1500000) { var fr = new FileReader(); fr.onload = function () { weiter(fr.result); }; fr.readAsDataURL(datei); }
-    else { if (datei) toast('In der Demo werden nur kleine Dateien gespeichert – am Server geht alles.', 'info'); weiter(null); }
+  F.link = function (d) { tun('material.datei', { id: d.id, link: d.link, titel: d.titel }, 'Link hinzugefügt').then(zuWenn); };
+  F.idee = function (d) { d.status = d.erledigt ? 'erledigt' : 'offen'; tun('idee.speichern', d, 'Gespeichert').then(zuWenn); };
+  F.abwesenheit = function (d, f) {
+    tun('abwesenheit.speichern', d, 'Eingetragen').then(function (r) { if (r && r.kollision) toast('Achtung: An diesen Tagen ' + (r.kollision === 1 ? 'gibt es einen Einsatz' : 'gibt es ' + r.kollision + ' Einsätze') + '. Die Koordination wurde informiert – bitte dort abmelden.', 'fehler', 6000); });
   };
   F.nachricht = function (d, f) { tun('nachricht.anAlle', d, 'Nachricht verschickt').then(function (r) { if (r) f.reset(); }); };
   F.login = function (d) {
@@ -2303,6 +2837,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = XLSX_EXPOR
     if (a === 'demo-wer') { S.wer = el.value || null; speichern(); S.ui = {}; geh(S.wer ? (koord() ? 'start' : 'termine') : 'termine'); return; }
     if (a === 'fahrer-wahl') { tun('termin.fahrer', { id: el.dataset.id, personId: el.value || null }, el.value ? 'Fahrer festgelegt' : 'Fahrer entfernt'); return; }
     if (a === 'mat-ws') { S.ui.matWs = el.value; render(); return; }
+    if (a === 'tab-status') { S.ui.tabFilter = S.ui.tabFilter || {}; S.ui.tabFilter.status = el.value; render(); return; }
+    if (a === 'datei-wahl') {
+      var dateien = Array.prototype.slice.call(el.files || []);
+      if (el.dataset.id) { hochladen(el.dataset.id, dateien); el.value = ''; }
+      else { S.ui.warteschlange = (S.ui.warteschlange || []).concat(dateien); warteschlangeZeigen(); el.value = ''; }
+      return;
+    }
     if (a === 'ws-wahl') {
       var f = el.form; document.getElementById('ws-frei').classList.toggle('versteckt', el.value !== '_frei');
       var w = IS.finde(S.db.workshops, el.value);
@@ -2327,14 +2868,34 @@ if (typeof module !== 'undefined' && module.exports) module.exports = XLSX_EXPOR
     }
   });
   document.addEventListener('input', function (e) {
-    if (e.target.dataset && e.target.dataset.a === 'suche') {
-      S.ui.suche = e.target.value;
+    var da = e.target.dataset && e.target.dataset.a;
+    if (da === 'suche-material' || da === 'tab-q') {
+      if (da === 'suche-material') S.ui.suche = e.target.value; else { S.ui.tabFilter = S.ui.tabFilter || {}; S.ui.tabFilter.q = e.target.value; }
       var pos = e.target.selectionStart; render();
-      var neu = document.querySelector('[data-a=suche]'); if (neu) { neu.focus(); try { neu.setSelectionRange(pos, pos); } catch (x) { /* egal */ } }
+      var neu = document.querySelector('[data-a=' + da + ']'); if (neu) { neu.focus(); try { neu.setSelectionRange(pos, pos); } catch (x) { /* egal */ } }
     }
   });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') schliessen(); });
-  window.addEventListener('hashchange', function () { schliessen(); render(); window.scrollTo(0, 0); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { if (suchEl) sucheSchliessen(); else schliessen(); }
+    if ((e.metaKey || e.ctrlKey) && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); if (suchEl) sucheSchliessen(); else sucheOeffnen(); }
+  });
+  ['dragenter', 'dragover'].forEach(function (typ) {
+    document.addEventListener(typ, function (e) { var z = e.target.closest && e.target.closest('.ablage'); if (z) { e.preventDefault(); z.classList.add('drueber'); } });
+  });
+  document.addEventListener('dragleave', function (e) { var z = e.target.closest && e.target.closest('.ablage'); if (z && !z.contains(e.relatedTarget)) z.classList.remove('drueber'); });
+  document.addEventListener('drop', function (e) {
+    var z = e.target.closest && e.target.closest('.ablage');
+    if (!z) return;
+    e.preventDefault(); z.classList.remove('drueber');
+    var dateien = Array.prototype.slice.call((e.dataTransfer && e.dataTransfer.files) || []);
+    if (z.dataset.material) hochladen(z.dataset.material, dateien);
+    else { S.ui.warteschlange = (S.ui.warteschlange || []).concat(dateien); warteschlangeZeigen(); }
+  });
+  window.addEventListener('dragover', function (e) { e.preventDefault(); });
+  window.addEventListener('drop', function (e) { e.preventDefault(); });
+  if (window.matchMedia) { try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', themeAnwenden); } catch (e) { /* alter Browser */ } }
+  themeAnwenden();
+  window.addEventListener('hashchange', function () { schliessen(); sucheSchliessen(); if (route().name !== 'neu') S.ui.vorlage = null; render(); window.scrollTo(0, 0); });
 
   // Hintergrund: Demo → Automatik im Browser; Server → alle 60 Sekunden neue Daten holen
   function formOffen() { return offenerDialog || document.querySelector('.inhalt form[data-f=termin]') || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)); }

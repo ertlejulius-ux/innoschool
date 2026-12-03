@@ -63,11 +63,37 @@ var IS = (function () {
   }
   function neueDb() {
     return { version: 2, personen: [], schulen: [], workshops: [], termine: [], projekte: [], material: [],
-      nachrichten: [], mitteilungen: [], whatsapp: [], protokoll: [], einstellungen: standardEinstellungen() };
+      nachrichten: [], mitteilungen: [], whatsapp: [], protokoll: [], abwesenheiten: [], ideen: [], ehemalige: {},
+      einstellungen: standardEinstellungen() };
+  }
+  // Ältere Datenstände auf den aktuellen bringen (fehlende Listen, Material mit Versionen → Dateien)
+  function normalisieren(db) {
+    ['abwesenheiten', 'ideen', 'personen', 'schulen', 'workshops', 'termine', 'projekte', 'material', 'nachrichten', 'mitteilungen', 'whatsapp', 'protokoll']
+      .forEach(function (k) { if (!Array.isArray(db[k])) db[k] = []; });
+    if (!db.ehemalige || typeof db.ehemalige !== 'object') db.ehemalige = {};
+    db.material.forEach(function (m) {
+      if (!Array.isArray(m.dateien)) {
+        m.dateien = [];
+        (m.versionen || []).forEach(function (v) {
+          var nameV = v.datei || v.link || 'Datei', e = null;
+          m.dateien.forEach(function (x) { if (x.name === nameV && !!x.link === !!v.link) e = x; });
+          if (!e) { e = { id: neueId('d'), name: nameV, link: v.link || '', versionen: [] }; m.dateien.push(e); }
+          if (!v.link) e.versionen.push({ nr: e.versionen.length + 1, zeit: v.zeit, wer: v.wer, dateiId: v.dateiId || '', dateiPfad: v.dateiPfad || '', inhalt: v.inhalt || null, notiz: v.notiz || '' });
+        });
+      }
+      delete m.versionen;
+      if (m.kategorie === undefined) m.kategorie = '';
+    });
+    return db;
   }
 
   function finde(liste, id) { for (var i = 0; i < liste.length; i++) if (liste[i].id === id) return liste[i]; return null; }
   function person(db, id) { return finde(db.personen, id); }
+  // Name auch für gelöschte Personen (bleibt in vergangenen Terminen stehen)
+  function name(db, id) { var p = person(db, id); return p ? p.name : ((db.ehemalige && db.ehemalige[id]) || 'Ehemalige Person'); }
+  function abwesend(db, pid, datum) {
+    return (db.abwesenheiten || []).some(function (a) { return a.personId === pid && a.von <= datum && datum <= a.bis; });
+  }
   function rang(p) { return p ? (ROLLEN[p.rolle] || 0) : 0; }
   function istKoord(p) { return rang(p) >= 2; }
   function istAdmin(p) { return rang(p) >= 3; }
@@ -147,10 +173,10 @@ var IS = (function () {
     var b = besetzung(t);
     if (b.frei === 0) return;
     aktive(T.db).forEach(function (p) {
-      if (!dabei(t, p.id) && !ueberschneidung(T.db, t, p.id))
+      if (!dabei(t, p.id) && !ueberschneidung(T.db, t, p.id) && !abwesend(T.db, p.id, t.datum))
         melde(T, p.id, 'Neuer offener Termin', terminKurz(T.db, t), t.id, 'offen');
     });
-    whatsapp(T, t.id, anlass || 'offen', '📣 ' + (anlass === 'ersatz' ? 'Ersatz gesucht' : 'Neuer Termin') + '\n\n' + terminKurz(T.db, t) +
+    whatsapp(T, t.id, anlass || 'offen', (anlass === 'ersatz' ? 'Ersatz gesucht' : 'Neuer Termin') + '\n\n' + terminKurz(T.db, t) +
       '\n\nWer Zeit hat: ' + terminLink(T.db, t));
   }
 
@@ -186,13 +212,17 @@ var IS = (function () {
     t.autoBis = t.auto !== 'kein' && istZeit(d.autoBis) ? d.autoBis : '';
     if (t.autoVon && t.autoBis && t.autoBis <= t.autoVon) throw Fehler('Die Autoreservierung muss nach dem Beginn enden.');
     t.treffpunkt = text(d.treffpunkt, 200); t.notiz = text(d.notiz, 2000);
+    if (neu && d.ideeId) {
+      var idee = finde(T.db.ideen, d.ideeId);
+      if (idee) { idee.status = 'erledigt'; idee.terminId = t.id; }
+    }
     if (neu) {
       t.vorrechtBis = d.sofortFrei ? T.jetzt : T.jetzt + T.db.einstellungen.vorrechtStunden * STUNDE;
       T.db.termine.push(t);
       protokoll(T, 'Termin angelegt' + (d.sofortFrei ? ' und sofort für alle geöffnet' : ''), t.id);
       if (d.sofortFrei) oeffnen(T, t);
       else aktive(T.db).forEach(function (p) {
-        if (p.vorrecht && p.id !== T.wer) melde(T, p.id, 'Neuer Termin – dein Vorrecht', terminKurz(T.db, t) + '\nVorrecht bis ' + wannText(t.vorrechtBis), t.id, 'vorrecht');
+        if (p.vorrecht && p.id !== T.wer && !abwesend(T.db, p.id, t.datum)) melde(T, p.id, 'Neuer Termin – dein Vorrecht', terminKurz(T.db, t) + '\nVorrecht bis ' + wannText(t.vorrechtBis), t.id, 'vorrecht');
       });
     } else {
       protokoll(T, 'Termin geändert', t.id);
@@ -234,7 +264,7 @@ var IS = (function () {
     meldeKoord(T, 'Abmeldung', logText + ' – ' + terminTitel(T.db, t) + ', ' + datumKurz(t.datum), t.id, 'abmeldung', T.wer);
     // Kurzfristig wieder frei → gleich Ersatz suchen
     if (phase(t, T.jetzt) === 'offen' && startMs(t) - T.jetzt < T.db.einstellungen.nachfassTage * TAG) oeffnen(T, t, 'ersatz');
-    else if (war && phase(t, T.jetzt) === 'offen') whatsapp(T, t.id, 'ersatz', '📣 Ersatz gesucht\n\n' + terminKurz(T.db, t) + '\n\nWer Zeit hat: ' + terminLink(T.db, t));
+    else if (war && phase(t, T.jetzt) === 'offen') whatsapp(T, t.id, 'ersatz', 'Ersatz gesucht\n\n' + terminKurz(T.db, t) + '\n\nWer Zeit hat: ' + terminLink(T.db, t));
   }
 
   AKTIONEN['termin.eintragen'] = function (T, d) {
@@ -346,6 +376,73 @@ var IS = (function () {
     protokoll(T, (neu ? 'Person angelegt: ' : 'Person geändert: ') + p.name);
     return { id: p.id };
   };
+  function kommendeEinsaetze(db, pid, jetzt) {
+    return db.termine.filter(function (t) { return dabei(t, pid) && t.status !== 'abgesagt' && endeMs(t) >= jetzt; });
+  }
+  AKTIONEN['person.loeschen'] = function (T, d) {
+    nurKoord(T);
+    var ich = person(T.db, T.wer), p = person(T.db, d.id);
+    if (!p) throw Fehler('Person nicht gefunden.', 404);
+    if (p.id === T.wer) throw Fehler('Du kannst dich nicht selbst löschen.');
+    if (p.rolle === 'admin' && !istAdmin(ich)) throw Fehler('Admins können nur von Admins gelöscht werden.', 403);
+    if (p.rolle === 'admin' && T.db.personen.filter(function (x) { return x.rolle === 'admin' && x.aktiv !== false; }).length < 2) throw Fehler('Es muss mindestens einen Admin geben.');
+    var kommend = kommendeEinsaetze(T.db, p.id, T.jetzt);
+    if (kommend.length && !d.austragen) throw Fehler(p.name + ' ist noch bei ' + kommend.length + (kommend.length === 1 ? ' kommendem Termin' : ' kommenden Terminen') + ' eingetragen.', 409);
+    kommend.forEach(function (t) { entfernen(T, t, p.id, p.name + ' ausgetragen (Person gelöscht)'); });
+    T.db.ehemalige[p.id] = p.name;
+    T.db.personen = T.db.personen.filter(function (x) { return x.id !== p.id; });
+    T.db.abwesenheiten = T.db.abwesenheiten.filter(function (a) { return a.personId !== p.id; });
+    T.db.mitteilungen = T.db.mitteilungen.filter(function (m) { return m.an !== p.id; });
+    T.db.projekte.forEach(function (pr) {
+      pr.verantwortlich = (pr.verantwortlich || []).filter(function (x) { return x !== p.id; });
+      pr.aufgaben.forEach(function (a) { if (a.zustaendig === p.id) a.zustaendig = null; });
+    });
+    protokoll(T, 'Person gelöscht: ' + p.name + (kommend.length ? ' (aus ' + kommend.length + ' Terminen ausgetragen)' : ''));
+    return { ok: true, ausgetragen: kommend.length };
+  };
+
+  /* Abwesenheiten */
+  AKTIONEN['abwesenheit.speichern'] = function (T, d) {
+    var ich = person(T.db, T.wer), pid = istKoord(ich) && d.personId ? d.personId : T.wer;
+    if (!person(T.db, pid)) throw Fehler('Person nicht gefunden.', 404);
+    if (!istDatum(d.von) || !istDatum(d.bis || d.von)) throw Fehler('Bitte gültige Daten wählen.');
+    var bis = d.bis || d.von;
+    if (bis < d.von) throw Fehler('„Bis“ muss nach „Von“ liegen.');
+    if (lokalMs(bis, '12:00') - lokalMs(d.von, '12:00') > 366 * TAG) throw Fehler('Höchstens ein Jahr am Stück.');
+    var a = d.id ? finde(T.db.abwesenheiten, d.id) : { id: neueId('ab'), personId: pid };
+    if (!a) throw Fehler('Eintrag nicht gefunden.', 404);
+    if (a.personId !== T.wer && !istKoord(ich)) throw Fehler('Nur eigene Abwesenheiten.', 403);
+    a.von = d.von; a.bis = bis; a.notiz = text(d.notiz, 120);
+    if (!d.id) T.db.abwesenheiten.push(a);
+    var kollision = kommendeEinsaetze(T.db, a.personId, T.jetzt).filter(function (t) { return a.von <= t.datum && t.datum <= a.bis; });
+    if (kollision.length && a.personId === T.wer) meldeKoord(T, 'Abwesend trotz Einsatz', name(T.db, a.personId) + ' ist abwesend, aber eingetragen: ' + kollision.map(function (t) { return terminTitel(T.db, t) + ', ' + datumKurz(t.datum); }).join('; '), kollision[0].id, 'warnung');
+    return { id: a.id, kollision: kollision.length };
+  };
+  AKTIONEN['abwesenheit.loeschen'] = function (T, d) {
+    var a = finde(T.db.abwesenheiten, d.id), ich = person(T.db, T.wer);
+    if (!a) throw Fehler('Eintrag nicht gefunden.', 404);
+    if (a.personId !== T.wer && !istKoord(ich)) throw Fehler('Nur eigene Abwesenheiten.', 403);
+    T.db.abwesenheiten = T.db.abwesenheiten.filter(function (x) { return x.id !== a.id; });
+    return { ok: true };
+  };
+
+  /* Ideen / Pipeline */
+  AKTIONEN['idee.speichern'] = function (T, d) {
+    nurKoord(T);
+    var i = d.id ? finde(T.db.ideen, d.id) : { id: neueId('i'), erstellt: T.jetzt, status: 'offen' };
+    if (!i) throw Fehler('Idee nicht gefunden.', 404);
+    i.titel = text(d.titel, 160); if (!i.titel) throw Fehler('Bitte eintragen, worum es geht.');
+    i.ort = text(d.ort, 80); i.auto = text(d.auto, 20); i.zusatz = text(d.zusatz, 500);
+    if (d.status === 'erledigt' || d.status === 'offen') i.status = d.status;
+    if (!d.id) T.db.ideen.push(i);
+    return { id: i.id };
+  };
+  AKTIONEN['idee.loeschen'] = function (T, d) {
+    nurKoord(T);
+    T.db.ideen = T.db.ideen.filter(function (x) { return x.id !== d.id; });
+    return { ok: true };
+  };
+
   AKTIONEN['person.neuerLink'] = function (T, d) {
     nurKoord(T);
     var p = person(T.db, d.id);
@@ -453,32 +550,50 @@ var IS = (function () {
     return { ok: true };
   };
 
-  /* Materialbibliothek mit Versionen */
+  /* Materialbibliothek: mehrere Dateien je Material, gleicher Dateiname = neue Version */
   AKTIONEN['material.speichern'] = function (T, d) {
     nurKoord(T);
-    var m = d.id ? finde(T.db.material, d.id) : { id: neueId('mt'), versionen: [] };
+    var m = d.id ? finde(T.db.material, d.id) : { id: neueId('mt'), dateien: [], erstellt: T.jetzt };
     if (!m) throw Fehler('Material nicht gefunden.', 404);
     m.name = text(d.name, 160); if (!m.name) throw Fehler('Bitte einen Namen eingeben.');
-    m.beschreibung = text(d.beschreibung, 1000);
+    m.beschreibung = text(d.beschreibung, 1000); m.kategorie = text(d.kategorie, 60);
     m.workshopIds = (d.workshopIds || []).filter(function (id) { return finde(T.db.workshops, id); });
     if (!d.id) T.db.material.push(m);
     return { id: m.id };
   };
-  AKTIONEN['material.version'] = function (T, d) {
+  AKTIONEN['material.datei'] = function (T, d) {
     nurKoord(T);
     var m = finde(T.db.material, d.id); if (!m) throw Fehler('Material nicht gefunden.', 404);
     var datei = text(d.datei, 200), link = text(d.link, 500);
     if (!datei && !link) throw Fehler('Bitte eine Datei wählen oder einen Link angeben.');
     if (link && !/^https?:\/\//.test(link)) throw Fehler('Der Link muss mit https:// beginnen.');
+    if (link) {
+      m.dateien.push({ id: neueId('d'), name: text(d.titel, 160) || link.replace(/^https?:\/\//, '').slice(0, 60), link: link, versionen: [], zeit: T.jetzt, wer: name(T.db, T.wer) });
+      return { ok: true };
+    }
     var inhalt = typeof d.inhalt === 'string' && d.inhalt.indexOf('data:') === 0 && d.inhalt.length < 2100000 ? d.inhalt : null;
-    m.versionen.push({ nr: m.versionen.length + 1, zeit: T.jetzt, wer: person(T.db, T.wer).name, datei: datei, link: link,
-      inhalt: inhalt, dateiId: text(d.dateiId, 40), dateiPfad: text(d.dateiPfad, 300), notiz: text(d.notiz, 300) });
-    return { nr: m.versionen.length };
+    var e = null;
+    m.dateien.forEach(function (x) { if (!x.link && x.name.toLowerCase() === datei.toLowerCase()) e = x; });
+    if (!e) { e = { id: neueId('d'), name: datei, link: '', versionen: [] }; m.dateien.push(e); }
+    e.versionen.push({ nr: e.versionen.length + 1, zeit: T.jetzt, wer: name(T.db, T.wer), dateiId: text(d.dateiId, 40), dateiPfad: text(d.dateiPfad, 300),
+      inhalt: inhalt, groesse: +d.groesse || 0, typ: text(d.typ, 100), notiz: text(d.notiz, 300) });
+    return { nr: e.versionen.length, neueVersion: e.versionen.length > 1 };
+  };
+  AKTIONEN['material.version'] = AKTIONEN['material.datei']; // ältere Aufrufe
+  function dateiIds(eintraege) { var ids = []; eintraege.forEach(function (e) { (e.versionen || []).forEach(function (v) { if (v.dateiId) ids.push(v.dateiId); }); }); return ids; }
+  AKTIONEN['material.dateiLoeschen'] = function (T, d) {
+    nurKoord(T);
+    var m = finde(T.db.material, d.id); if (!m) throw Fehler('Material nicht gefunden.', 404);
+    var weg = m.dateien.filter(function (x) { return x.id === d.dateiId; });
+    if (!weg.length) throw Fehler('Datei nicht gefunden.', 404);
+    m.dateien = m.dateien.filter(function (x) { return x.id !== d.dateiId; });
+    return { entfernt: dateiIds(weg) };
   };
   AKTIONEN['material.loeschen'] = function (T, d) {
     nurKoord(T);
+    var m = finde(T.db.material, d.id);
     T.db.material = T.db.material.filter(function (x) { return x.id !== d.id; });
-    return { ok: true };
+    return { ok: true, entfernt: m ? dateiIds(m.dateien) : [] };
   };
 
   /* Nachrichten an alle, Mitteilungen, WhatsApp-Entwürfe */
@@ -535,14 +650,14 @@ var IS = (function () {
     if (typeof fn !== 'function') throw Fehler('Unbekannte Aktion.', 404);
     var ich = person(db, ctx.wer);
     if (!ich || ich.aktiv === false) throw Fehler('Nicht angemeldet.', 401);
-    var T = { db: kopie(db), wer: ctx.wer, jetzt: ctx.jetzt, neu: [] };
+    var T = { db: normalisieren(kopie(db)), wer: ctx.wer, jetzt: ctx.jetzt, neu: [] };
     var ergebnis = fn(T, daten && typeof daten === 'object' ? daten : {});
     zeitlaufIntern(T);
     return { db: T.db, ergebnis: ergebnis, neu: T.neu };
   }
 
   /* ---------- Automatik ---------- */
-  function namen(db, t) { return t.teilnehmer.map(function (x) { var p = person(db, x.personId); return p ? p.name : '?'; }).join(', '); }
+  function namen(db, t) { return t.teilnehmer.map(function (x) { return name(db, x.personId); }).join(', '); }
   function details(db, t) {
     var f = t.fahrerId && person(db, t.fahrerId), l = t.leadId && person(db, t.leadId);
     return workshopName(db, t) + ', ' + datumLang(t.datum) + ', ' + t.beginn + '–' + t.ende + '\n' + schuleName(db, t) +
@@ -562,18 +677,18 @@ var IS = (function () {
         t.nachgefasst = true;
         protokoll(T, 'Nachgefasst: noch nicht besetzt', t.id);
         aktive(db).forEach(function (p) {
-          if (!dabei(t, p.id) && !ueberschneidung(db, t, p.id)) melde(T, p.id, 'Wir suchen noch jemanden', terminKurz(db, t), t.id, 'nachfassen');
+          if (!dabei(t, p.id) && !ueberschneidung(db, t, p.id) && !abwesend(db, p.id, t.datum)) melde(T, p.id, 'Wir suchen noch jemanden', terminKurz(db, t), t.id, 'nachfassen');
         });
-        whatsapp(T, t.id, 'nachfassen', '🔔 Noch offen\n\n' + terminKurz(db, t) + '\n\nWer kann? ' + terminLink(db, t));
+        whatsapp(T, t.id, 'nachfassen', 'Noch offen\n\n' + terminKurz(db, t) + '\n\nWer kann? ' + terminLink(db, t));
       }
       if (b.frei > 0 && !t.gewarnt && start - jetzt <= e.warnTage * TAG) {
         t.gewarnt = true;
-        meldeKoord(T, '⚠️ Noch nicht besetzt', terminTitel(db, t) + ', ' + datumKurz(t.datum) + ': ' + b.anzahl + ' von ' + b.bedarf + ' Personen', t.id, 'warnung');
+        meldeKoord(T, 'Noch nicht besetzt', terminTitel(db, t) + ', ' + datumKurz(t.datum) + ': ' + b.anzahl + ' von ' + b.bedarf + ' Personen', t.id, 'warnung');
       }
       if (!t.erinnert.vorher && start - jetzt <= e.erinnerungTage * TAG) {
         t.erinnert.vorher = true;
         t.teilnehmer.forEach(function (x) { melde(T, x.personId, 'Erinnerung: Einsatz in ' + e.erinnerungTage + ' Tagen', details(db, t), t.id, 'erinnerung'); });
-        if (t.auto !== 'kein' && !t.fahrerId && t.teilnehmer.length) meldeKoord(T, '⚠️ Fahrer fehlt', terminTitel(db, t) + ', ' + datumKurz(t.datum), t.id, 'warnung');
+        if (t.auto !== 'kein' && !t.fahrerId && t.teilnehmer.length) meldeKoord(T, 'Fahrer fehlt', terminTitel(db, t) + ', ' + datumKurz(t.datum), t.id, 'warnung');
       }
       var vortag = lokalMs(datumVon(lokalMs(t.datum, '12:00') - TAG), e.vortagUhrzeit);
       if (!t.erinnert.vortag && jetzt >= vortag) {
@@ -588,7 +703,7 @@ var IS = (function () {
     T.wer = alt;
   }
   function zeitlauf(db, jetzt) {
-    var T = { db: kopie(db), wer: null, jetzt: jetzt, neu: [] };
+    var T = { db: normalisieren(kopie(db)), wer: null, jetzt: jetzt, neu: [] };
     zeitlaufIntern(T);
     return { db: T.db, neu: T.neu };
   }
@@ -606,9 +721,9 @@ var IS = (function () {
       var ts = db.termine.filter(function (t) { return t.datum.slice(0, 7) === mo && (opt.abgesagte !== false || t.status !== 'abgesagt'); })
         .sort(function (a, b) { return startMs(a) - startMs(b); });
       var zeilen = ts.map(function (t) {
-        var s = t.schuleId && finde(db.schulen, t.schuleId), f = t.fahrerId && person(db, t.fahrerId), l = t.leadId && person(db, t.leadId);
+        var s = t.schuleId && finde(db.schulen, t.schuleId), f = t.fahrerId ? { id: t.fahrerId, name: name(db, t.fahrerId) } : null, l = t.leadId ? { id: t.leadId } : null;
         function rolle(p) { var r = []; if (l && l.id === p.id) r.push('Lead'); if (f && f.id === p.id) r.push('Autofahrer*in'); return p.name + (r.length ? ' (' + r.join(', ') + ')' : ''); }
-        var ps = t.teilnehmer.map(function (x) { return person(db, x.personId); }).filter(Boolean);
+        var ps = t.teilnehmer.map(function (x) { return { id: x.personId, name: name(db, x.personId) }; });
         var vorne = ps.filter(function (p) { return (l && l.id === p.id) || (f && f.id === p.id); });
         var rest = ps.filter(function (p) { return vorne.indexOf(p) < 0; });
         var personen = vorne.map(rolle).join('\n') + (vorne.length && rest.length ? '\n' : '') + rest.map(function (p) { return p.name; }).join(', ');
@@ -642,21 +757,23 @@ var IS = (function () {
         bezirk: p.bezirk || ''
       };
     });
-    return { monate: monate, initiativen: initiativen };
+    var ideen = (db.ideen || []).filter(function (i) { return i.status !== 'erledigt'; }).map(function (i) { return { titel: i.titel, ort: i.ort || '', auto: i.auto || '', zusatz: i.zusatz || '' }; });
+    return { monate: monate, initiativen: initiativen, ideen: ideen };
   }
 
   // Sicht für eine Person: Teammitglieder sehen keine Telefonnummern/Links der anderen, keine Tokens
   function sichtFuer(db, pid) {
     var p = person(db, pid);
     if (!p) return null;
-    var s = kopie(db);
+    var s = normalisieren(kopie(db));
     delete s.pushAbos;
     if (!istKoord(p)) {
       s.personen = s.personen.filter(function (x) { return x.aktiv !== false; }).map(function (x) {
         return { id: x.id, name: x.name, rolle: x.rolle, vorrecht: x.vorrecht, tel: x.id === pid ? x.tel : '', email: x.id === pid ? x.email : '', push: x.id === pid ? x.push : undefined };
       });
       s.mitteilungen = s.mitteilungen.filter(function (m) { return m.an === pid; });
-      s.whatsapp = []; s.protokoll = [];
+      s.whatsapp = []; s.protokoll = []; s.ideen = [];
+      s.abwesenheiten = (s.abwesenheiten || []).filter(function (a) { return a.personId === pid; });
       s.einstellungen = { koordTel: db.einstellungen.koordTel, appUrl: db.einstellungen.appUrl };
     } else {
       s.mitteilungen = s.mitteilungen.filter(function (m) { return m.an === pid || istAdmin(p); });
@@ -666,7 +783,7 @@ var IS = (function () {
   }
 
   return {
-    neueDb: neueDb, exportDaten: exportDaten, monateZwischen: monateZwischen, adminAnlegen: adminAnlegen, ausfuehren: ausfuehren, zeitlauf: zeitlauf, sichtFuer: sichtFuer, AKTIONEN: AKTIONEN,
+    neueDb: neueDb, normalisieren: normalisieren, name: name, abwesend: abwesend, kommendeEinsaetze: kommendeEinsaetze, exportDaten: exportDaten, monateZwischen: monateZwischen, adminAnlegen: adminAnlegen, ausfuehren: ausfuehren, zeitlauf: zeitlauf, sichtFuer: sichtFuer, AKTIONEN: AKTIONEN,
     phase: phase, besetzung: besetzung, darfZusagen: darfZusagen, dabei: dabei, ueberschneidung: ueberschneidung,
     person: person, istKoord: istKoord, istAdmin: istAdmin, schuleName: schuleName, workshopName: workshopName,
     terminTitel: terminTitel, terminKurz: terminKurz, details: details, namen: namen, startMs: startMs, endeMs: endeMs,
