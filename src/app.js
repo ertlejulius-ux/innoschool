@@ -481,6 +481,7 @@
     t = t || vorlage || { datum: S.ui.neuDatum || IS.datumVon(jetzt() + 14 * IS.TAG), beginn: '08:00', ende: '', bedarf: w0 ? w0.bedarf : 2, auto: 'fh', workshopId: '', schuleId: '' };
     var frei = !neu || !!vorlage;
     var html = (vorlage ? '<div class="info-band">' + ik(vorlage.ideeId ? 'idee' : 'kopie') + '<span>' + (vorlage.ideeId ? 'Aus der Idee „' + h(vorlage.ideeTitel) + '“. Die Idee wird nach dem Anlegen als erledigt markiert.' : 'Kopie eines bestehenden Termins. Datum und Klasse anpassen, das Team wird nicht übernommen.') + '</span></div>' : '') +
+      (neu && IS.fehlendeVorlagen(S.db).length ? '<div class="info-band">' + ik('stern') + '<span><strong>Eure Workshops aus den Folien fehlen noch in der Auswahl</strong><br><span class="leise klein">Einmal übernehmen, dann stehen sie hier mit Ablauf und Packliste zur Wahl.</span></span><button type="button" class="btn blau klein" data-a="vorlagen-uebernehmen">Übernehmen</button></div>' : '') +
       '<form class="karte formular" data-f="termin">' + (neu ? '' : '<input type="hidden" name="id" value="' + t.id + '">') + (vorlage && vorlage.ideeId ? '<input type="hidden" name="ideeId" value="' + h(vorlage.ideeId) + '">' : '') +
       '<label class="feld"><span>Workshop</span><select name="workshopId" data-a="ws-wahl"><option value="">Bitte wählen …</option>' +
       S.db.workshops.map(function (w) { return '<option value="' + w.id + '"' + (t.workshopId === w.id ? ' selected' : '') + '>' + h(w.name) + '</option>'; }).join('') +
