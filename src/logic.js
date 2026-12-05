@@ -49,6 +49,75 @@ var IS = (function () {
   function datumKurz(datum) { var d = new Date(lokalMs(datum, '12:00')); return WTAG[d.getDay()] + ' ' + d.getDate() + '.' + (d.getMonth() + 1) + '.'; }
   function wannText(ms) { return datumKurz(datumVon(ms)) + ' ' + zeitVon(ms); }
 
+  /* ---------- Ablaufplan ---------- */
+  // Zeile: { titel, dauer (Min.), fest (wird beim Anpassen an die Dauer nicht verändert), pause }
+  function phase_(titel, dauer, fest, pause) { return { titel: titel, dauer: dauer, fest: !!fest, pause: !!pause }; }
+  function istPauseTitel(t) { return /^pause\b/i.test(String(t || '').trim()); }
+  // Standard-Ablauf, wenn der Workshop keinen eigenen hat
+  function generischerAblauf(min) {
+    if (min <= 60) return [phase_('Begrüßung & Einstieg', 5, true), phase_('Input', 15), phase_('Ausprobieren / Gruppenarbeit', 30), phase_('Abschluss & Feedback', 10, true)];
+    var l = [phase_('Begrüßung & Vorstellung', 10, true), phase_('Einstieg / Warm-up', 15), phase_('Input', 25), phase_('Gruppenarbeit / Ausprobieren', 40)];
+    if (min >= 105) l.push(phase_('Pause', min >= 180 ? 15 : 10, true, true));
+    l.push(phase_('Vertiefung / Umsetzung', 40));
+    if (min >= 210) l.push(phase_('Pause', 10, true, true));
+    l.push(phase_('Präsentation der Ergebnisse', 20), phase_('Reflexion & Feedback', 10, true));
+    return l;
+  }
+  // Vorlage auf die tatsächliche Dauer bringen: feste Phasen bleiben, die übrigen werden anteilig angepasst (5-Minuten-Schritte)
+  function ablaufAnpassen(vorlage, min) {
+    var l = (vorlage || []).map(function (x) { return phase_(x.titel, Math.max(0, +x.dauer || 0), x.fest || x.pause, x.pause); });
+    if (!l.length || !(min > 0)) return l;
+    var fest = 0, flex = 0;
+    l.forEach(function (x) { if (x.fest) fest += x.dauer; else flex += x.dauer; });
+    var rest = min - fest;
+    if (rest <= 0 || flex === 0) {
+      // zu kurz: Pausen weglassen, dann alles anteilig
+      if (rest <= 0) l = l.filter(function (x) { return !x.pause; });
+      var gesamt = l.reduce(function (a, x) { return a + x.dauer; }, 0) || 1;
+      l.forEach(function (x) { x.dauer = Math.max(5, Math.round(x.dauer * min / gesamt / 5) * 5); });
+    } else {
+      l.forEach(function (x) { if (!x.fest) x.dauer = Math.max(5, Math.round(x.dauer * rest / flex / 5) * 5); });
+    }
+    // Rundungsrest auf die längste anpassbare Phase
+    var summe = l.reduce(function (a, x) { return a + x.dauer; }, 0), diff = min - summe;
+    if (diff) {
+      var ziel = l.filter(function (x) { return !x.pause; }).sort(function (a, b) { return b.dauer - a.dauer; })[0];
+      if (ziel && ziel.dauer + diff >= 5) ziel.dauer += diff;
+    }
+    return l;
+  }
+  function ablaufVorschlag(workshop, beginn, ende) {
+    var min = istZeit(beginn) && istZeit(ende) ? (lokalMs('2000-01-01', ende) - lokalMs('2000-01-01', beginn)) / 60000 : (workshop && workshop.dauer) || 120;
+    var vorlage = workshop && workshop.ablauf && workshop.ablauf.length ? workshop.ablauf : generischerAblauf(min);
+    return ablaufAnpassen(vorlage, min);
+  }
+  // Text „15 Begrüßung“ je Zeile ↔ Liste
+  function ablaufAusText(text) {
+    var zeilen = String(text || '').split(/\r?\n/).map(function (z) { return z.trim(); }).filter(Boolean), l = [];
+    zeilen.slice(0, 30).forEach(function (z, i) {
+      var m = z.match(/^(\d{1,3})\s*(?:min\.?|')?\s*[-–:·]?\s*(.+)$/i);
+      if (!m) return;
+      var titel = m[2].trim().slice(0, 120), pause = istPauseTitel(titel);
+      l.push(phase_(titel, Math.min(600, +m[1]), pause, pause));
+    });
+    if (l.length) { l[0].fest = true; l[l.length - 1].fest = true; }
+    return l;
+  }
+  function ablaufAlsText(l) { return (l || []).map(function (x) { return x.dauer + ' ' + x.titel; }).join('\n'); }
+  function ablaufPruefen(l) {
+    if (!Array.isArray(l)) return [];
+    return l.slice(0, 30).map(function (x) {
+      var t = String((x && x.titel) || '').trim().slice(0, 120), dauer = Math.max(0, Math.min(600, parseInt(x && x.dauer, 10) || 0));
+      return phase_(t, dauer, x && x.fest, (x && x.pause) || istPauseTitel(t));
+    }).filter(function (x) { return x.titel && x.dauer > 0; });
+  }
+  // Uhrzeiten für die Anzeige
+  function ablaufZeiten(t) {
+    var start = lokalMs('2000-01-01', t.beginn), out = [];
+    (t.ablauf || []).forEach(function (x) { out.push({ von: zeitVon(start), bis: zeitVon(start + x.dauer * 60000), titel: x.titel, dauer: x.dauer, pause: x.pause }); start += x.dauer * 60000; });
+    return out;
+  }
+
   /* ---------- Datenbank ---------- */
   function standardEinstellungen() {
     return {
@@ -205,6 +274,8 @@ var IS = (function () {
     t.datum = d.datum; t.beginn = d.beginn; t.ende = d.ende; t.bedarf = bedarf;
     t.adresse = text(d.adresse, 200); t.klasse = text(d.klasse, 80);
     t.ort = text(d.ort, 80); t.thema = text(d.thema, 200); t.schueler = text(d.schueler, 20); t.packliste = text(d.packliste, 1000);
+    if (d.ablauf !== undefined) t.ablauf = ablaufPruefen(d.ablauf);
+    if (d.aufbau !== undefined) { var ab = parseInt(d.aufbau, 10); t.aufbau = ab >= 0 && ab <= 240 ? ab : 30; }
     t.kontaktName = text(d.kontaktName, 100); t.kontaktTel = text(d.kontaktTel, 40); t.kontaktMail = text(d.kontaktMail, 120);
     t.auto = AUTOS[d.auto] ? d.auto : 'kein';
     if (t.auto === 'kein') t.fahrerId = null;
@@ -492,6 +563,7 @@ var IS = (function () {
     w.bedarf = bedarf >= 1 && bedarf <= 10 ? bedarf : 2;
     w.beschreibung = text(d.beschreibung, 2000);
     w.packliste = text(d.packliste, 1000);
+    if (d.ablaufText !== undefined) w.ablauf = ablaufAusText(d.ablaufText);
     if (!d.id) T.db.workshops.push(w);
     return { id: w.id };
   };
@@ -783,7 +855,7 @@ var IS = (function () {
   }
 
   return {
-    neueDb: neueDb, normalisieren: normalisieren, name: name, abwesend: abwesend, kommendeEinsaetze: kommendeEinsaetze, exportDaten: exportDaten, monateZwischen: monateZwischen, adminAnlegen: adminAnlegen, ausfuehren: ausfuehren, zeitlauf: zeitlauf, sichtFuer: sichtFuer, AKTIONEN: AKTIONEN,
+    neueDb: neueDb, ablaufVorschlag: ablaufVorschlag, ablaufAnpassen: ablaufAnpassen, ablaufAusText: ablaufAusText, ablaufAlsText: ablaufAlsText, ablaufZeiten: ablaufZeiten, generischerAblauf: generischerAblauf, normalisieren: normalisieren, name: name, abwesend: abwesend, kommendeEinsaetze: kommendeEinsaetze, exportDaten: exportDaten, monateZwischen: monateZwischen, adminAnlegen: adminAnlegen, ausfuehren: ausfuehren, zeitlauf: zeitlauf, sichtFuer: sichtFuer, AKTIONEN: AKTIONEN,
     phase: phase, besetzung: besetzung, darfZusagen: darfZusagen, dabei: dabei, ueberschneidung: ueberschneidung,
     person: person, istKoord: istKoord, istAdmin: istAdmin, schuleName: schuleName, workshopName: workshopName,
     terminTitel: terminTitel, terminKurz: terminKurz, details: details, namen: namen, startMs: startMs, endeMs: endeMs,

@@ -25,11 +25,11 @@ var DEMO = (function () {
       { id: 's5', ort: 'Graz', name: 'BG/BRG Kirchengasse', adresse: 'Kirchengasse 5, 8010 Graz', kontaktName: 'Mag. Julia Fuchs', kontaktTel: '+43 316 000005', kontaktMail: 'fuchs@bg.at' }
     ];
     db.workshops = [
-      { id: 'w1', packliste: '25 Stück 6-3-5-Bögen, Moderationskoffer, Flipchart-Papier, 25 Ideensteckbriefe', name: 'KI-Workshop', dauer: 180, bedarf: 2, beschreibung: 'Was ist KI? Ausprobieren, hinterfragen, selbst gestalten.' },
-      { id: 'w2', packliste: '6 Spike-Kästen, 6 Tablets, Verlängerungskabel', name: 'Robotik mit LEGO Spike', dauer: 150, bedarf: 2, beschreibung: '6 Spike-Kästen, Tablets mitnehmen.' },
-      { id: 'w3', packliste: '2 Drucker, Filament, Laptop', name: '3D-Druck Basics', dauer: 240, bedarf: 3, beschreibung: '2 Drucker, Filament prüfen.' },
-      { id: 'w4', packliste: 'Moderationskoffer, Post-its, Flipchart-Papier', name: 'Design Thinking', dauer: 180, bedarf: 2, beschreibung: '' },
-      { id: 'w5', packliste: 'Arbeitsblätter, USB-Sticks', name: 'Coding mit Scratch', dauer: 120, bedarf: 2, beschreibung: 'Laptops der Schule, vorher WLAN klären.' }
+      { id: 'w1', ablauf: IS.ablaufAusText('10 Begrüßung & Erwartungen\n20 Was ist KI? (Input)\n40 KI ausprobieren an Stationen\n15 Pause\n25 Chancen & Risiken – Diskussion\n40 Eigene KI-Idee entwickeln\n20 Präsentation der Ideen\n10 Feedback & Abschluss'), packliste: '25 Stück 6-3-5-Bögen, Moderationskoffer, Flipchart-Papier, 25 Ideensteckbriefe', name: 'KI-Workshop', dauer: 180, bedarf: 2, beschreibung: 'Was ist KI? Ausprobieren, hinterfragen, selbst gestalten.' },
+      { id: 'w2', ablauf: IS.ablaufAusText('10 Begrüßung\n20 Einführung LEGO Spike\n35 Erste Programme\n10 Pause\n50 Challenge in Teams\n15 Präsentation\n10 Aufräumen & Feedback'), packliste: '6 Spike-Kästen, 6 Tablets, Verlängerungskabel', name: 'Robotik mit LEGO Spike', dauer: 150, bedarf: 2, beschreibung: '6 Spike-Kästen, Tablets mitnehmen.' },
+      { id: 'w3', ablauf: IS.ablaufAusText('10 Begrüßung\n25 Wie funktioniert 3D-Druck?\n60 Modellieren mit Tinkercad\n15 Pause\n60 Eigene Modelle\n10 Pause\n40 Drucken & Nachbearbeiten\n20 Abschluss & Feedback'), packliste: '2 Drucker, Filament, Laptop', name: '3D-Druck Basics', dauer: 240, bedarf: 3, beschreibung: '2 Drucker, Filament prüfen.' },
+      { id: 'w4', ablauf: IS.ablaufAusText('10 Begrüßung\n25 Verstehen & Beobachten\n20 Problem definieren\n30 Ideen finden (6-3-5)\n15 Pause\n45 Prototyp bauen\n25 Testen & Pitch\n10 Feedback & Abschluss'), packliste: 'Moderationskoffer, Post-its, Flipchart-Papier', name: 'Design Thinking', dauer: 180, bedarf: 2, beschreibung: '' },
+      { id: 'w5', ablauf: IS.ablaufAusText('10 Begrüßung\n15 Einführung Scratch\n30 Erste Schritte\n10 Pause\n40 Eigenes Spiel programmieren\n15 Vorstellen & Abschluss'), packliste: 'Arbeitsblätter, USB-Sticks', name: 'Coding mit Scratch', dauer: 120, bedarf: 2, beschreibung: 'Laptops der Schule, vorher WLAN klären.' }
     ];
     function t(id, n, beginn, ende, w, s, bedarf, auto, leute, extra) {
       var sch = IS.finde(db.schulen, s);
@@ -38,6 +38,7 @@ var DEMO = (function () {
         fahrerId: null, treffpunkt: '', notiz: '', status: 'geplant', erstellt: jetzt - 10 * D, vorrechtBis: jetzt - 8 * D, geoeffnetGemeldet: true,
         teilnehmer: leute.map(function (p) { return { personId: p, zeit: jetzt - 5 * D }; }), erinnert: {} };
       for (var k in extra) x[k] = extra[k];
+      x.aufbau = 30; x.ablauf = IS.ablaufVorschlag(IS.finde(db.workshops, x.workshopId), x.beginn, x.ende);
       db.termine.push(x);
     }
     t('t1', 1, '08:30', '11:30', 'w1', 's1', 2, 'fh', ['flo', 'lis'], { leadId: 'flo', schueler: '22', autoVon: '07:30', autoBis: '12:30', thema: 'Nachhaltige Ernährung', klasse: '3B', treffpunkt: '7:45 Büro, FH-Parkplatz', erinnert: { vorher: true }, nachgefasst: true, gewarnt: false });

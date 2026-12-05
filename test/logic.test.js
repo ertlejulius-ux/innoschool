@@ -200,3 +200,22 @@ test('Material: mehrere Dateien, gleicher Name = neue Version, Löschen meldet D
   assert.strictEqual(n.material[0].dateien[0].versionen.length, 2);
   assert.throws(() => run(db, 'lis', 'material.datei', { id: mid, datei: 'x' }), /Koordination/);
 });
+
+test('Ablaufplan: Vorlage wird an die Dauer angepasst, feste Phasen bleiben, Summe stimmt', () => {
+  const ws = { ablauf: IS.ablaufAusText('10 Begrüßung\n20 Input\n40 Stationen\n15 Pause\n40 Umsetzung\n10 Feedback') };
+  assert.ok(ws.ablauf[3].pause && ws.ablauf[0].fest && ws.ablauf[5].fest);
+  for (const [b, e] of [['08:00', '11:00'], ['08:00', '10:00'], ['09:00', '13:00'], ['08:00', '08:45']]) {
+    const l = IS.ablaufVorschlag(ws, b, e), min = (IS.lokalMs('2000-01-01', e) - IS.lokalMs('2000-01-01', b)) / 60000;
+    assert.strictEqual(l.reduce((a, x) => a + x.dauer, 0), min, b + '–' + e);
+  }
+  const lang = IS.ablaufVorschlag(ws, '08:00', '12:00');
+  assert.strictEqual(lang[0].dauer, 10); assert.strictEqual(lang[3].dauer, 15);
+  const gen = IS.ablaufVorschlag(null, '08:00', '12:00');
+  assert.strictEqual(gen.filter((x) => x.pause).length, 2);
+  assert.strictEqual(gen.reduce((a, x) => a + x.dauer, 0), 240);
+  let db = basis();
+  db = run(db, 'flo', 'termin.speichern', { datum: '2027-01-20', beginn: '09:00', ende: '11:00', bedarf: 2, workshopText: 'X', schuleText: 'Y', auto: 'kein', aufbau: 20, ablauf: [{ titel: 'Start', dauer: 60 }, { titel: 'Pause', dauer: 10 }, { titel: '', dauer: 5 }] }).db;
+  assert.strictEqual(db.termine[0].ablauf.length, 2);
+  assert.ok(db.termine[0].ablauf[1].pause);
+  assert.deepStrictEqual(IS.ablaufZeiten(db.termine[0]).map((z) => z.von + '-' + z.bis), ['09:00-10:00', '10:00-10:10']);
+});

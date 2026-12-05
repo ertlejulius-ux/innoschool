@@ -11,6 +11,8 @@ Workshop-Termine planen und besetzen – fürs Handy gemacht.
 - **Material**: Dateien per Ziehen & Ablegen, mehrere Dateien pro Material, gleicher Dateiname = neue Version, Vorschau für PDF und Bilder, Kategorien.
 - **Abwesenheiten**, **Ideen-Liste** (Anfragen ohne Datum, auch im Excel-Export), **Statistik** (Einsätze, Lead, Fahrten pro Person).
 - **Personen löschen** (kommende Einsätze werden vorher angezeigt und ausgetragen; Name bleibt in vergangenen Terminen).
+- **Ablaufplan**: beim Anlegen ein Zeitplan-Vorschlag passend zu Workshop und Dauer (Standard-Ablauf je Workshop hinterlegbar), im Termin als Zeitplan sichtbar.
+- **Kalender fürs Team**: eigene Einsätze hervorgehoben, andere Termine ausgegraut.
 - **Hell/Dunkel**: folgt dem Gerät oder fest einstellbar.
 
 Anleitungen zum Ausdrucken/Weitergeben: [`docs/Anleitung-Koordination.pdf`](docs/Anleitung-Koordination.pdf) und [`docs/Anleitung-Team.pdf`](docs/Anleitung-Team.pdf).
