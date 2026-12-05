@@ -3,7 +3,7 @@
   'use strict';
   var $app = document.getElementById('app');
   var DEMO_MODUS = true;   // wird beim Start auf false gesetzt, wenn ein InnoSchool-Server antwortet
-  var SPEICHER = 'is2-demo', TOKEN_KEY = 'is2-token';
+  var SPEICHER = 'is2-demo-3', TOKEN_KEY = 'is2-token';
   var S = { db: null, versatz: 0, wer: null, ui: {}, status: {} };
   var TOKEN = null;
 
