@@ -934,8 +934,8 @@
     });
     html += '<div class="knoepfe links honorar-aktionen"><button class="btn" data-a="hz-extra">' + ik('plus') + 'Andere Leistung (z. B. Innoday)</button>' +
       (noten.length > 1 ? '<button class="btn" data-a="hz-pdf" data-g="">' + ik('runter') + 'Beide Noten in einer PDF</button>' : '') +
-      '<label class="feld kompakt inline"><span>' + h(e.honorarOrt || 'Graz') + ', am</span><input type="date" data-a="hz-datum" value="' + h(S.ui.honorarDatum || heute) + '"></label></div>';
-    html += '<p class="leise klein">Vorschlag für von/bis: inklusive Fahrt, also ab Auto-Reservierung bzw. ab Aufbau bis Auto-Rückgabe bzw. Workshop-Ende. Änderungen gelten nur für deine Abrechnung. Unterschrift kommt auf den Ausdruck bzw. digital.</p>';
+      '<label class="feld kompakt inline"><span>Graz, am</span><input type="date" data-a="hz-datum" value="' + h(S.ui.honorarDatum || heute) + '"></label></div>';
+    html += '<p class="leise klein">Vorschlag für von/bis: inklusive Fahrt, also ab Auto-Reservierung bzw. ab Aufbau bis Auto-Rückgabe bzw. Workshop-Ende. Änderungen gelten nur für deine Abrechnung. Das PDF ist eure Original-Vorlage mit Logo, nur ohne Unterschrift – die kommt auf den Ausdruck bzw. digital dazu.</p>';
     if (k) {
       var alle = S.db.personen.filter(function (x) { return x.aktiv !== false; }).map(function (x) { return { p: x, n: IS.honorarnoten(S.db, x.id, mo, j) }; }).filter(function (x) { return x.n.length; });
       html += '<h2 class="abschnitt">Alle im ' + h(monatsName(mo)) + '</h2>';
@@ -946,7 +946,7 @@
       html += '<details class="unterteil karte"><summary>Einstellungen Honorarnote</summary><form class="formular" data-f="honorar-einst">' +
         '<div class="reihe"><label class="feld"><span>Stundensatz (€)</span><input name="satz" inputmode="decimal" value="' + h(String(e.honorarSatz).replace('.', ',')) + '"></label><label class="feld"><span>Erinnerung am (Tag im Monat, 0 = aus)</span><input name="erinnerungTag" inputmode="numeric" value="' + h(e.honorarErinnerungTag) + '"></label></div>' +
         '<div class="reihe"><label class="feld"><span>Kostenstelle ' + h(e.honorarHeimat || 'Steiermark') + '</span><input name="kostenstelle" value="' + h(e.honorarKostenstelle || '') + '"></label><label class="feld"><span>Kostenstelle Marketing (außerhalb)</span><input name="kostenstelleMarketing" value="' + h(e.honorarKostenstelleMarketing || '') + '"></label></div>' +
-        '<div class="reihe"><label class="feld"><span>Verantwortliche STR/Stabstelle</span><input name="stelle" value="' + h(e.honorarStelle || '') + '"></label><label class="feld schmal"><span>Ort</span><input name="ort" value="' + h(e.honorarOrt || '') + '"></label></div>' +
+        '<label class="feld"><span>Verantwortliche STR/Stabstelle</span><input name="stelle" value="' + h(e.honorarStelle || '') + '"></label>' +
         '<p class="leise klein">Ein anderer Stundensatz für einzelne Personen: im Team bei der Person eintragen.</p><div class="knoepfe"><button class="btn blau" type="submit">Speichern</button></div></form></details>';
     }
     return { titel: 'Honorarnote', zurueck: true, html: html };

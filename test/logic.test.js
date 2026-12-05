@@ -300,5 +300,5 @@ test('Honorarnote: Steiermark und Marketing getrennt, Zeiten inkl. Fahrt, eigene
   // PDF entsteht
   const HP = require('../src/pdf.js');
   const pdf = Buffer.from(HP.erstellen(IS.honorarnoten(db, 'lis', '2027-01', jetzt0), '2027-01-27')).toString('latin1');
-  assert.ok(pdf.startsWith('%PDF-1.4') && pdf.includes('/Count 2') && pdf.includes('(31540)') && pdf.includes('Besch\\344ftigte'));
+  assert.ok(pdf.startsWith('%PDF-') && pdf.includes('/Count 2') && pdf.includes('(31540)') && pdf.includes('(Lisa)') && pdf.includes('/Prev '));
 });
