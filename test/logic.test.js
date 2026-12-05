@@ -257,3 +257,48 @@ test('Workshop-Vorlagen aus den Folien: Summen stimmen, Schwerpunkte, Übernehme
   assert.strictEqual(neu.workshops.length, IS.WORKSHOP_VORLAGEN.length);
   assert.strictEqual(IS.adminAnlegen(neu, 'Julius', 'j@x.at', jetzt0).db.workshops.length, IS.WORKSHOP_VORLAGEN.length);
 });
+
+test('Honorarnote: Steiermark und Marketing getrennt, Zeiten inkl. Fahrt, eigene Änderungen, Erinnerung am 25.', () => {
+  assert.strictEqual(IS.bundeslandAusPlz('Meierhofplatz 7, 7423 Pinkafeld'), 'Burgenland');
+  assert.strictEqual(IS.bundeslandAusPlz('8970 Schladming'), 'Steiermark');
+  assert.strictEqual(IS.bundeslandAusPlz('8380 Jennersdorf'), 'Burgenland');
+  assert.strictEqual(IS.bundeslandAusPlz('9020 Klagenfurt'), 'Kärnten');
+  let db = basis();
+  db.schulen = [{ id: 's1', name: 'BULME', adresse: 'Ibererstraße 15, 8051 Graz' }, { id: 's2', name: 'HLW Pinkafeld', adresse: '7423 Pinkafeld' }];
+  const mk = (extra) => { const r = run(db, 'flo', 'termin.speichern', Object.assign({ bedarf: 2, auto: 'fh', workshopText: 'JC', sofortFrei: true }, extra)); db = r.db; return r.ergebnis.id; };
+  const a = mk({ datum: '2027-01-12', beginn: '08:00', ende: '12:00', schuleId: 's1', autoVon: '07:30', autoBis: '12:30', aufbau: 30 });
+  const b = mk({ datum: '2027-01-14', beginn: '08:00', ende: '13:00', schuleId: 's2', autoVon: '06:30', autoBis: '15:30' });
+  const c = mk({ datum: '2027-01-20', beginn: '09:00', ende: '11:00', schuleId: 's1', auto: 'kein', aufbau: 30, bundesland: 'Kärnten' });
+  for (const id of [a, b, c]) db = run(db, 'lis', 'termin.zusagen', { id }, jetzt0 + 60 * H).db;
+  db = run(db, 'lis', 'honorar.extra', { datum: '2027-01-05', leistung: 'Innoday', von: '08:30', bis: '12:30', bundesland: 'Steiermark' }).db;
+  let n = IS.honorarnoten(db, 'lis', '2027-01', jetzt0);
+  assert.deepStrictEqual(n.map((x) => [x.gruppe, x.kostenstelle, x.stunden, x.summe]), [['heimat', '31610', 9, 144], ['marketing', '31540', 11.5, 184]]);
+  assert.strictEqual(n[1].anmerkung, 'Workshops und Veranstaltungen Jänner 2027 - Burgenland, Kärnten');
+  assert.deepStrictEqual(n[0].zeilen.map((z) => z.leistung + ' ' + z.von + '-' + z.bis), ['Innoday 08:30-12:30', 'BULME 07:30-12:30']);
+  // eigene Zeiten und km-Geld; andere dürfen nicht
+  db = run(db, 'lis', 'honorar.zeile', { terminId: b, von: '06:00', leistung: 'HLW Pinkafeld (Junior Company)' }).db;
+  db = run(db, 'lis', 'honorar.note', { monat: '2027-01', gruppe: 'marketing', km: '12,40' }).db;
+  assert.throws(() => run(db, 'max', 'honorar.zeile', { personId: 'lis', terminId: b, von: '05:00' }), /Koordination/);
+  n = IS.honorarnoten(db, 'lis', '2027-01', jetzt0);
+  assert.strictEqual(n[1].stunden, 12); assert.strictEqual(n[1].gesamt, 204.4); assert.ok(n[1].zeilen[0].geaendert);
+  db = run(db, 'lis', 'honorar.zeile', { terminId: b, zuruecksetzen: true }).db;
+  assert.strictEqual(IS.honorarnoten(db, 'lis', '2027-01', jetzt0)[1].stunden, 11.5);
+  // eigener Stundensatz
+  db = run(db, 'flo', 'person.speichern', { id: 'lis', name: 'Lisa', rolle: 'team', honorarSatz: '18' }).db;
+  assert.strictEqual(IS.honorarnoten(db, 'lis', '2027-01', jetzt0)[0].summe, 162);
+  // Teamsicht: nur eigene Extras, Honorar-Einstellungen sichtbar
+  const sicht = IS.sichtFuer(db, 'max');
+  assert.strictEqual(sicht.honorarExtra.length, 0); assert.strictEqual(sicht.einstellungen.honorarKostenstelleMarketing, '31540');
+  // Erinnerung am 25. um 9 Uhr, einmal pro Monat, nur an Leute mit Einsätzen
+  const am25 = new Date(2027, 0, 25, 9, 5).getTime();
+  let z = IS.zeitlauf(db, new Date(2027, 0, 24, 12, 0).getTime());
+  assert.ok(!z.db.mitteilungen.some((m) => m.art === 'honorar'));
+  z = IS.zeitlauf(db, am25);
+  const hm = z.db.mitteilungen.filter((m) => m.art === 'honorar');
+  assert.deepStrictEqual(hm.map((m) => m.an), ['lis']);
+  assert.strictEqual(IS.zeitlauf(z.db, am25 + H).db.mitteilungen.filter((m) => m.art === 'honorar').length, 1);
+  // PDF entsteht
+  const HP = require('../src/pdf.js');
+  const pdf = Buffer.from(HP.erstellen(IS.honorarnoten(db, 'lis', '2027-01', jetzt0), '2027-01-27')).toString('latin1');
+  assert.ok(pdf.startsWith('%PDF-1.4') && pdf.includes('/Count 2') && pdf.includes('(31540)') && pdf.includes('Besch\\344ftigte'));
+});

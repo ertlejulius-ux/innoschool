@@ -296,7 +296,7 @@ function textZuHtml(text, link) {
     (link ? '<p style="margin:22px 0"><a href="' + link + '" style="background:#1D5FD1;color:#fff;padding:11px 18px;border-radius:10px;text-decoration:none;font-weight:bold">In der App öffnen</a></p>' : '') +
     '<p style="color:#5E6573;font-size:12px;margin-top:26px">Automatische Nachricht der InnoSchool-Einsatzplanung.</p></div>';
 }
-function linkFuer(m) { return appUrl() + '/' + (m.terminId ? '#/t/' + m.terminId : '#/mitteilungen'); }
+function linkFuer(m) { return appUrl() + '/' + (m.terminId ? '#/t/' + m.terminId : m.art === 'honorar' ? '#/honorar' : '#/mitteilungen'); }
 
 function minute() {
   var offen = [];

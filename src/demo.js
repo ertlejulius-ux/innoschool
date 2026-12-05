@@ -22,7 +22,8 @@ var DEMO = (function () {
       { id: 's2', ort: 'Leoben', name: 'VS Leoben-Stadt', adresse: 'Schulgasse 3, 8700 Leoben', kontaktName: 'Dipl.-Päd. Thomas Reiter', kontaktTel: '+43 3842 00002', kontaktMail: '' },
       { id: 's3', ort: 'Weiz', name: 'HTL Weiz', adresse: 'Dr.-Karl-Widdmann-Str. 40, 8160 Weiz', kontaktName: 'DI Martina Lang', kontaktTel: '+43 3172 00003', kontaktMail: 'lang@htl.at' },
       { id: 's4', ort: 'Graz', name: 'BORG Dreierschützengasse', adresse: 'Dreierschützengasse 15, 8020 Graz', kontaktName: 'Mag. Stefan Koller', kontaktTel: '+43 316 000004', kontaktMail: '' },
-      { id: 's5', ort: 'Graz', name: 'BG/BRG Kirchengasse', adresse: 'Kirchengasse 5, 8010 Graz', kontaktName: 'Mag. Julia Fuchs', kontaktTel: '+43 316 000005', kontaktMail: 'fuchs@bg.at' }
+      { id: 's5', ort: 'Graz', name: 'BG/BRG Kirchengasse', adresse: 'Kirchengasse 5, 8010 Graz', kontaktName: 'Mag. Julia Fuchs', kontaktTel: '+43 316 000005', kontaktMail: 'fuchs@bg.at' },
+      { id: 's6', ort: 'Pinkafeld', name: 'HLW Pinkafeld', adresse: 'Meierhofplatz 7, 7423 Pinkafeld', kontaktName: 'Mag. Eva Horvath', kontaktTel: '+43 3357 00006', kontaktMail: '' }
     ];
     // Die echten InnoSchool-Workshops (aus den Folien), mit festen IDs für die Demo
     db.workshops = IS.WORKSHOP_VORLAGEN.map(function (v) { var w = IS.vorlageAlsWorkshop(v); w.id = 'w' + v.key.slice(3); return w; });
@@ -44,6 +45,8 @@ var DEMO = (function () {
     t('t6', 21, '09:00', '11:00', 'w003', 's5', 2, 'kein', ['ele'], { erstellt: jetzt - 40 * H, vorrechtBis: jetzt + 8 * H, geoeffnetGemeldet: false });
     t('t7', -5, '08:30', '11:30', 'w006', 's3', 2, 'fh', ['lis', 'max'], { fahrerId: 'max', leadId: 'lis', schueler: '20', autoVon: '07:30', autoBis: '12:30', klasse: '4AHEL', erinnert: { vorher: true, vortag: true } });
     t('t8', 17, '13:00', '15:30', 'w000', 's1', 2, 'kein', [], { status: 'abgesagt', schuleId: 's1', thema: 'Nachhaltige Ernährung' });
+    t('t9', 8, '08:00', '13:00', 'w001', 's6', 2, 'miet', ['lis', 'flo'], { fahrerId: 'flo', leadId: 'flo', schueler: '26', autoVon: '06:30', autoBis: '15:00', klasse: '3HLW', nachgefasst: true });
+    db.honorarExtra = [{ id: 'h1', personId: 'lis', datum: tag(-1), leistung: 'Innoday', von: '08:30', bis: '12:30', bundesland: 'Steiermark' }];
 
     db.whatsapp.push({ id: 'wa1', zeit: jetzt - 20 * H, terminId: 't2', art: 'nachfassen', erledigt: false,
       text: 'Noch offen\n\n' + IS.terminKurz(db, IS.finde(db.termine, 't2')) + '\n\nWer kann? ' + IS.terminLink(db, IS.finde(db.termine, 't2')) });

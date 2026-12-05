@@ -200,19 +200,29 @@ var IS = (function () {
       erinnerungTage: 2,        // erste Erinnerung an die Besetzten
       vortagUhrzeit: '18:00',   // zweite Erinnerung am Vortag
       appUrl: '',
-      koordTel: ''              // Telefonnummer für „Koordination anschreiben"
+      koordTel: '',             // Telefonnummer für „Koordination anschreiben"
+      honorarSatz: 16,          // € pro Stunde (je Person änderbar)
+      honorarKostenstelle: '31610',          // Steiermark
+      honorarKostenstelleMarketing: '31540', // außerhalb der Steiermark = Marketing
+      honorarStelle: 'Department Innovationsmanagement',
+      honorarOrt: 'Graz',
+      honorarHeimat: 'Steiermark',
+      honorarErinnerungTag: 25  // an diesem Tag: Honorarnote vorbereitet (0 = aus)
     };
   }
   function neueDb() {
     return { version: 2, personen: [], schulen: [], workshops: [], termine: [], projekte: [], material: [],
       nachrichten: [], mitteilungen: [], whatsapp: [], protokoll: [], abwesenheiten: [], ideen: [], ehemalige: {},
+      honorarExtra: [], honorarNoten: [], honorarErinnert: {},
       einstellungen: standardEinstellungen() };
   }
   // Ältere Datenstände auf den aktuellen bringen (fehlende Listen, Material mit Versionen → Dateien)
   function normalisieren(db) {
-    ['abwesenheiten', 'ideen', 'personen', 'schulen', 'workshops', 'termine', 'projekte', 'material', 'nachrichten', 'mitteilungen', 'whatsapp', 'protokoll']
+    ['abwesenheiten', 'ideen', 'personen', 'schulen', 'workshops', 'termine', 'projekte', 'material', 'nachrichten', 'mitteilungen', 'whatsapp', 'protokoll', 'honorarExtra', 'honorarNoten']
       .forEach(function (k) { if (!Array.isArray(db[k])) db[k] = []; });
     if (!db.ehemalige || typeof db.ehemalige !== 'object') db.ehemalige = {};
+    if (!db.honorarErinnert || typeof db.honorarErinnert !== 'object') db.honorarErinnert = {};
+    if (db.einstellungen) { var std0 = standardEinstellungen(); for (var k0 in std0) if (db.einstellungen[k0] === undefined) db.einstellungen[k0] = std0[k0]; }
     db.material.forEach(function (m) {
       if (!Array.isArray(m.dateien)) {
         m.dateien = [];
@@ -348,6 +358,7 @@ var IS = (function () {
     t.adresse = text(d.adresse, 200); t.klasse = text(d.klasse, 80);
     t.ort = text(d.ort, 80); t.thema = text(d.thema, 200); t.schueler = text(d.schueler, 20); t.packliste = text(d.packliste, 1000);
     if (d.variante !== undefined) t.variante = text(d.variante, 80);
+    if (d.bundesland !== undefined) t.bundesland = BUNDESLAENDER.indexOf(d.bundesland) >= 0 ? d.bundesland : '';
     if (d.ablauf !== undefined) t.ablauf = ablaufPruefen(d.ablauf);
     if (d.aufbau !== undefined) { var ab = parseInt(d.aufbau, 10); t.aufbau = ab >= 0 && ab <= 240 ? ab : 30; }
     t.kontaktName = text(d.kontaktName, 100); t.kontaktTel = text(d.kontaktTel, 40); t.kontaktMail = text(d.kontaktMail, 120);
@@ -515,6 +526,7 @@ var IS = (function () {
     if (!neu && p.id === T.wer && rang({ rolle: rolle }) < rang(p)) throw Fehler('Du kannst dir die eigenen Rechte nicht wegnehmen.');
     p.name = name; p.tel = text(d.tel, 40); p.email = mail; p.rolle = rolle;
     p.vorrecht = !!d.vorrecht;
+    if (d.honorarSatz !== undefined) { var hs = betrag(d.honorarSatz); if (hs) p.honorarSatz = hs; else delete p.honorarSatz; }
     if (d.aktiv === false && p.id === T.wer) throw Fehler('Du kannst dich nicht selbst deaktivieren.');
     if (d.aktiv !== undefined) p.aktiv = d.aktiv !== false;
     if (neu) T.db.personen.push(p);
@@ -616,6 +628,7 @@ var IS = (function () {
     s.name = text(d.name, 160); if (!s.name) throw Fehler('Bitte einen Namen eingeben.');
     s.adresse = text(d.adresse, 200); s.ort = text(d.ort, 80); s.kontaktName = text(d.kontaktName, 100); s.kontaktTel = text(d.kontaktTel, 40);
     s.kontaktMail = text(d.kontaktMail, 120); s.notiz = text(d.notiz, 1000);
+    if (d.bundesland !== undefined) s.bundesland = BUNDESLAENDER.indexOf(d.bundesland) >= 0 ? d.bundesland : '';
     if (!d.id) T.db.schulen.push(s);
     return { id: s.id };
   };
@@ -852,6 +865,7 @@ var IS = (function () {
         t.teilnehmer.forEach(function (x) { melde(T, x.personId, 'Morgen: ' + workshopName(db, t), details(db, t), t.id, 'erinnerung'); });
       }
     });
+    honorarErinnern(T);
     // Aufbewahrung: Mitteilungen 90 Tage, Protokoll 400 Tage
     db.mitteilungen = db.mitteilungen.filter(function (m) { return m.zeit > jetzt - 90 * TAG; });
     db.protokoll = db.protokoll.filter(function (m) { return m.zeit > jetzt - 400 * TAG; });
@@ -862,6 +876,148 @@ var IS = (function () {
     var T = { db: normalisieren(kopie(db)), wer: null, jetzt: jetzt, neu: [] };
     zeitlaufIntern(T);
     return { db: T.db, neu: T.neu };
+  }
+
+  /* ---------- Honorarnote (Abrechnung für fallweise Beschäftigte) ---------- */
+  var BUNDESLAENDER = ['Steiermark', 'Burgenland', 'Kärnten', 'Niederösterreich', 'Oberösterreich', 'Salzburg', 'Tirol', 'Vorarlberg', 'Wien', 'Ausland'];
+  // Bundesland aus der Postleitzahl einer Adresse (nur Vorschlag)
+  function bundeslandAusPlz(adresse) {
+    var m = String(adresse || '').match(/(?:^|\D)(\d{4})(?:\D|$)/); if (!m) return '';
+    var p = +m[1];
+    if (p < 1000) return '';
+    if (p < 2000) return 'Wien';
+    if (p < 4000) return 'Niederösterreich';
+    if (p < 5000) return 'Oberösterreich';
+    if (p < 6000) return 'Salzburg';
+    if (p < 6700) return 'Tirol';
+    if (p < 7000) return 'Vorarlberg';
+    if (p < 8000) return 'Burgenland';
+    if (p < 9000) return p >= 8380 && p <= 8385 ? 'Burgenland' : 'Steiermark';
+    return p >= 9900 ? 'Tirol' : 'Kärnten';
+  }
+  function heimatLand(db) { return db.einstellungen.honorarHeimat || 'Steiermark'; }
+  function terminBundesland(db, t) {
+    var s = t.schuleId && finde(db.schulen, t.schuleId);
+    return t.bundesland || (s && s.bundesland) || bundeslandAusPlz(t.adresse) || bundeslandAusPlz(s && s.adresse) || heimatLand(db);
+  }
+  function minuten(z) { return istZeit(z) ? +z.slice(0, 2) * 60 + +z.slice(3, 5) : null; }
+  function zeitKurz(z) { return istZeit(z) ? String(+z.slice(0, 2)) + ':' + z.slice(3, 5) : ''; }
+  function rund2(x) { return Math.round(x * 100) / 100; }
+  // Vorschlag für die abgerechnete Zeit: inkl. Fahrt (Auto-Reservierung) bzw. Aufbau
+  function honorarStandardZeit(t) {
+    var von = zeitVon(startMs(t) - (t.aufbau || 0) * 60000), bis = t.ende;
+    if (t.auto !== 'kein' && istZeit(t.autoVon) && minuten(t.autoVon) < minuten(von)) von = t.autoVon;
+    if (t.auto !== 'kein' && istZeit(t.autoBis) && minuten(t.autoBis) > minuten(bis)) bis = t.autoBis;
+    return { von: von, bis: bis };
+  }
+  function honorarZeilen(db, pid, monat, jetzt) {
+    var out = [];
+    db.termine.forEach(function (t) {
+      if (t.status === 'abgesagt' || t.datum.slice(0, 7) !== monat) return;
+      var x = null; t.teilnehmer.forEach(function (y) { if (y.personId === pid) x = y; });
+      if (!x) return;
+      var std = honorarStandardZeit(t);
+      out.push({ art: 'termin', id: t.id, datum: t.datum, leistung: x.hText || schuleName(db, t), von: x.hVon || std.von, bis: x.hBis || std.bis,
+        geaendert: !!(x.hVon || x.hBis || x.hText), standard: std, bundesland: terminBundesland(db, t), geplant: jetzt !== undefined && endeMs(t) > jetzt });
+    });
+    (db.honorarExtra || []).forEach(function (e) {
+      if (e.personId !== pid || e.datum.slice(0, 7) !== monat) return;
+      out.push({ art: 'extra', id: e.id, datum: e.datum, leistung: e.leistung, von: e.von, bis: e.bis, bundesland: e.bundesland || heimatLand(db), geplant: jetzt !== undefined && lokalMs(e.datum, e.bis) > jetzt });
+    });
+    out.forEach(function (z) { var d = minuten(z.bis) - minuten(z.von); if (d < 0) d += 1440; z.stunden = rund2(d / 60); });
+    return out.sort(function (a, b) { return (a.datum + a.von).localeCompare(b.datum + b.von); });
+  }
+  function honorarnoten(db, pid, monat, jetzt) {
+    var p = person(db, pid), e = db.einstellungen; if (!p) return [];
+    var heimat = heimatLand(db), zeilen = honorarZeilen(db, pid, monat, jetzt), satz = +p.honorarSatz > 0 ? +p.honorarSatz : +e.honorarSatz || 0;
+    var mText = MONAT[+monat.slice(5, 7) - 1] + ' ' + monat.slice(0, 4);
+    return ['heimat', 'marketing'].map(function (g) {
+      var zs = zeilen.filter(function (z) { return (z.bundesland === heimat) === (g === 'heimat'); });
+      if (!zs.length) return null;
+      var laender = []; zs.forEach(function (z) { if (laender.indexOf(z.bundesland) < 0) laender.push(z.bundesland); });
+      var n = null; (db.honorarNoten || []).forEach(function (x) { if (x.personId === pid && x.monat === monat && x.gruppe === g) n = x; });
+      var stunden = rund2(zs.reduce(function (a, z) { return a + z.stunden; }, 0)), summe = rund2(stunden * satz), km = n ? +n.km || 0 : 0, naechtigung = n ? +n.naechtigung || 0 : 0;
+      return { gruppe: g, personId: pid, name: p.name, monat: monat, monatText: mText, zeilen: zs, laender: laender,
+        titel: g === 'heimat' ? heimat : 'Marketing · ' + laender.join(', '),
+        kostenstelle: g === 'heimat' ? e.honorarKostenstelle : e.honorarKostenstelleMarketing,
+        anmerkung: 'Workshops und Veranstaltungen ' + mText + ' - ' + laender.join(', '),
+        stelle: e.honorarStelle, ort: e.honorarOrt, stunden: stunden, satz: satz, summe: summe, km: km, naechtigung: naechtigung, gesamt: rund2(summe + km + naechtigung),
+        geplant: zs.filter(function (z) { return z.geplant; }).length };
+    }).filter(Boolean);
+  }
+  function honorarPerson(T, pid) {
+    pid = pid || T.wer;
+    if (pid !== T.wer) nurKoord(T);
+    if (!person(T.db, pid)) throw Fehler('Person nicht gefunden.', 404);
+    return pid;
+  }
+  function betrag(x) { x = parseFloat(String(x === undefined || x === null ? '' : x).replace(',', '.')); return x > 0 && x < 100000 ? rund2(x) : 0; }
+  AKTIONEN['honorar.zeile'] = function (T, d) {
+    var pid = honorarPerson(T, d.personId), t = finde(T.db.termine, d.terminId);
+    if (!t) throw Fehler('Termin nicht gefunden.', 404);
+    var x = null; t.teilnehmer.forEach(function (y) { if (y.personId === pid) x = y; });
+    if (!x) throw Fehler('Bei diesem Termin nicht eingetragen.');
+    if (d.zuruecksetzen) { delete x.hVon; delete x.hBis; delete x.hText; return { ok: true }; }
+    ['von', 'bis'].forEach(function (k) {
+      if (d[k] === undefined) return;
+      var key = k === 'von' ? 'hVon' : 'hBis';
+      if (!d[k]) delete x[key]; else if (istZeit(d[k])) x[key] = d[k]; else throw Fehler('Bitte eine Uhrzeit wie 07:30 eingeben.');
+    });
+    if (d.leistung !== undefined) { var l = text(d.leistung, 80); if (l && l !== schuleName(T.db, t)) x.hText = l; else delete x.hText; }
+    return { ok: true };
+  };
+  AKTIONEN['honorar.extra'] = function (T, d) {
+    var pid = honorarPerson(T, d.personId);
+    var e = d.id ? finde(T.db.honorarExtra, d.id) : { id: neueId('h'), personId: pid };
+    if (!e) throw Fehler('Eintrag nicht gefunden.', 404);
+    if (e.personId !== T.wer) nurKoord(T);
+    if (!istDatum(d.datum)) throw Fehler('Bitte ein Datum wählen.');
+    if (!istZeit(d.von) || !istZeit(d.bis)) throw Fehler('Bitte von und bis als Uhrzeit eingeben.');
+    e.datum = d.datum; e.von = d.von; e.bis = d.bis;
+    e.leistung = text(d.leistung, 80); if (!e.leistung) throw Fehler('Bitte eintragen, was du gemacht hast (z. B. Innoday).');
+    e.bundesland = BUNDESLAENDER.indexOf(d.bundesland) >= 0 ? d.bundesland : heimatLand(T.db);
+    if (!d.id) T.db.honorarExtra.push(e);
+    return { id: e.id };
+  };
+  AKTIONEN['honorar.extraLoeschen'] = function (T, d) {
+    var e = finde(T.db.honorarExtra, d.id); if (!e) throw Fehler('Eintrag nicht gefunden.', 404);
+    if (e.personId !== T.wer) nurKoord(T);
+    T.db.honorarExtra = T.db.honorarExtra.filter(function (x) { return x.id !== e.id; });
+    return { ok: true };
+  };
+  AKTIONEN['honorar.note'] = function (T, d) {
+    var pid = honorarPerson(T, d.personId);
+    if (!/^\d{4}-\d{2}$/.test(d.monat || '') || (d.gruppe !== 'heimat' && d.gruppe !== 'marketing')) throw Fehler('Ungültige Angabe.');
+    var n = null; T.db.honorarNoten.forEach(function (x) { if (x.personId === pid && x.monat === d.monat && x.gruppe === d.gruppe) n = x; });
+    if (!n) { n = { personId: pid, monat: d.monat, gruppe: d.gruppe }; T.db.honorarNoten.push(n); }
+    if (d.km !== undefined) n.km = betrag(d.km);
+    if (d.naechtigung !== undefined) n.naechtigung = betrag(d.naechtigung);
+    return { ok: true };
+  };
+  AKTIONEN['honorar.einstellungen'] = function (T, d) {
+    nurKoord(T);
+    var e = T.db.einstellungen;
+    if (d.satz !== undefined) { var s = betrag(d.satz); if (!s) throw Fehler('Bitte einen Stundensatz eingeben.'); e.honorarSatz = s; }
+    if (d.kostenstelle !== undefined) e.honorarKostenstelle = text(d.kostenstelle, 20);
+    if (d.kostenstelleMarketing !== undefined) e.honorarKostenstelleMarketing = text(d.kostenstelleMarketing, 20);
+    if (d.stelle !== undefined) e.honorarStelle = text(d.stelle, 80);
+    if (d.ort !== undefined) e.honorarOrt = text(d.ort, 40) || 'Graz';
+    if (d.erinnerungTag !== undefined) { var tg = parseInt(d.erinnerungTag, 10); e.honorarErinnerungTag = tg >= 0 && tg <= 28 ? tg : e.honorarErinnerungTag; }
+    protokoll(T, 'Einstellungen Honorarnote geändert');
+    return { ok: true };
+  };
+  function honorarErinnern(T) {
+    var db = T.db, tag = +db.einstellungen.honorarErinnerungTag;
+    if (!tag) return;
+    var heute = datumVon(T.jetzt), mo = heute.slice(0, 7);
+    if (+heute.slice(8, 10) < tag || T.jetzt < lokalMs(heute, '09:00') || db.honorarErinnert[mo]) return;
+    db.honorarErinnert[mo] = true;
+    aktive(db).forEach(function (p) {
+      var n = honorarnoten(db, p.id, mo, T.jetzt); if (!n.length) return;
+      var std = rund2(n.reduce(function (a, x) { return a + x.stunden; }, 0)), anz = n.reduce(function (a, x) { return a + x.zeilen.length; }, 0);
+      melde(T, p.id, 'Honorarnote ' + n[0].monatText + ' ist vorbereitet',
+        anz + (anz === 1 ? ' Einsatz' : ' Einsätze') + ', ' + String(std).replace('.', ',') + ' Std.' + (n.length > 1 ? ' – zwei Noten (Steiermark und Marketing)' : '') + '. Bitte kurz prüfen, herunterladen und bis zum 28. abgeben.', null, 'honorar');
+    });
   }
 
   /* ---------- Excel-Export: Zeilen im Format der bisherigen Tabelle ---------- */
@@ -925,12 +1081,15 @@ var IS = (function () {
     delete s.pushAbos;
     if (!istKoord(p)) {
       s.personen = s.personen.filter(function (x) { return x.aktiv !== false; }).map(function (x) {
-        return { id: x.id, name: x.name, rolle: x.rolle, vorrecht: x.vorrecht, tel: x.id === pid ? x.tel : '', email: x.id === pid ? x.email : '', push: x.id === pid ? x.push : undefined };
+        return { id: x.id, name: x.name, rolle: x.rolle, vorrecht: x.vorrecht, tel: x.id === pid ? x.tel : '', email: x.id === pid ? x.email : '', push: x.id === pid ? x.push : undefined, honorarSatz: x.id === pid ? x.honorarSatz : undefined };
       });
       s.mitteilungen = s.mitteilungen.filter(function (m) { return m.an === pid; });
       s.whatsapp = []; s.protokoll = []; s.ideen = [];
       s.abwesenheiten = (s.abwesenheiten || []).filter(function (a) { return a.personId === pid; });
       s.einstellungen = { koordTel: db.einstellungen.koordTel, appUrl: db.einstellungen.appUrl };
+      Object.keys(db.einstellungen).forEach(function (k) { if (k.indexOf('honorar') === 0) s.einstellungen[k] = db.einstellungen[k]; });
+      s.honorarExtra = s.honorarExtra.filter(function (x) { return x.personId === pid; });
+      s.honorarNoten = s.honorarNoten.filter(function (x) { return x.personId === pid; });
     } else {
       s.mitteilungen = s.mitteilungen.filter(function (m) { return m.an === pid || istAdmin(p); });
       if (!istAdmin(p)) s.personen.forEach(function (x) { if (x.rolle === 'admin' && x.id !== pid) x.token = undefined; });
@@ -939,7 +1098,7 @@ var IS = (function () {
   }
 
   return {
-    neueDb: neueDb, WORKSHOP_VORLAGEN: WORKSHOP_VORLAGEN, workshopAblaufAusText: workshopAblaufAusText, workshopAblaufAlsText: workshopAblaufAlsText, schwerpunkte: schwerpunkte, vorlageAlsWorkshop: vorlageAlsWorkshop, fehlendeVorlagen: fehlendeVorlagen, ablaufVorschlag: ablaufVorschlag, ablaufAnpassen: ablaufAnpassen, ablaufAusText: ablaufAusText, ablaufAlsText: ablaufAlsText, ablaufZeiten: ablaufZeiten, generischerAblauf: generischerAblauf, normalisieren: normalisieren, name: name, abwesend: abwesend, kommendeEinsaetze: kommendeEinsaetze, exportDaten: exportDaten, monateZwischen: monateZwischen, adminAnlegen: adminAnlegen, ausfuehren: ausfuehren, zeitlauf: zeitlauf, sichtFuer: sichtFuer, AKTIONEN: AKTIONEN,
+    neueDb: neueDb, BUNDESLAENDER: BUNDESLAENDER, bundeslandAusPlz: bundeslandAusPlz, terminBundesland: terminBundesland, honorarStandardZeit: honorarStandardZeit, honorarZeilen: honorarZeilen, honorarnoten: honorarnoten, zeitKurz: zeitKurz, WORKSHOP_VORLAGEN: WORKSHOP_VORLAGEN, workshopAblaufAusText: workshopAblaufAusText, workshopAblaufAlsText: workshopAblaufAlsText, schwerpunkte: schwerpunkte, vorlageAlsWorkshop: vorlageAlsWorkshop, fehlendeVorlagen: fehlendeVorlagen, ablaufVorschlag: ablaufVorschlag, ablaufAnpassen: ablaufAnpassen, ablaufAusText: ablaufAusText, ablaufAlsText: ablaufAlsText, ablaufZeiten: ablaufZeiten, generischerAblauf: generischerAblauf, normalisieren: normalisieren, name: name, abwesend: abwesend, kommendeEinsaetze: kommendeEinsaetze, exportDaten: exportDaten, monateZwischen: monateZwischen, adminAnlegen: adminAnlegen, ausfuehren: ausfuehren, zeitlauf: zeitlauf, sichtFuer: sichtFuer, AKTIONEN: AKTIONEN,
     phase: phase, besetzung: besetzung, darfZusagen: darfZusagen, dabei: dabei, ueberschneidung: ueberschneidung,
     person: person, istKoord: istKoord, istAdmin: istAdmin, schuleName: schuleName, workshopName: workshopName,
     terminTitel: terminTitel, terminKurz: terminKurz, details: details, namen: namen, startMs: startMs, endeMs: endeMs,

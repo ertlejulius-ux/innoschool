@@ -492,3 +492,45 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .zeitplan li.rand { color: var(--text-3); }
 .zeitplan li.rand span { color: var(--text-3); }
 .ws-hinweis { margin: 10px 0 0; }
+
+/* Honorarnote */
+.honorar-kopf { align-items: center; gap: 12px; flex-wrap: wrap; }
+.monat-wahl { display: flex; align-items: center; gap: 6px; }
+.monat-wahl strong { min-width: 130px; text-align: center; font-size: 16px; }
+.icon-btn.spiegel .ik { transform: scaleX(-1); }
+.honorar-tab td { vertical-align: middle; }
+.honorar-tab input.hz { min-height: 32px; padding: 4px 8px; font-size: 14px; }
+.honorar-tab input.hz.zeit { width: 116px; }
+.honorar-tab tr.geplant td:first-child { color: var(--text-2); }
+.honorar-tab .rechts { text-align: right; }
+.honorar-tab .nowrap { white-space: nowrap; }
+.honorar-summe { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 12px 0 6px; }
+.honorar-summe > div, .honorar-summe > label { display: flex; flex-direction: column; gap: 3px; padding: 8px 10px; border: 1px solid var(--linie); border-radius: var(--r-s); }
+.honorar-summe span { font-size: 12px; color: var(--text-2); }
+.honorar-summe b { font-size: 16px; font-variant-numeric: tabular-nums; }
+.honorar-summe input { min-height: 30px !important; padding: 3px 6px !important; }
+.honorar-summe .gesamt { background: var(--akzent-h); border-color: transparent; }
+.honorar-aktionen { align-items: flex-end; flex-wrap: wrap; margin: 4px 0 10px; }
+.feld.inline { margin: 0; }
+.info-band.link { text-decoration: none; color: inherit; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+table.tab.honorar-tab { min-width: 560px; }
+table.tab.honorar-tab td { padding: 6px 8px; vertical-align: middle; }
+table.tab.honorar-tab tbody tr { cursor: default; }
+table.tab.honorar-tab tbody tr:hover td { background: none; }
+.honorar-tab td.std { font-weight: 600; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) {
+  table.tab.honorar-tab, table.tab.honorar-tab tbody { display: block; min-width: 0; width: 100%; }
+  table.tab.honorar-tab td input { min-width: 0; }
+  table.tab.honorar-tab thead { display: none; }
+  table.tab.honorar-tab tbody tr { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) 48px 36px; gap: 6px 8px; padding: 10px; border-bottom: 1px solid var(--linie); align-items: center; }
+  table.tab.honorar-tab tbody tr:last-child { border-bottom: 0; }
+  table.tab.honorar-tab td { padding: 0; border: 0; display: block; min-width: 0; }
+  table.tab.honorar-tab td:nth-child(1) { grid-column: 1 / 4; grid-row: 1; }
+  table.tab.honorar-tab td:nth-child(6) { grid-column: 4; grid-row: 1; }
+  table.tab.honorar-tab td:nth-child(2) { grid-column: 1 / 5; }
+  table.tab.honorar-tab td:nth-child(1) br { display: none; }
+  table.tab.honorar-tab td:nth-child(1) .leise { margin-left: 6px; }
+  .honorar-tab input.hz.zeit { width: 100%; }
+}

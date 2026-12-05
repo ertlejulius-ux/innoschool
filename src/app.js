@@ -77,6 +77,7 @@
     idee: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',
     statistik: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     abwesend: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9.5 13.5l5 5M14.5 13.5l-5 5"/>',
+    euro: '<path d="M17.5 6.6A7 7 0 1 0 17.5 17.4M4 10h10M4 14h10"/>',
     tabelle: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 4v16M15 4v16"/>',
     lenkrad: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M3.5 10.5h6.5M14 10.5h6.5M12 14v7"/>'
   };
@@ -260,7 +261,9 @@
   V.meine = function () {
     var m = meine(), j = jetzt();
     var vorbei = sortiert(S.db.termine.filter(function (t) { return IS.endeMs(t) < j && IS.dabei(t, S.wer) && t.status !== 'abgesagt'; })).reverse().slice(0, 5);
-    var html = m.length ? m.map(einsatzKarte).join('') : leer('kalender', 'Noch keine Einsätze', 'Unter „Offene Termine" kannst du dich eintragen.') + '<div class="mitte"><a class="btn blau" href="#/termine">Offene Termine ansehen</a></div>';
+    var hn = IS.honorarnoten(S.db, S.wer, IS.datumVon(j).slice(0, 7), j), tagNr = +IS.datumVon(j).slice(8, 10);
+    var html = hn.length && tagNr >= 15 ? '<a class="info-band link" href="#/honorar">' + ik('euro') + '<span><strong>Honorarnote ' + h(hn[0].monatText) + '</strong><br><span class="leise klein">' + stdText(hn.reduce(function (a, n) { return a + n.stunden; }, 0)) + ' · ' + geldText(hn.reduce(function (a, n) { return a + n.gesamt; }, 0)) + (hn.length > 1 ? ' · 2 Noten (inkl. Marketing)' : '') + ' – bis 28. abgeben</span></span><span class="pfeil">›</span></a>' : '';
+    html += m.length ? m.map(einsatzKarte).join('') : leer('kalender', 'Noch keine Einsätze', 'Unter „Offene Termine" kannst du dich eintragen.') + '<div class="mitte"><a class="btn blau" href="#/termine">Offene Termine ansehen</a></div>';
     if (vorbei.length) html += '<details class="vorbei"><summary>Vergangene Einsätze (' + vorbei.length + ')</summary>' + vorbei.map(function (t) { return terminKarte(t); }).join('') + '</details>';
     return { titel: 'Meine Einsätze', html: html };
   };
@@ -507,6 +510,7 @@
       '<label class="feld"><span>Adresse</span><input name="adresse" value="' + h(t.adresse || '') + '"></label>' +
       '<label class="feld"><span>Ansprechperson</span><input name="kontaktName" value="' + h(t.kontaktName || '') + '"></label>' +
       '<div class="reihe"><label class="feld"><span>Telefon</span><input name="kontaktTel" type="tel" value="' + h(t.kontaktTel || '') + '"></label><label class="feld"><span>E-Mail</span><input name="kontaktMail" type="email" value="' + h(t.kontaktMail || '') + '"></label></div>' +
+      '<label class="feld"><span>Bundesland (außerhalb der Steiermark = Marketing-Kostenstelle)</span>' + bundeslandSelect('bundesland', t.bundesland || '', 'Automatisch (Schule/Postleitzahl)') + '</label>' +
       '<p class="leise klein">Wird beim Auswählen der Schule automatisch ausgefüllt.</p></details>' +
       ablaufFeld(t, neu) +
       '<label class="feld"><span>Material / Packliste</span><textarea name="packliste" rows="2" placeholder="Wird vom Workshop vorgeschlagen">' + h(t.packliste || '') + '</textarea></label>' +
@@ -602,6 +606,7 @@
       '<label class="feld"><span>Name</span><input name="name" required value="' + h(p.name || '') + '"></label>' +
       '<div class="reihe"><label class="feld"><span>Handynummer (für WhatsApp)</span><input name="tel" type="tel" value="' + h(p.tel || '') + '" placeholder="+43 …"></label>' +
       '<label class="feld"><span>E-Mail (für Erinnerungen)</span><input name="email" type="email" value="' + h(p.email || '') + '"></label></div>' +
+      '<label class="feld"><span>Stundensatz Honorarnote (€, leer = Standard ' + h(String(S.db.einstellungen.honorarSatz || '').replace('.', ',')) + ')</span><input name="honorarSatz" inputmode="decimal" value="' + h(p.honorarSatz ? String(p.honorarSatz).replace('.', ',') : '') + '"></label>' +
       '<label class="feld"><span>Rolle</span><select name="rolle"><option value="team"' + (p.rolle === 'team' ? ' selected' : '') + '>Team</option><option value="koordination"' + (p.rolle === 'koordination' ? ' selected' : '') + '>Koordination</option>' + (admin() ? '<option value="admin"' + (p.rolle === 'admin' ? ' selected' : '') + '>Admin</option>' : '') + '</select></label>' +
       '<label class="check"><input type="checkbox" name="vorrecht"' + (p.vorrecht ? ' checked' : '') + '><span><strong>Vorrecht bei neuen Terminen</strong><br><span class="leise klein">Darf sich in den ersten ' + S.db.einstellungen.vorrechtStunden + ' Stunden eintragen</span></span></label>' +
       (p.id ? '<label class="check"><input type="checkbox" name="aktiv"' + (p.aktiv !== false ? ' checked' : '') + '><span><strong>Aktiv</strong><br><span class="leise klein">Deaktivierte Personen können sich nicht mehr anmelden</span></span></label>' : '') +
@@ -840,7 +845,7 @@
   V.mitteilungen = function () {
     var liste = S.db.mitteilungen.filter(function (m) { return m.an === S.wer; }).slice().reverse();
     var html = liste.length ? '<div class="karte liste">' + liste.map(function (m) {
-      return '<a class="listen-zeile mitteilung' + (m.gelesen ? '' : ' neu') + '" href="' + (m.terminId ? '#/t/' + m.terminId : '#/nachrichten') + '"><span class="av eckig">' + ik(m.art === 'warnung' ? 'warn' : m.art === 'nachricht' ? 'nachricht' : m.art === 'erinnerung' ? 'uhr' : 'glocke') + '</span><span class="lz-text"><strong>' + h(m.titel) + '</strong><span class="klein mt-text">' + h(m.text) + '</span><span class="leise klein">' + h(relativ(m.zeit)) + '</span></span></a>';
+      return '<a class="listen-zeile mitteilung' + (m.gelesen ? '' : ' neu') + '" href="' + (m.terminId ? '#/t/' + m.terminId : m.art === 'honorar' ? '#/honorar' : '#/nachrichten') + '"><span class="av eckig">' + ik(m.art === 'honorar' ? 'euro' : m.art === 'warnung' ? 'warn' : m.art === 'nachricht' ? 'nachricht' : m.art === 'erinnerung' ? 'uhr' : 'glocke') + '</span><span class="lz-text"><strong>' + h(m.titel) + '</strong><span class="klein mt-text">' + h(m.text) + '</span><span class="leise klein">' + h(relativ(m.zeit)) + '</span></span></a>';
     }).join('') + '</div>' : leer('glocke', 'Keine Mitteilungen', 'Hier landen Erinnerungen und neue Termine.');
     if (liste.some(function (m) { return !m.gelesen; })) setTimeout(function () {
       if (DEMO_MODUS) { var r = IS.ausfuehren(S.db, 'mitteilung.gelesen', {}, { wer: S.wer, jetzt: jetzt() }); S.db = r.db; speichern(); zeichneGlocke(); }
@@ -862,6 +867,7 @@
       (k ? z('#/termine', 'liste', 'Offene Termine', 'Bei denen du mitmachen kannst') + z('#/meine', 'kalender', 'Meine Einsätze', '') : '') +
       z('#/mitteilungen', 'glocke', 'Mitteilungen', '', unge) +
       z('#/abwesenheiten', 'abwesend', 'Abwesenheiten', 'Wann du nicht kannst') +
+      z('#/honorar', 'euro', 'Honorarnote', 'Abrechnung des Monats als PDF') +
       (k ? '' : z('#/projekte', 'projekt', 'Projekte & Aufgaben', '') + z('#/nachrichten', 'nachricht', 'Nachrichten', 'Pinnwand der Koordination')) + '</div>';
     if (k) html += '<h2 class="abschnitt">Koordination</h2><div class="karte liste">' +
       z('#/material', 'material', 'Material', 'Dateien und Links zu den Workshops') + z('#/projekte', 'projekt', 'Projekte & Aufgaben', '') +
@@ -872,6 +878,89 @@
     html += '<div class="karte liste" style="margin-top:12px">' + z('#/einstellungen', 'zahnrad', 'Einstellungen', admin() ? 'Konto, Automatik' : 'Konto, Mitteilungen') + '<div class="listen-zeile"><span class="lz-text"><strong>Darstellung</strong></span>' + themeWahl() + '</div></div>';
     return { titel: 'Mehr', html: html };
   };
+
+
+  /* ---------- Honorarnote ---------- */
+  function monatPlus(mo, n) { var y = +mo.slice(0, 4), m = +mo.slice(5, 7) - 1 + n; y += Math.floor(m / 12); m = ((m % 12) + 12) % 12; return y + '-' + (m < 9 ? '0' : '') + (m + 1); }
+  function geldText(x) { x = Math.round((+x || 0) * 100) / 100; return (x === Math.round(x) ? String(x) : x.toFixed(2).replace('.', ',')) + ' €'; }
+  function stdText(x) { return String(Math.round((+x || 0) * 100) / 100).replace('.', ',') + ' Std.'; }
+  function honorarDateiname(n, mehrere) {
+    var nach = String(n.name || '').trim().split(/\s+/).pop() || 'Person';
+    return 'Honorarnote-' + IS.MONAT[+n.monat.slice(5, 7) - 1] + (mehrere ? '-' + n.monat.slice(0, 4) : '') + '-' + nach + (n.gruppe === 'marketing' ? '-Marketing' : '') + '.pdf';
+  }
+  function pdfLaden(noten, name) {
+    if (!noten.length) { toast('Keine Einsätze in diesem Monat.', 'info'); return; }
+    try {
+      var bytes = HONORAR_PDF.erstellen(noten, S.ui.honorarDatum || IS.datumVon(jetzt()));
+      var blob = new Blob([bytes], { type: 'application/pdf' });
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+      toast('PDF erstellt: ' + name + (DEMO_MODUS ? ' (in der Claude-Vorschau sind Downloads gesperrt – am Server klappt es)' : ''), 'ok', 4500);
+    } catch (e) { console.error(e); toast('PDF fehlgeschlagen: ' + e.message, 'fehler'); }
+  }
+  function honorarMonat(r) { return /^\d{4}-\d{2}$/.test(r.id || '') ? r.id : (S.ui.honorarMonat || IS.datumVon(jetzt()).slice(0, 7)); }
+  function honorarWer() { var p = koord() && S.ui.honorarPerson && IS.person(S.db, S.ui.honorarPerson); return p ? p.id : S.wer; }
+  V.honorar = function (r) {
+    var mo = honorarMonat(r), k = koord(), pid = honorarWer(), p = IS.person(S.db, pid), e = S.db.einstellungen, j = jetzt();
+    S.ui.honorarMonat = mo;
+    var noten = IS.honorarnoten(S.db, pid, mo, j), heute = IS.datumVon(j);
+    var html = '<div class="abschnitt-zeile honorar-kopf"><div class="monat-wahl"><a class="icon-btn" href="#/honorar/' + monatPlus(mo, -1) + '" aria-label="Vormonat">' + ik('zurueck') + '</a><strong>' + h(monatsName(mo)) + '</strong><a class="icon-btn spiegel" href="#/honorar/' + monatPlus(mo, 1) + '" aria-label="Nächster Monat">' + ik('zurueck') + '</a></div>' +
+      (k ? '<label class="feld kompakt"><span class="sr">Person</span><select data-a="honorar-person">' + S.db.personen.filter(function (x) { return x.aktiv !== false; }).map(function (x) {
+        var n = IS.honorarZeilen(S.db, x.id, mo).length; return '<option value="' + x.id + '"' + (x.id === pid ? ' selected' : '') + '>' + h(x.name) + (n ? ' · ' + n : '') + '</option>'; }).join('') + '</select></label>' : '') + '</div>';
+    var geplant = noten.reduce(function (a, n) { return a + n.geplant; }, 0);
+    html += '<p class="einleitung">Abgabe bis <strong>28. ' + h(monatsName(mo)) + '</strong>. Alles außerhalb der ' + h(e.honorarHeimat || 'Steiermark') + ' kommt auf eine eigene Note mit der Marketing-Kostenstelle ' + h(e.honorarKostenstelleMarketing || '') + '.' +
+      (geplant ? ' ' + geplant + (geplant === 1 ? ' Einsatz liegt' : ' Einsätze liegen') + ' noch in der Zukunft und ' + (geplant === 1 ? 'ist' : 'sind') + ' schon eingerechnet.' : '') + '</p>';
+    if (!noten.length) html += leer('euro', 'Keine Einsätze im ' + monatsName(mo), (p && p.id !== S.wer ? p.name + ' ist' : 'Du bist') + ' in diesem Monat bei keinem Termin eingetragen. Andere Leistungen (z. B. Innoday) kannst du unten ergänzen.');
+    noten.forEach(function (n) {
+      html += '<section class="karte honorar-note"><div class="karte-kopf"><h3>' + h(n.titel) + '</h3><span class="pill grau">Kostenstelle ' + h(n.kostenstelle || '–') + '</span></div>' +
+        '<div class="tabelle-rahmen"><table class="tab honorar-tab"><thead><tr><th>Datum</th><th>Leistung</th><th>von</th><th>bis</th><th class="rechts">Stunden</th><th></th></tr></thead><tbody>' +
+        n.zeilen.map(function (z) {
+          var d = 'data-art="' + z.art + '" data-id="' + z.id + '"';
+          return '<tr' + (z.geplant ? ' class="geplant"' : '') + '><td class="nowrap">' + h(IS.datumKurz(z.datum)) + (z.geplant ? '<br><span class="leise klein">geplant</span>' : '') + '</td>' +
+            '<td><input class="hz" data-a="hz-feld" data-k="leistung" ' + d + ' value="' + h(z.leistung) + '" aria-label="Leistung"></td>' +
+            '<td><input class="hz zeit" type="time" data-a="hz-feld" data-k="von" ' + d + ' value="' + h(z.von) + '" aria-label="von"></td>' +
+            '<td><input class="hz zeit" type="time" data-a="hz-feld" data-k="bis" ' + d + ' value="' + h(z.bis) + '" aria-label="bis"></td>' +
+            '<td class="rechts std">' + h(String(z.stunden).replace('.', ',')) + '</td><td class="rechts nowrap">' +
+            (z.art === 'termin' ? (z.geaendert ? '<button class="icon-btn" data-a="hz-zurueck" data-id="' + z.id + '" title="Vorschlag wiederherstellen" aria-label="Vorschlag wiederherstellen">' + ik('protokoll') + '</button>' : '') + '<a class="icon-btn" href="#/t/' + z.id + '" aria-label="Termin öffnen">' + ik('link') + '</a>'
+              : '<button class="icon-btn" data-a="hz-weg" data-id="' + z.id + '" aria-label="Eintrag löschen">' + ik('muell') + '</button>') + '</td></tr>';
+        }).join('') + '</tbody></table></div>' +
+        '<div class="honorar-summe"><div><span>Stunden gesamt</span><b>' + stdText(n.stunden) + '</b></div><div><span>Stundensatz</span><b>' + geldText(n.satz) + '</b></div><div><span>Summe</span><b>' + geldText(n.summe) + '</b></div>' +
+        '<label><span>km-Geld (€)</span><input class="hz-betrag" inputmode="decimal" data-a="hz-note" data-g="' + n.gruppe + '" data-k="km" value="' + (n.km ? String(n.km).replace('.', ',') : '') + '" placeholder="–"></label>' +
+        '<label><span>Nächtigung (€)</span><input class="hz-betrag" inputmode="decimal" data-a="hz-note" data-g="' + n.gruppe + '" data-k="naechtigung" value="' + (n.naechtigung ? String(n.naechtigung).replace('.', ',') : '') + '" placeholder="–"></label>' +
+        '<div class="gesamt"><span>Gesamt</span><b>' + geldText(n.gesamt) + '</b></div></div>' +
+        '<p class="leise klein">Anmerkung: ' + h(n.anmerkung) + '</p>' +
+        '<div class="knoepfe links"><button class="btn blau" data-a="hz-pdf" data-g="' + n.gruppe + '">' + ik('runter') + 'PDF herunterladen</button></div></section>';
+    });
+    html += '<div class="knoepfe links honorar-aktionen"><button class="btn" data-a="hz-extra">' + ik('plus') + 'Andere Leistung (z. B. Innoday)</button>' +
+      (noten.length > 1 ? '<button class="btn" data-a="hz-pdf" data-g="">' + ik('runter') + 'Beide Noten in einer PDF</button>' : '') +
+      '<label class="feld kompakt inline"><span>' + h(e.honorarOrt || 'Graz') + ', am</span><input type="date" data-a="hz-datum" value="' + h(S.ui.honorarDatum || heute) + '"></label></div>';
+    html += '<p class="leise klein">Vorschlag für von/bis: inklusive Fahrt, also ab Auto-Reservierung bzw. ab Aufbau bis Auto-Rückgabe bzw. Workshop-Ende. Änderungen gelten nur für deine Abrechnung. Unterschrift kommt auf den Ausdruck bzw. digital.</p>';
+    if (k) {
+      var alle = S.db.personen.filter(function (x) { return x.aktiv !== false; }).map(function (x) { return { p: x, n: IS.honorarnoten(S.db, x.id, mo, j) }; }).filter(function (x) { return x.n.length; });
+      html += '<h2 class="abschnitt">Alle im ' + h(monatsName(mo)) + '</h2>';
+      html += alle.length ? '<div class="karte liste">' + alle.map(function (x) {
+        var st = 0, su = 0, m = 0; x.n.forEach(function (n) { st += n.stunden; su += n.gesamt; if (n.gruppe === 'marketing') m += n.stunden; });
+        return '<button class="listen-zeile" data-a="honorar-zu" data-id="' + x.p.id + '"><span class="av">' + h(initialen(x.p)) + '</span><span class="lz-text"><strong>' + h(x.p.name) + '</strong><span class="leise klein">' + stdText(st) + (m ? ' · davon ' + stdText(m) + ' Marketing' : '') + ' · ' + geldText(su) + '</span></span><span class="pfeil">›</span></button>';
+      }).join('') + '</div><div class="knoepfe links"><button class="btn blau" data-a="hz-alle">' + ik('runter') + 'Alle Honorarnoten als eine PDF</button></div>' : '<p class="leise">Niemand ist in diesem Monat eingetragen.</p>';
+      html += '<details class="unterteil karte"><summary>Einstellungen Honorarnote</summary><form class="formular" data-f="honorar-einst">' +
+        '<div class="reihe"><label class="feld"><span>Stundensatz (€)</span><input name="satz" inputmode="decimal" value="' + h(String(e.honorarSatz).replace('.', ',')) + '"></label><label class="feld"><span>Erinnerung am (Tag im Monat, 0 = aus)</span><input name="erinnerungTag" inputmode="numeric" value="' + h(e.honorarErinnerungTag) + '"></label></div>' +
+        '<div class="reihe"><label class="feld"><span>Kostenstelle ' + h(e.honorarHeimat || 'Steiermark') + '</span><input name="kostenstelle" value="' + h(e.honorarKostenstelle || '') + '"></label><label class="feld"><span>Kostenstelle Marketing (außerhalb)</span><input name="kostenstelleMarketing" value="' + h(e.honorarKostenstelleMarketing || '') + '"></label></div>' +
+        '<div class="reihe"><label class="feld"><span>Verantwortliche STR/Stabstelle</span><input name="stelle" value="' + h(e.honorarStelle || '') + '"></label><label class="feld schmal"><span>Ort</span><input name="ort" value="' + h(e.honorarOrt || '') + '"></label></div>' +
+        '<p class="leise klein">Ein anderer Stundensatz für einzelne Personen: im Team bei der Person eintragen.</p><div class="knoepfe"><button class="btn blau" type="submit">Speichern</button></div></form></details>';
+    }
+    return { titel: 'Honorarnote', zurueck: true, html: html };
+  };
+  function honorarExtraFormular() {
+    var mo = S.ui.honorarMonat || IS.datumVon(jetzt()).slice(0, 7), heute = IS.datumVon(jetzt());
+    return '<form class="formular" data-f="honorar-extra"><label class="feld"><span>Was? (erscheint als Leistung)</span><input name="leistung" required placeholder="z. B. Innoday, Messe, Vorbereitung"></label>' +
+      '<div class="reihe"><label class="feld"><span>Datum</span><input type="date" name="datum" required value="' + (heute.slice(0, 7) === mo ? heute : mo + '-01') + '"></label><label class="feld"><span>von</span><input type="time" name="von" required value="08:00"></label><label class="feld"><span>bis</span><input type="time" name="bis" required value="12:00"></label></div>' +
+      '<label class="feld"><span>Bundesland</span><select name="bundesland">' + IS.BUNDESLAENDER.map(function (b) { return '<option' + (b === (S.db.einstellungen.honorarHeimat || 'Steiermark') ? ' selected' : '') + '>' + b + '</option>'; }).join('') + '</select></label>' +
+      '<div class="knoepfe"><button class="btn blau" type="submit">Hinzufügen</button></div></form>';
+  }
+  function bundeslandSelect(name, wert, leerText) {
+    return '<select name="' + name + '"><option value="">' + h(leerText) + '</option>' + IS.BUNDESLAENDER.map(function (b) { return '<option' + (b === wert ? ' selected' : '') + '>' + b + '</option>'; }).join('') + '</select>';
+  }
 
   V.einstellungen = function () {
     var p = ich(), e = S.db.einstellungen;
@@ -965,10 +1054,10 @@
   }
   function navSeite() {
     var unge = S.db.mitteilungen.filter(function (m) { return m.an === S.wer && !m.gelesen; }).length;
-    if (koord()) return [['start', 'haus', 'Übersicht', todoAnzahl()], ['kalender', 'kalender', 'Termine'], ['team', 'team', 'Team'], ['material', 'material', 'Material'], ['projekte', 'projekt', 'Projekte'], ['ideen', 'idee', 'Ideen'], ['statistik', 'statistik', 'Statistik'], ['nachrichten', 'nachricht', 'Nachrichten'],
+    if (koord()) return [['start', 'haus', 'Übersicht', todoAnzahl()], ['kalender', 'kalender', 'Termine'], ['team', 'team', 'Team'], ['material', 'material', 'Material'], ['projekte', 'projekt', 'Projekte'], ['ideen', 'idee', 'Ideen'], ['statistik', 'statistik', 'Statistik'], ['honorar', 'euro', 'Honorarnote'], ['nachrichten', 'nachricht', 'Nachrichten'],
       '-', ['termine', 'liste', 'Offene Termine'], ['meine', 'kalender', 'Meine Einsätze'], ['abwesenheiten', 'abwesend', 'Abwesenheiten'], ['mitteilungen', 'glocke', 'Mitteilungen', unge], ['listen', 'schule', 'Schulen & Workshops'], ['protokoll', 'protokoll', 'Protokoll'], ['einstellungen', 'zahnrad', 'Einstellungen']];
     var offen = kommende().filter(function (t) { return IS.darfZusagen(S.db, t, ich(), jetzt()).ja; }).length;
-    return [['termine', 'liste', 'Offene Termine', offen], ['meine', 'check', 'Meine Einsätze'], ['kalender', 'kalender', 'Kalender'], ['material', 'material', 'Material'], ['projekte', 'projekt', 'Projekte'], ['nachrichten', 'nachricht', 'Nachrichten'], ['abwesenheiten', 'abwesend', 'Abwesenheiten'],
+    return [['termine', 'liste', 'Offene Termine', offen], ['meine', 'check', 'Meine Einsätze'], ['kalender', 'kalender', 'Kalender'], ['material', 'material', 'Material'], ['projekte', 'projekt', 'Projekte'], ['nachrichten', 'nachricht', 'Nachrichten'], ['abwesenheiten', 'abwesend', 'Abwesenheiten'], ['honorar', 'euro', 'Honorarnote'],
       '-', ['mitteilungen', 'glocke', 'Mitteilungen', unge], ['einstellungen', 'zahnrad', 'Einstellungen']];
   }
   function aktivSeite(n) { return { t: '', bearbeiten: 'kalender', neu: '', person: 'team', projekt: 'projekte' }.hasOwnProperty(n) ? { t: '', bearbeiten: 'kalender', neu: '', person: 'team', projekt: 'projekte' }[n] : n; }
@@ -1066,6 +1155,20 @@
   A['link-neu'] = function (el) { frage('Neuen Link erzeugen?', 'Der alte Link funktioniert dann nicht mehr. Auf Geräten, die schon verbunden sind, muss der neue Link einmal geöffnet werden.', 'Neuen Link erzeugen', true).then(function (ok) { if (ok) tun('person.neuerLink', { id: el.dataset.id }, 'Neuer Link erstellt. Jetzt verschicken.'); }); };
   A['schule-neu'] = function () { dialog('Neue Schule', schuleFormular({})); };
   A['schule-edit'] = function (el) { dialog('Schule bearbeiten', schuleFormular(IS.finde(S.db.schulen, el.dataset.id))); };
+  A['honorar-zu'] = function (el) { S.ui.honorarPerson = el.dataset.id; render(); window.scrollTo(0, 0); };
+  A['hz-zurueck'] = function (el) { tun('honorar.zeile', { personId: honorarWer(), terminId: el.dataset.id, zuruecksetzen: true }, 'Vorschlag wiederhergestellt'); };
+  A['hz-weg'] = function (el) { frage('Eintrag löschen?', '', 'Löschen', true).then(function (ok) { if (ok) tun('honorar.extraLoeschen', { id: el.dataset.id }, 'Gelöscht'); }); };
+  A['hz-extra'] = function () { dialog('Andere Leistung', honorarExtraFormular()); };
+  A['hz-pdf'] = function (el) {
+    var noten = IS.honorarnoten(S.db, honorarWer(), S.ui.honorarMonat, jetzt()).filter(function (n) { return !el.dataset.g || n.gruppe === el.dataset.g; });
+    if (!noten.length) return;
+    pdfLaden(noten, el.dataset.g ? honorarDateiname(noten[0]) : honorarDateiname(noten[0]).replace('.pdf', '-alle.pdf'));
+  };
+  A['hz-alle'] = function () {
+    var mo = S.ui.honorarMonat, noten = [];
+    S.db.personen.forEach(function (x) { if (x.aktiv !== false) noten = noten.concat(IS.honorarnoten(S.db, x.id, mo, jetzt())); });
+    pdfLaden(noten, 'Honorarnoten-' + IS.MONAT[+mo.slice(5, 7) - 1] + '-' + mo.slice(0, 4) + '.pdf');
+  };
   A['vorlagen-uebernehmen'] = function () { tun('workshop.vorlagen', {}).then(function (r) { if (r && r.neu) toast(r.neu === 1 ? '1 Workshop übernommen' : r.neu + ' Workshops übernommen', 'ok'); }); };
   A['workshop-neu'] = function () { dialog('Neuer Workshop', workshopFormular({ dauer: 180, bedarf: 2 })); };
   A['workshop-edit'] = function (el) { dialog('Workshop bearbeiten', workshopFormular(IS.finde(S.db.workshops, el.dataset.id))); };
@@ -1193,6 +1296,7 @@
   function schuleFormular(s) {
     return '<form class="formular" data-f="schule">' + (s.id ? '<input type="hidden" name="id" value="' + s.id + '">' : '') +
       '<label class="feld"><span>Name</span><input name="name" required value="' + h(s.name || '') + '"></label><div class="reihe"><label class="feld"><span>Adresse</span><input name="adresse" value="' + h(s.adresse || '') + '"></label><label class="feld schmal"><span>Ort</span><input name="ort" value="' + h(s.ort || '') + '"></label></div>' +
+      '<label class="feld"><span>Bundesland (für die Honorarnote)</span>' + bundeslandSelect('bundesland', s.bundesland || '', 'Aus der Postleitzahl' + (IS.bundeslandAusPlz(s.adresse) ? ': ' + IS.bundeslandAusPlz(s.adresse) : '')) + '</label>' +
       '<label class="feld"><span>Ansprechperson</span><input name="kontaktName" value="' + h(s.kontaktName || '') + '"></label><div class="reihe"><label class="feld"><span>Telefon</span><input name="kontaktTel" type="tel" value="' + h(s.kontaktTel || '') + '"></label><label class="feld"><span>E-Mail</span><input name="kontaktMail" type="email" value="' + h(s.kontaktMail || '') + '"></label></div>' +
       '<label class="feld"><span>Notiz</span><textarea name="notiz" rows="2">' + h(s.notiz || '') + '</textarea></label><div class="knoepfe">' + (s.id ? '<button type="button" class="btn rot-text" data-a="listen-loeschen" data-v="schule" data-id="' + s.id + '">Löschen</button>' : '') + '<button class="btn blau" type="submit">Speichern</button></div></form>';
   }
@@ -1295,6 +1399,8 @@
   };
   function zuWenn(r) { if (r) schliessen(); }
   F.schule = function (d) { tun('schule.speichern', d, 'Gespeichert').then(zuWenn); };
+  F['honorar-extra'] = function (d) { d.personId = honorarWer(); tun('honorar.extra', d, 'Hinzugefügt').then(function (r) { if (r) schliessen(); }); };
+  F['honorar-einst'] = function (d) { tun('honorar.einstellungen', d, 'Gespeichert'); };
   F.workshop = function (d) { tun('workshop.speichern', d, 'Gespeichert').then(zuWenn); };
   F.projekt = function (d) { d.status = d.abgeschlossen ? 'abgeschlossen' : 'aktiv'; d.verantwortlich = S.db.personen.filter(function (x) { return d['v_' + x.id]; }).map(function (x) { return x.id; }); tun('projekt.speichern', d, 'Gespeichert').then(function (r) { if (r) { schliessen(); if (!d.id) geh('projekt/' + r.id); } }); };
   F.aufgabe = function (d) { tun('aufgabe.speichern', d, 'Gespeichert').then(zuWenn); };
@@ -1343,6 +1449,19 @@
     if (a === 'demo-wer') { S.wer = el.value || null; speichern(); S.ui = {}; geh(S.wer ? (koord() ? 'start' : 'termine') : 'termine'); return; }
     if (a === 'fahrer-wahl') { tun('termin.fahrer', { id: el.dataset.id, personId: el.value || null }, el.value ? 'Fahrer festgelegt' : 'Fahrer entfernt'); return; }
     if (a === 'mat-ws') { S.ui.matWs = el.value; render(); return; }
+    if (a === 'honorar-person') { S.ui.honorarPerson = el.value; render(); return; }
+    if (a === 'hz-datum') { S.ui.honorarDatum = el.value; return; }
+    if (a === 'hz-feld') {
+      var hd = { personId: honorarWer() }; hd[el.dataset.k] = el.value;
+      if (el.dataset.art === 'termin') { hd.terminId = el.dataset.id; tun('honorar.zeile', hd); }
+      else {
+        var ex = IS.finde(S.db.honorarExtra, el.dataset.id); if (!ex) return;
+        var neu = { id: ex.id, personId: ex.personId, datum: ex.datum, leistung: ex.leistung, von: ex.von, bis: ex.bis, bundesland: ex.bundesland }; neu[el.dataset.k] = el.value;
+        tun('honorar.extra', neu);
+      }
+      return;
+    }
+    if (a === 'hz-note') { var nd = { personId: honorarWer(), monat: S.ui.honorarMonat, gruppe: el.dataset.g }; nd[el.dataset.k] = el.value; tun('honorar.note', nd); return; }
     if (a === 'tab-status') { S.ui.tabFilter = S.ui.tabFilter || {}; S.ui.tabFilter.status = el.value; render(); return; }
     if (a === 'datei-wahl') {
       var dateien = Array.prototype.slice.call(el.files || []);
