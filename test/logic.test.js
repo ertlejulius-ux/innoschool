@@ -302,3 +302,23 @@ test('Honorarnote: Steiermark und Marketing getrennt, Zeiten inkl. Fahrt, eigene
   const pdf = Buffer.from(HP.erstellen(IS.honorarnoten(db, 'lis', '2027-01', jetzt0), '2027-01-27')).toString('latin1');
   assert.ok(pdf.startsWith('%PDF-') && pdf.includes('/Count 2') && pdf.includes('(31540)') && pdf.includes('(Lisa)') && pdf.includes('/Prev '));
 });
+
+test('Absagen/Reaktivieren nur einmal (keine doppelten Mitteilungen); Demo-Daten laden fehlerfrei', () => {
+  let { db, id } = neuerTermin(basis(), { sofortFrei: true });
+  db = run(db, 'lis', 'termin.zusagen', { id }).db;
+  assert.throws(() => run(db, 'flo', 'termin.reaktivieren', { id }), /nicht abgesagt/);
+  db = run(db, 'flo', 'termin.absagen', { id }).db;
+  const n = db.mitteilungen.filter((m) => m.art === 'abgesagt').length;
+  assert.throws(() => run(db, 'flo', 'termin.absagen', { id }), /schon abgesagt/);
+  assert.strictEqual(db.mitteilungen.filter((m) => m.art === 'abgesagt').length, n);
+  db = run(db, 'flo', 'termin.reaktivieren', { id }).db;
+  assert.strictEqual(IS.finde(db.termine, id).status, 'geplant');
+  // demo.js (läuft nur im Browser) muss sich laden lassen und gültige Daten liefern
+  const vm = require('vm'), fs = require('fs');
+  const ctx = vm.createContext({ IS });
+  vm.runInContext(fs.readFileSync(__dirname + '/../src/demo.js', 'utf8') + ';this.DEMO = DEMO;', ctx);
+  const demo = ctx.DEMO.beispiel(Date.now());
+  assert.ok(demo.termine.length >= 8 && demo.workshops.length === IS.WORKSHOP_VORLAGEN.length);
+  const k = demo.personen.find((p) => p.rolle === 'koordination');
+  assert.ok(IS.ausfuehren(demo, 'termin.freigeben', { id: 't4' }, { wer: k.id, jetzt: Date.now() }).db);
+});

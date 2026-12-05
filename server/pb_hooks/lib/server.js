@@ -293,7 +293,7 @@ function manifest(e) {
 function textZuHtml(text, link) {
   var sicher = String(text || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   return '<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#14171D;max-width:560px">' + sicher.replace(/\n/g, '<br>') +
-    (link ? '<p style="margin:22px 0"><a href="' + link + '" style="background:#1D5FD1;color:#fff;padding:11px 18px;border-radius:10px;text-decoration:none;font-weight:bold">In der App öffnen</a></p>' : '') +
+    (link ? '<p style="margin:22px 0"><a href="' + link + '" style="background:#0D6970;color:#fff;padding:11px 18px;border-radius:10px;text-decoration:none;font-weight:bold">In der App öffnen</a></p>' : '') +
     '<p style="color:#5E6573;font-size:12px;margin-top:26px">Automatische Nachricht der InnoSchool-Einsatzplanung.</p></div>';
 }
 function linkFuer(m) { return appUrl() + '/' + (m.terminId ? '#/t/' + m.terminId : m.art === 'honorar' ? '#/honorar' : '#/mitteilungen'); }
@@ -382,6 +382,7 @@ function adminKommando(email, pw, name) {
   email = String(email || '').trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Bitte eine gültige E-Mail-Adresse angeben.');
   if (String(pw || '').length < 8) throw new Error('Das Passwort braucht mindestens 8 Zeichen.');
+  try { $app.findCollectionByNameOrId('daten'); } catch (e) { throw new Error('Die Datenbank ist noch nicht eingerichtet. Bitte zuerst die App starten (sudo bash scripts/install.sh bzw. docker compose up -d).'); }
   var person = null;
   $app.runInTransaction(function (tx) {
     var db = ladeDb(tx);

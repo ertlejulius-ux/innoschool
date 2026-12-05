@@ -487,6 +487,7 @@ var IS = (function () {
   AKTIONEN['termin.absagen'] = function (T, d) {
     nurKoord(T);
     var t = termin(T, d.id);
+    if (t.status === 'abgesagt') throw Fehler('Der Termin ist schon abgesagt.');
     t.status = 'abgesagt';
     protokoll(T, 'Termin abgesagt' + (d.grund ? ': ' + text(d.grund, 300) : ''), t.id);
     t.teilnehmer.forEach(function (x) { if (x.personId !== T.wer) melde(T, x.personId, 'Termin abgesagt', terminTitel(T.db, t) + ', ' + datumKurz(t.datum) + (d.grund ? '\n' + text(d.grund, 300) : ''), t.id, 'abgesagt'); });
@@ -496,6 +497,7 @@ var IS = (function () {
   AKTIONEN['termin.reaktivieren'] = function (T, d) {
     nurKoord(T);
     var t = termin(T, d.id);
+    if (t.status !== 'abgesagt') throw Fehler('Der Termin ist nicht abgesagt.');
     t.status = 'geplant';
     protokoll(T, 'Termin wieder aktiviert', t.id);
     t.teilnehmer.forEach(function (x) { melde(T, x.personId, 'Termin findet doch statt', terminKurz(T.db, t).split('\nNoch')[0], t.id, 'aenderung'); });

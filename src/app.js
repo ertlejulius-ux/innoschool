@@ -193,7 +193,9 @@
     function fallback() { var ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); toast('Kopiert', 'ok'); } catch (e) { toast('Bitte manuell kopieren', 'fehler'); } ta.remove(); }
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function () { toast('Kopiert', 'ok'); }, fallback); else fallback();
   }
-  function oeffne(url) { var w = window.open(url, '_blank', 'noopener'); if (!w) location.href = url; }
+  // Neues Fenster/Tab; nur wenn der Browser das blockiert, in diesem Tab öffnen.
+  // (Mit dem Fenster-Merkmal 'noopener' liefert window.open immer null – dann wurde die App zusätzlich umgeleitet.)
+  function oeffne(url) { var w = window.open(url, '_blank'); if (w) { try { w.opener = null; } catch (e) { /* egal */ } } else location.href = url; }
 
   /* ---------- Routen ---------- */
   function route() { var r = (location.hash || '').replace(/^#\/?/, '').split('/'); return { name: r[0] || '', id: r[1] || '' }; }
@@ -268,7 +270,7 @@
     return { titel: 'Meine Einsätze', html: html };
   };
   function einsatzKarte(t) {
-    var f = t.fahrerId && IS.person(S.db, t.fahrerId), kollegen = t.teilnehmer.filter(function (x) { return x.personId !== S.wer; }).map(function (x) { var p = IS.person(S.db, x.personId); return p ? p.name : ''; });
+    var f = t.fahrerId && IS.person(S.db, t.fahrerId), kollegen = t.teilnehmer.filter(function (x) { return x.personId !== S.wer; }).map(function (x) { return IS.name(S.db, x.personId); });
     var fahrer = '';
     if (t.auto !== 'kein') fahrer = '<div class="zeile">' + ik('auto') + '<span><strong>' + h(IS.AUTOS[t.auto]) + '</strong> · ' + (f ? (f.id === S.wer ? 'Du fährst' : h(f.name) + ' fährt') : '<span class="warn-text">Fahrer noch offen</span>') + '</span>' +
       (!f ? '<button class="btn klein" data-a="ich-fahre" data-id="' + t.id + '">' + ik('lenkrad') + 'Ich fahre</button>' : '') + '</div>';
@@ -311,7 +313,7 @@
       html += '<div class="eintragen"><select id="eintragen-wer" aria-label="Person eintragen"><option value="">Person eintragen …</option>' + opts + '</select><button class="btn" data-a="eintragen" data-id="' + t.id + '">Eintragen</button></div><p class="leise klein">Für mündliche Zusagen. Die Person bekommt eine Mitteilung.</p>';
     }
     if (t.teilnehmer.length && ph !== 'vorbei' && ph !== 'abgesagt') {
-      if (k) html += '<label class="feld kompakt"><span>Lead (Leitung des Workshops)</span><select data-a="lead-wahl" data-id="' + t.id + '"><option value="">– offen –</option>' + t.teilnehmer.map(function (x) { var p = IS.person(S.db, x.personId); return '<option value="' + x.personId + '"' + (t.leadId === x.personId ? ' selected' : '') + '>' + h(p ? p.name : '') + '</option>'; }).join('') + '</select></label>';
+      if (k) html += '<label class="feld kompakt"><span>Lead (Leitung des Workshops)</span><select data-a="lead-wahl" data-id="' + t.id + '"><option value="">– offen –</option>' + t.teilnehmer.map(function (x) { var p = IS.person(S.db, x.personId); return '<option value="' + x.personId + '"' + (t.leadId === x.personId ? ' selected' : '') + '>' + h(p ? p.name : IS.name(S.db, x.personId)) + '</option>'; }).join('') + '</select></label>';
       else if (istDabei && !t.leadId) html += '<button class="btn klein" data-a="ich-lead" data-id="' + t.id + '">' + ik('stern') + 'Ich übernehme die Leitung</button>';
     }
     if (istDabei && ph !== 'vorbei' && ph !== 'abgesagt') html += '<button class="btn link-btn rot-text" data-a="abmelden" data-id="' + t.id + '">Ich kann doch nicht</button>';
@@ -321,7 +323,7 @@
     if (t.auto !== 'kein') {
       var f = t.fahrerId && IS.person(S.db, t.fahrerId);
       html += '<section class="karte"><div class="karte-kopf"><h3>Auto</h3></div><div class="zeile">' + ik('auto') + '<span><strong>' + h(IS.AUTOS[t.auto]) + '</strong>' + (t.autoVon ? ' · reserviert ' + h(t.autoVon + '–' + (t.autoBis || '')) : '') + '<br>' + (f ? 'Fahrer: ' + h(f.name) : '<span class="warn-text">Fahrer noch offen</span>') + '</span></div>';
-      if (k && t.teilnehmer.length && ph !== 'vorbei') html += '<label class="feld kompakt"><span>Fahrer festlegen</span><select data-a="fahrer-wahl" data-id="' + t.id + '"><option value="">– offen –</option>' + t.teilnehmer.map(function (x) { var p = IS.person(S.db, x.personId); return '<option value="' + x.personId + '"' + (t.fahrerId === x.personId ? ' selected' : '') + '>' + h(p.name) + '</option>'; }).join('') + '</select></label>';
+      if (k && t.teilnehmer.length && ph !== 'vorbei') html += '<label class="feld kompakt"><span>Fahrer festlegen</span><select data-a="fahrer-wahl" data-id="' + t.id + '"><option value="">– offen –</option>' + t.teilnehmer.map(function (x) { var p = IS.person(S.db, x.personId); return '<option value="' + x.personId + '"' + (t.fahrerId === x.personId ? ' selected' : '') + '>' + h(p ? p.name : IS.name(S.db, x.personId)) + '</option>'; }).join('') + '</select></label>';
       else if (istDabei && !f) html += '<button class="btn" data-a="ich-fahre" data-id="' + t.id + '">' + ik('lenkrad') + 'Ich fahre</button>';
       else if (istDabei && f && f.id === S.wer) html += '<button class="btn link-btn" data-a="nicht-fahren" data-id="' + t.id + '">Doch nicht fahren</button>';
       html += '</section>';
@@ -1189,7 +1191,6 @@
   A['link-hinzu'] = function (el) { dialog('Link hinzufügen', '<form class="formular" data-f="link"><input type="hidden" name="id" value="' + el.dataset.id + '"><label class="feld"><span>Adresse</span><input name="link" type="url" required placeholder="https://…"></label><label class="feld"><span>Bezeichnung (optional)</span><input name="titel" placeholder="z. B. Google-Drive-Ordner"></label><div class="knoepfe"><button class="btn blau" type="submit">Hinzufügen</button></div></form>'); };
   A['datei-laden'] = function (el) {
     var x = dateiVersion(el.dataset.id, el.dataset.d, el.dataset.v); if (!x) return;
-    var fenster = x.d.link ? null : null;
     dateiUrl(x, true).then(function (url) {
       if (x.d.link) { oeffne(url); return; }
       var a = document.createElement('a'); a.href = url; a.download = x.d.name; document.body.appendChild(a); a.click(); a.remove();
@@ -1523,9 +1524,11 @@
     document.addEventListener(typ, function (e) { var z = e.target.closest && e.target.closest('.ablage'); if (z) { e.preventDefault(); z.classList.add('drueber'); } });
   });
   document.addEventListener('dragleave', function (e) { var z = e.target.closest && e.target.closest('.ablage'); if (z && !z.contains(e.relatedTarget)) z.classList.remove('drueber'); });
+  // Dateien, die daneben fallen gelassen werden, würde der Browser sonst öffnen und die App verlassen
+  document.addEventListener('dragover', function (e) { if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0) e.preventDefault(); });
   document.addEventListener('drop', function (e) {
     var z = e.target.closest && e.target.closest('.ablage');
-    if (!z) return;
+    if (!z) { if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) e.preventDefault(); return; }
     e.preventDefault(); z.classList.remove('drueber');
     var dateien = Array.prototype.slice.call((e.dataTransfer && e.dataTransfer.files) || []);
     if (z.dataset.material) hochladen(z.dataset.material, dateien);
