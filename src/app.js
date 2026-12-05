@@ -285,7 +285,7 @@
     var t = IS.finde(S.db.termine, r.id);
     if (!t) return { titel: 'Termin', zurueck: true, html: leer('warn', 'Termin nicht gefunden', 'Vielleicht wurde er gelöscht.') };
     var j = jetzt(), ph = IS.phase(t, j), b = IS.besetzung(t), k = koord(), istDabei = IS.dabei(t, S.wer);
-    var html = '<section class="karte detail-kopf">' + datumBlock(t) + '<div><h2>' + h(IS.workshopName(S.db, t)) + '</h2><p>' + h(IS.datumLang(t.datum)) + ' · ' + h(t.beginn + '–' + t.ende) + '</p>' + pill(t) + '</div></section>';
+    var html = '<section class="karte detail-kopf">' + datumBlock(t) + '<div><h2>' + h(IS.workshopName(S.db, t)) + '</h2>' + (t.variante ? '<p class="leise klein">Schwerpunkt: ' + h(t.variante) + '</p>' : '') + '<p>' + h(IS.datumLang(t.datum)) + ' · ' + h(t.beginn + '–' + t.ende) + '</p>' + pill(t) + '</div></section>';
 
     // Hauptaktion
     if (ph === 'vorrecht') html += '<div class="info-band lila">' + ik('stern') + '<span>Vorrecht der Koordination bis <strong>' + h(IS.wannText(t.vorrechtBis)) + '</strong> (' + h(relativ(t.vorrechtBis)) + '). Danach bekommen alle automatisch eine Mitteilung.</span>' + (k ? '<button class="btn klein" data-a="freigeben" data-id="' + t.id + '">Jetzt für alle öffnen</button>' : '') + '</div>';
@@ -331,12 +331,14 @@
       (t.treffpunkt ? '<div class="zeile">' + ik('uhr') + '<span>Treffpunkt: ' + h(t.treffpunkt) + '</span></div>' : '') +
       (t.notiz ? '<div class="notiz">' + h(t.notiz) + '</div>' : '') + '</section>';
 
+    var wsInfo = IS.finde(S.db.workshops, t.workshopId);
     if (t.ablauf && t.ablauf.length) {
       var zp = IS.ablaufZeiten(t), auf = t.aufbau || 0, startMs = IS.lokalMs('2000-01-01', t.beginn);
       html += '<section class="karte"><div class="karte-kopf"><h3>Ablauf</h3><span class="leise klein">' + h(t.beginn + '–' + t.ende) + '</span></div><ol class="zeitplan">' +
         (auf ? '<li class="rand"><span class="zp-zeit">' + IS.zeitVon(startMs - auf * 60000) + '</span><span>Aufbau & Technik-Check</span><span class="zp-dauer">' + auf + ' Min.</span></li>' : '') +
         zp.map(function (z) { return '<li class="' + (z.pause ? 'pause' : '') + '"><span class="zp-zeit">' + z.von + '</span><span>' + h(z.titel) + '</span><span class="zp-dauer">' + z.dauer + ' Min.</span></li>'; }).join('') +
-        '<li class="rand"><span class="zp-zeit">' + (zp.length ? zp[zp.length - 1].bis : t.ende) + '</span><span>Ende · Abbau</span><span class="zp-dauer"></span></li></ol></section>';
+        '<li class="rand"><span class="zp-zeit">' + (zp.length ? zp[zp.length - 1].bis : t.ende) + '</span><span>Ende · Abbau</span><span class="zp-dauer"></span></li></ol>' +
+        (wsInfo && wsInfo.beschreibung ? '<p class="leise klein ws-hinweis">' + h(wsInfo.beschreibung) + '</p>' : '') + '</section>';
     }
     if (t.packliste) html += '<section class="karte"><div class="karte-kopf"><h3>Packliste</h3></div><div class="notiz blau-notiz">' + h(t.packliste) + '</div></section>';
     // Material zum Workshop
@@ -484,6 +486,7 @@
       S.db.workshops.map(function (w) { return '<option value="' + w.id + '"' + (t.workshopId === w.id ? ' selected' : '') + '>' + h(w.name) + '</option>'; }).join('') +
       '<option value="_frei"' + (frei && !t.workshopId ? ' selected' : '') + '>Anderer Workshop …</option></select></label>' +
       '<label class="feld' + (frei && !t.workshopId ? '' : ' versteckt') + '" id="ws-frei"><span>Name des Workshops</span><input name="workshopText" value="' + h(t.workshopText || '') + '"></label>' +
+      schwerpunktFeld(IS.finde(S.db.workshops, t.workshopId), t.variante) +
       '<label class="feld"><span>Schule</span><select name="schuleId" data-a="schule-wahl"><option value="">Bitte wählen …</option>' +
       S.db.schulen.map(function (s) { return '<option value="' + s.id + '"' + (t.schuleId === s.id ? ' selected' : '') + '>' + h(s.name) + '</option>'; }).join('') +
       '<option value="_frei"' + (frei && !t.schuleId ? ' selected' : '') + '>Andere Schule …</option></select></label>' +
@@ -512,13 +515,22 @@
     return { titel: neu ? 'Neuer Termin' : 'Termin bearbeiten', zurueck: true, html: html };
   }
 
+  function schwerpunktOptionen(w, wahl) {
+    var l = IS.schwerpunkte(w), da = l.some(function (x) { return x.name === wahl; });
+    return l.map(function (x, i) { var sel = da ? x.name === wahl : i === 0; return '<option value="' + h(x.name) + '"' + (sel ? ' selected' : '') + '>' + h(x.name || 'Standard') + '</option>'; }).join('');
+  }
+  function schwerpunktFeld(w, wahl) {
+    var opt = schwerpunktOptionen(w, wahl);
+    return '<label class="feld' + (opt ? '' : ' versteckt') + '" id="ws-schwerpunkt"><span>Schwerpunkt</span><select name="variante" data-a="schwerpunkt-wahl">' + opt + '</select></label>';
+  }
   function ablaufZeileHtml(x) {
     return '<div class="ablauf-zeile' + (x.pause ? ' pause' : '') + '" data-fest="' + (x.fest ? 1 : 0) + '"><span class="ab-zeit"></span>' +
       '<input class="ab-dauer" inputmode="numeric" value="' + h(x.dauer) + '" aria-label="Minuten"><span class="ab-min">Min.</span>' +
       '<input class="ab-titel" value="' + h(x.titel) + '" aria-label="Phase"><button type="button" class="icon-btn" data-a="ablauf-weg" aria-label="Phase entfernen">' + ik('x') + '</button></div>';
   }
   function ablaufFeld(t, neu) {
-    var liste = t.ablauf && t.ablauf.length ? t.ablauf : (t.beginn && t.ende ? IS.ablaufVorschlag(IS.finde(S.db.workshops, t.workshopId), t.beginn, t.ende) : []);
+    var wsT = IS.finde(S.db.workshops, t.workshopId), vT = t.variante || ((IS.schwerpunkte(wsT)[0] || {}).name || '');
+    var liste = t.ablauf && t.ablauf.length ? t.ablauf : (t.beginn && t.ende ? IS.ablaufVorschlag(wsT, t.beginn, t.ende, vT) : []);
     var auto = !(t.ablauf && t.ablauf.length) || (neu && !t.id && !(S.ui.vorlage && S.ui.vorlage.ablauf));
     return '<details class="unterteil ablauf-feld" open><summary>Ablauf / Zeitplan <span class="leise klein" id="ablauf-summe"></span></summary>' +
       '<p class="leise klein">Vorschlag passend zu Workshop und Dauer. Minuten oder Bezeichnung ändern, Phasen hinzufügen oder entfernen – die Uhrzeiten rechnen sich mit.</p>' +
@@ -544,7 +556,7 @@
     var liste = f.querySelector('#ablauf-liste'); if (!liste) return;
     var w = IS.finde(S.db.workshops, f.workshopId.value), min = ablaufMinuten(f);
     if (!min) return;
-    liste.innerHTML = IS.ablaufVorschlag(w, f.beginn.value, f.ende.value).map(ablaufZeileHtml).join('');
+    liste.innerHTML = IS.ablaufVorschlag(w, f.beginn.value, f.ende.value, f.variante ? f.variante.value : '').map(ablaufZeileHtml).join('');
     liste.dataset.auto = '1';
     ablaufAktualisieren(f);
   }
@@ -603,8 +615,11 @@
       html += '<div class="abschnitt-zeile"><p class="einleitung">Beim Anlegen eines Termins werden Adresse und Ansprechperson übernommen.</p><button class="btn blau" data-a="schule-neu">' + ik('plus') + 'Schule</button></div><div class="karte liste">' +
         (S.db.schulen.length ? S.db.schulen.map(function (s) { return '<button class="listen-zeile" data-a="schule-edit" data-id="' + s.id + '"><span class="av eckig">' + ik('schule') + '</span><span class="lz-text"><strong>' + h(s.name) + '</strong><span class="leise klein">' + h(s.kontaktName || 'Keine Ansprechperson') + (s.adresse ? ' · ' + h(s.adresse) : '') + '</span></span><span class="pfeil">›</span></button>'; }).join('') : '<p class="leise pad">Noch keine Schulen.</p>') + '</div>';
     } else {
-      html += '<div class="abschnitt-zeile"><p class="einleitung">Dauer und Personenzahl werden beim neuen Termin vorgeschlagen.</p><button class="btn blau" data-a="workshop-neu">' + ik('plus') + 'Workshop</button></div><div class="karte liste">' +
-        (S.db.workshops.length ? S.db.workshops.map(function (w) { return '<button class="listen-zeile" data-a="workshop-edit" data-id="' + w.id + '"><span class="av eckig">' + ik('stern') + '</span><span class="lz-text"><strong>' + h(w.name) + '</strong><span class="leise klein">' + Math.round(w.dauer / 6) / 10 + ' Std · ' + w.bedarf + ' Personen</span></span><span class="pfeil">›</span></button>'; }).join('') : '<p class="leise pad">Noch keine Workshops.</p>') + '</div>';
+      var fehlt = IS.fehlendeVorlagen(S.db);
+      html += '<div class="abschnitt-zeile"><p class="einleitung">Dauer, Personenzahl, Ablauf und Packliste werden beim neuen Termin vorgeschlagen.</p><button class="btn blau" data-a="workshop-neu">' + ik('plus') + 'Workshop</button></div>' +
+        (fehlt.length ? '<div class="info-band">' + ik('stern') + '<span><strong>' + (fehlt.length === IS.WORKSHOP_VORLAGEN.length ? 'Eure Workshops aus den Folien übernehmen?' : fehlt.length + (fehlt.length === 1 ? ' Workshop' : ' Workshops') + ' aus den Folien noch nicht in der Liste') + '</strong><br><span class="leise klein">' + h(fehlt.map(function (v) { return v.name; }).join(', ')) + ' – jeweils mit Ablauf und Packliste. Bestehende Workshops bleiben unverändert.</span></span><button class="btn blau klein" data-a="vorlagen-uebernehmen">Übernehmen</button></div>' : '') +
+        '<div class="karte liste">' +
+        (S.db.workshops.length ? S.db.workshops.map(function (w) { return '<button class="listen-zeile" data-a="workshop-edit" data-id="' + w.id + '"><span class="av eckig">' + ik('stern') + '</span><span class="lz-text"><strong>' + h(w.name) + '</strong><span class="leise klein">' + Math.round(w.dauer / 6) / 10 + ' Std · ' + w.bedarf + ' Personen' + (w.varianten && w.varianten.length ? ' · ' + IS.schwerpunkte(w).length + ' Schwerpunkte' : (w.ablauf && w.ablauf.length ? ' · ' + w.ablauf.length + ' Phasen' : '')) + '</span></span><span class="pfeil">›</span></button>'; }).join('') : '<p class="leise pad">Noch keine Workshops.</p>') + '</div>';
     }
     return { titel: 'Schulen & Workshops', zurueck: true, html: html };
   };
@@ -1050,6 +1065,7 @@
   A['link-neu'] = function (el) { frage('Neuen Link erzeugen?', 'Der alte Link funktioniert dann nicht mehr. Auf Geräten, die schon verbunden sind, muss der neue Link einmal geöffnet werden.', 'Neuen Link erzeugen', true).then(function (ok) { if (ok) tun('person.neuerLink', { id: el.dataset.id }, 'Neuer Link erstellt. Jetzt verschicken.'); }); };
   A['schule-neu'] = function () { dialog('Neue Schule', schuleFormular({})); };
   A['schule-edit'] = function (el) { dialog('Schule bearbeiten', schuleFormular(IS.finde(S.db.schulen, el.dataset.id))); };
+  A['vorlagen-uebernehmen'] = function () { tun('workshop.vorlagen', {}).then(function (r) { if (r && r.neu) toast(r.neu === 1 ? '1 Workshop übernommen' : r.neu + ' Workshops übernommen', 'ok'); }); };
   A['workshop-neu'] = function () { dialog('Neuer Workshop', workshopFormular({ dauer: 180, bedarf: 2 })); };
   A['workshop-edit'] = function (el) { dialog('Workshop bearbeiten', workshopFormular(IS.finde(S.db.workshops, el.dataset.id))); };
   A['listen-loeschen'] = function (el) { var art = el.dataset.v; frage('Löschen?', 'Bestehende Termine behalten den Namen.', 'Löschen', true).then(function (ok) { if (ok) tun(art + '.loeschen', { id: el.dataset.id }, 'Gelöscht').then(function (r) { if (r) schliessen(); }); }); };
@@ -1182,9 +1198,9 @@
   function workshopFormular(w) {
     return '<form class="formular" data-f="workshop">' + (w.id ? '<input type="hidden" name="id" value="' + w.id + '">' : '') +
       '<label class="feld"><span>Name</span><input name="name" required value="' + h(w.name || '') + '"></label><div class="reihe"><label class="feld"><span>Dauer (Minuten)</span><input name="dauer" inputmode="numeric" value="' + h(w.dauer) + '"></label><label class="feld"><span>Personen</span><input name="bedarf" inputmode="numeric" value="' + h(w.bedarf) + '"></label></div>' +
-      '<label class="feld"><span>Standard-Ablauf – eine Zeile pro Phase: Minuten und Bezeichnung</span><textarea name="ablaufText" rows="7" placeholder="10 Begrüßung&#10;20 Input&#10;40 Gruppenarbeit&#10;15 Pause&#10;40 Umsetzung&#10;10 Feedback">' + h(IS.ablaufAlsText(w.ablauf)) + '</textarea></label>' +
-      '<p class="leise klein" style="margin-top:-6px">Wird bei neuen Terminen an die tatsächliche Dauer angepasst. Begrüßung, Pausen und Abschluss bleiben gleich lang. Leer lassen = allgemeiner Vorschlag.</p>' +
-      '<label class="feld"><span>Packliste (wird bei neuen Terminen vorgeschlagen)</span><textarea name="packliste" rows="2">' + h(w.packliste || '') + '</textarea></label>' +
+      '<label class="feld"><span>Ablauf – eine Zeile pro Phase: Minuten und Bezeichnung</span><textarea name="ablaufText" rows="' + (w.varianten && w.varianten.length ? 16 : 10) + '" placeholder="10 Begrüßung&#10;20 Input&#10;40 Gruppenarbeit&#10;15 Pause&#10;40 Umsetzung&#10;10 Feedback">' + h(IS.workshopAblaufAlsText(w)) + '</textarea></label>' +
+      '<p class="leise klein" style="margin-top:-6px">Wird bei neuen Terminen an die tatsächliche Dauer angepasst. Begrüßung, Pausen und Abschluss bleiben gleich lang. Mehrere Schwerpunkte: jeweils eine Zeile <strong># Name</strong> darüber, dann kann man beim Termin wählen. Leer lassen = allgemeiner Vorschlag.</p>' +
+      '<label class="feld"><span>Packliste (wird bei neuen Terminen vorgeschlagen)</span><textarea name="packliste" rows="3">' + h(w.packliste || '') + '</textarea></label>' +
       '<label class="feld"><span>Beschreibung</span><textarea name="beschreibung" rows="2">' + h(w.beschreibung || '') + '</textarea></label><div class="knoepfe">' + (w.id ? '<button type="button" class="btn rot-text" data-a="listen-loeschen" data-v="workshop" data-id="' + w.id + '">Löschen</button>' : '') + '<button class="btn blau" type="submit">Speichern</button></div></form>';
   }
   function projektFormular(p) {
@@ -1341,7 +1357,14 @@
         if (!f.packliste.value || f.packliste.dataset.auto === '1') { f.packliste.value = w.packliste || ''; f.packliste.dataset.auto = '1'; }
         if (f.beginn.value) { var ende = IS.lokalMs('2000-01-01', f.beginn.value) + w.dauer * 60000; f.ende.value = IS.zeitVon(ende); }
       }
+      var sp = document.getElementById('ws-schwerpunkt'), spOpt = schwerpunktOptionen(w, '');
+      f.variante.innerHTML = spOpt; sp.classList.toggle('versteckt', !spOpt);
       var alw = f.querySelector('#ablauf-liste'); if (alw && alw.dataset.auto === '1') ablaufNeu(f);
+      return;
+    }
+    if (a === 'schwerpunkt-wahl') {
+      // bewusst gewählt: Ablauf immer neu vorschlagen
+      if (ablaufMinuten(el.form)) ablaufNeu(el.form);
       return;
     }
     if (a === 'schule-wahl') {

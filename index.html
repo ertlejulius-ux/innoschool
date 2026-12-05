@@ -507,6 +507,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .zeitplan li.pause span:nth-child(2) { color: var(--text-2); font-style: italic; }
 .zeitplan li.rand { color: var(--text-3); }
 .zeitplan li.rand span { color: var(--text-3); }
+.ws-hinweis { margin: 10px 0 0; }
 
 </style>
 </head>
@@ -602,9 +603,11 @@ var IS = (function () {
     }
     return l;
   }
-  function ablaufVorschlag(workshop, beginn, ende) {
+  function ablaufVorschlag(workshop, beginn, ende, variante) {
     var min = istZeit(beginn) && istZeit(ende) ? (lokalMs('2000-01-01', ende) - lokalMs('2000-01-01', beginn)) / 60000 : (workshop && workshop.dauer) || 120;
-    var vorlage = workshop && workshop.ablauf && workshop.ablauf.length ? workshop.ablauf : generischerAblauf(min);
+    var gewaehlt = null;
+    if (workshop && variante) (workshop.varianten || []).forEach(function (x) { if (x.name === variante) gewaehlt = x.ablauf; });
+    var vorlage = gewaehlt && gewaehlt.length ? gewaehlt : workshop && workshop.ablauf && workshop.ablauf.length ? workshop.ablauf : generischerAblauf(min);
     return ablaufAnpassen(vorlage, min);
   }
   // Text „15 Begrüßung“ je Zeile ↔ Liste
@@ -632,6 +635,77 @@ var IS = (function () {
     var start = lokalMs('2000-01-01', t.beginn), out = [];
     (t.ablauf || []).forEach(function (x) { out.push({ von: zeitVon(start), bis: zeitVon(start + x.dauer * 60000), titel: x.titel, dauer: x.dauer, pause: x.pause }); start += x.dauer * 60000; });
     return out;
+  }
+
+  /* ---------- Workshop-Vorlagen (aus den InnoSchool-Folien 2026) ---------- */
+  // Abschnitte mit „# Name“ sind Schwerpunkte (Varianten), zwischen denen man beim Termin wählt.
+  var WORKSHOP_VORLAGEN = [
+    { key: 'is-000', name: 'Ideenfindung (Muster-Workshop)', dauer: 150, bedarf: 2,
+      beschreibung: 'Allgemeiner Kreativ-Workshop (KREA) mit 6-3-5. Folien: 000 Musterideenfindung Workshop.',
+      packliste: '6-3-5-Bögen, Flipchart-Papier (1 pro Gruppe), Flip-Marker für die Punktebewertung, Laptop + Adapter, Sackerl aufgefüllt',
+      text: '10 Begrüßung & Vorstellung\n20 Theorie: Innovation, Kreativität, Killerphrasen, vier goldene Regeln\n15 Warm-up: Kerzen-Rätsel\n35 Ideenfindung mit 6-3-5 (6 Runden à 5 Min.)\n15 Pause\n15 Punktebewertung (Dotmocracy) – Top 3 wählen\n20 Konzept am Flipchart: Name, Skizze, Zielgruppe, USP\n15 Ideenpräsentation (max. 5 Min. pro Gruppe)\n5 Abschluss & Studium an der FH CAMPUS 02' },
+    { key: 'is-001', name: 'Junior Company Ideation', dauer: 180, bedarf: 2,
+      beschreibung: 'Ideenfindung für die Junior Company: realistisch, in wenigen Wochen umsetzbar, verkaufbar, einzigartig. Folien: 001 Junior Company-Ideation 2026 (auch auf Englisch).',
+      packliste: '4 Flipcharts für Brainwalking + 1 pro Gruppe, Flip-Marker, leere Moderationskärtchen, Re:Frame-Karten (falls vorhanden), Kahoot „Innoschool Workshop“, Belohnung (Campus-Marker oder Süßes), Laptop + Adapter, Sackerl aufgefüllt',
+      text: '10 Begrüßung & Junior Company vorstellen\n20 Theorie: Innovation, Kreativität, Killerphrasen (mit Kahoot)\n10 Warm-up: Farbwörter (optional Re:Frame-Karten)\n5 Was eine Junior-Company-Idee braucht\n30 Ideenfindung 1 – Brainwalking (4 Stationen)\n30 Ideenfindung 2 – Methode à la Karten\n10 Pause\n15 Clustern & bewerten (3 Punkte pro Person)\n25 Konzept am Flipchart: Name, Skizze, Eigenschaften, Zielgruppe, USP\n20 Ideenpräsentation (max. 5 Min. pro Gruppe)\n5 Abschluss & Studium an der FH CAMPUS 02' },
+    { key: 'is-002', name: 'Junior Company Weiterentwicklung', dauer: 180, bedarf: 2,
+      beschreibung: 'Zweiter Termin mit derselben Klasse (Ideation Advanced): die Idee steht schon und wird weiterentwickelt. Theorie-Folien nur zeigen, wenn die Klasse den ersten Teil nicht hatte. Folien: 002 Junior Company – Weiterentwicklung.',
+      packliste: 'Flipchart-Papier, Flip-Marker, Blätter & Stifte, SCAMPER-Vorlage, Ideensteckbriefe, Brainstorming Cards (Crazy Questions), Vorlage Morphologische Matrix, Handy zum Abfotografieren, Sackerl aufgefüllt',
+      text: '# Produkt weiterentwickeln\n10 Begrüßung & Ziel des Tages\n15 Elevator Pitch reloaded (60 Sek. pro Team + Mini-Feedback)\n10 Killerphrasen-Runde: Einwände vorwegnehmen\n25 Advocatus Diaboli – Kritiker gegen Verkäufer\n35 SCAMPER – Idee gezielt weiterentwickeln\n15 Pause\n25 Ideensteckbrief: Nutzen & Kundenproblem\n15 Optional: Crazy Questions (Brainstorming Cards)\n20 Präsentationen am Flipchart\n10 Feedback & nächste Schritte\n\n# Vision, Mission, Strategie\n10 Begrüßung & Ziel des Tages\n15 Elevator Pitch reloaded + Killerphrasen-Runde\n20 Advocatus Diaboli – Kritiker gegen Verkäufer\n10 Walt-Disney-Methode: Träumer, Realist, Kritiker\n30 Vision (Träumer): Storytelling & Vision Board\n15 Pause\n30 Mission (Realist): Ideensteckbrief & 5–7 To-dos\n25 Strategie (Kritiker): Reverse Brainstorming\n5 Ergebnisse abfotografieren & abspeichern\n15 Präsentationen\n5 Abschluss\n\n# Logo & Marketing\n10 Begrüßung & Ziel des Tages\n15 Elevator Pitch reloaded + Killerphrasen-Runde\n15 Input: Morphologische Matrix (Beispiel Flasche)\n15 Aufwärmen: Krimi mit der Morphologischen Matrix\n45 Morphologische Matrix fürs eigene Produkt & Marketing\n15 Pause\n40 Logo-Entwürfe & Marketing-Ideen\n20 Präsentationen\n5 Abschluss' },
+    { key: 'is-003', name: 'Pitch-Training', dauer: 120, bedarf: 2,
+      beschreibung: 'Inno-Workshop & Pitch-Training: 2-Minuten-Pitch in 6 Bausteinen, am Ende „2 Minuten – 2 Millionen“ vor der Jury. Die letzten 20 Minuten immer für die Pitches freihalten. Folien: 003 Pitch Training.',
+      packliste: 'Moderationskärtchen (6 pro Person), Stoppuhr, Zuckerl/Spielgeld für die Investoren, Handy für Videoaufnahme (optional), Laptop + Adapter',
+      text: '5 Begrüßung & Studium Innovationsmanagement\n5 Was ist ein Pitch? (Elevator Pitch)\n10 Körpersprache, Stimme, Inhalt – gemeinsam üben\n10 Quick-Pitch: 60 Sek. ohne Vorbereitung (wenn Zeit)\n10 Der 2-Minuten-Pitch: 6 Bausteine\n10 Pause\n25 6-Karten-Pitch: schreiben & beste Karten wählen\n5 Tipps & Tricks\n20 Finaler Schliff mit Stoppuhr\n20 „2 Minuten – 2 Millionen“: Pitches vor der Jury' },
+    { key: 'is-005', name: 'Volksschule: NEU kann man lernen', dauer: 120, bedarf: 2,
+      beschreibung: 'Kinder-Workshop „Mit Kreativität zu neuen Ideen“: Kennenlern-Bingo, Querdenk-Übungen und eine eigene Erfindung als Plakat. Folien: 005 KINDER – NEU kann man lernen.',
+      packliste: 'Kennenlern-Bingo-Blätter, 30-Circles-Blätter, rosa und grüne Karten, Flipchart-Papier, Bunt- und Filzstifte, Laptop mit Ton (Film-Einstieg)',
+      text: '5 Begrüßung & Vorstellung\n20 Kennenlern-Bingo\n10 Film-Einstieg & „Wie kann man eine Kartoffel schälen?“\n10 Kreativität & Innovation, Grundregeln, Killerphrasen\n10 Warm-up: Farbwörter, Sehrätsel, 9-Punkte-Querdenken\n5 30 Circles\n15 Pause\n35 Semantische Intuition: Wortkarten kombinieren, Erfindung als Plakat\n10 Ideenpräsentation' },
+    { key: 'is-006', name: 'Diplomarbeit Ideenfindung (Teil 1)', dauer: 180, bedarf: 2,
+      beschreibung: 'Ideenfindung für Abschlussarbeiten (Diplomarbeit/VWA). Brainwalking zu Interessen, Kooperationspartnern, Unterrichtsthemen und Trends. Bei großen Gruppen zu dritt fahren. Folien: 006 Diplomarbeitsworkshop Teil 1.',
+      packliste: '4 Flipcharts für Brainwalking + 1 pro Gruppe, Flip-Marker, Moderationskärtchen, 6-3-5-Bögen, Laptop + Adapter, Sackerl aufgefüllt',
+      text: '10 Begrüßung & Vorstellung\n20 Theorie: Innovation, Kreativität, Killerphrasen, vier goldene Regeln\n30 Ideenfindung 1 – Brainwalking (Interessen, Kooperationspartner, Unterrichtsthemen, Trends)\n35 Ideenfindung 2 – 6-3-5 (6 Runden à 5 Min.)\n15 Pause\n15 Punktebewertung (Dotmocracy) – Top-3-Themen\n30 Visualisierung: Titel, Projektfakten, Kooperationspartner, Logo\n20 Präsentationen\n5 Abschluss & Studium an der FH CAMPUS 02' },
+    { key: 'is-007', name: 'Diplomarbeit Weiterentwicklung (Teil 2)', dauer: 210, bedarf: 2,
+      beschreibung: 'Vertiefung der Abschlussarbeiten: SCAMPER für die eigene Arbeit, Walt-Disney-Methode mit Forschungsfrage und Meilensteinplan, Cross Pitching als Stresstest. Folien: 007 Diplomarbeitsweiterentwicklungsworkshop.',
+      packliste: 'Flipchart-Papier, Flip-Marker, Blätter & Stifte, SCAMPER-Vorlage, Ideensteckbriefe, Vorlage Meilensteinplan, Material fürs Vision Board, Sackerl aufgefüllt',
+      text: '10 Begrüßung & Ziel des Tages\n15 Warm-up: Kerzen-Rätsel & „Tal der Tränen“\n20 Imaginäres Brainstorming\n35 SCAMPER & Ideensteckbrief für die eigene Arbeit\n15 Pause\n10 Walt-Disney-Methode: Träumer, Realist, Kritiker\n25 Träumer: Vision Board\n30 Realist: Forschungsfrage, Meilensteinplan, Aufgaben verteilen\n20 Kritiker: Cross Pitching zwischen zwei Gruppen\n20 Visualisierung & Präsentationen\n10 Feedback & Abschluss' },
+    { key: 'is-ki', name: 'KI-Workshop', dauer: 150, bedarf: 2,
+      beschreibung: '„KI verstehen statt nur benutzen“ (Fabian Köppel): Vortrag mit vielen Live-Vorführungen, 3–4 Unterrichtseinheiten, für die Oberstufe.',
+      packliste: 'Laptop mit Internet, Beamer-Adapter, Hotspot als Reserve',
+      text: '5 Begrüßung & Vorstellung\n20 Was ist KI überhaupt? Geschichte, Sprachmodell, Trainingsdaten\n15 Welche KIs gibt es? Text, Bild, Musik, Video\n25 Richtig benutzen: Prompts, erfundene Fakten erkennen, Quellen prüfen\n10 Pause\n15 Warum ist Gratis-KI gratis?\n30 Live-Demo: Was KI heute schon kann\n20 Risiken & Kontrolle, Fallbeispiel\n10 Wie geht es weiter? & Fragen' }
+  ];
+  function nameSchluessel(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9äöüß]+/g, ''); }
+  // Workshop-Ablauf als Text mit optionalen Abschnitten „# Name“ ↔ { ablauf, varianten }
+  function workshopAblaufAusText(text) {
+    var abschnitte = [{ name: '', zeilen: [] }];
+    String(text || '').split(/\r?\n/).forEach(function (z) {
+      var m = z.trim().match(/^#+\s*(.*)$/);
+      if (m) abschnitte.push({ name: m[1].trim().slice(0, 80) || 'Schwerpunkt ' + abschnitte.length, zeilen: [] });
+      else abschnitte[abschnitte.length - 1].zeilen.push(z);
+    });
+    var standard = ablaufAusText(abschnitte[0].zeilen.join('\n')), varianten = [];
+    abschnitte.slice(1, 9).forEach(function (a) { var l = ablaufAusText(a.zeilen.join('\n')); if (l.length) varianten.push({ name: a.name, ablauf: l }); });
+    return { ablauf: standard.length ? standard : (varianten[0] ? varianten[0].ablauf : []), varianten: varianten, standardEigen: !!standard.length && varianten.length > 0 };
+  }
+  function workshopAblaufAlsText(w) {
+    if (!w) return '';
+    var v = w.varianten || [];
+    if (!v.length) return ablaufAlsText(w.ablauf);
+    return (w.standardEigen ? ablaufAlsText(w.ablauf) + '\n\n' : '') + v.map(function (x) { return '# ' + x.name + '\n' + ablaufAlsText(x.ablauf); }).join('\n\n');
+  }
+  // Auswahl „Schwerpunkt“ beim Termin: [{ name, ablauf }] – leer, wenn es keine gibt
+  function schwerpunkte(w) {
+    var v = (w && w.varianten) || [];
+    if (!v.length) return [];
+    return (w.standardEigen ? [{ name: '', ablauf: w.ablauf }] : []).concat(v);
+  }
+  function vorlageAlsWorkshop(v) {
+    var a = workshopAblaufAusText(v.text);
+    return { id: neueId('w'), vorlage: v.key, name: v.name, dauer: v.dauer, bedarf: v.bedarf, beschreibung: v.beschreibung, packliste: v.packliste, ablauf: a.ablauf, varianten: a.varianten, standardEigen: a.standardEigen };
+  }
+  function fehlendeVorlagen(db) {
+    return WORKSHOP_VORLAGEN.filter(function (v) {
+      return !db.workshops.some(function (w) { return w.vorlage === v.key || nameSchluessel(w.name) === nameSchluessel(v.name); });
+    });
   }
 
   /* ---------- Datenbank ---------- */
@@ -790,6 +864,7 @@ var IS = (function () {
     t.datum = d.datum; t.beginn = d.beginn; t.ende = d.ende; t.bedarf = bedarf;
     t.adresse = text(d.adresse, 200); t.klasse = text(d.klasse, 80);
     t.ort = text(d.ort, 80); t.thema = text(d.thema, 200); t.schueler = text(d.schueler, 20); t.packliste = text(d.packliste, 1000);
+    if (d.variante !== undefined) t.variante = text(d.variante, 80);
     if (d.ablauf !== undefined) t.ablauf = ablaufPruefen(d.ablauf);
     if (d.aufbau !== undefined) { var ab = parseInt(d.aufbau, 10); t.aufbau = ab >= 0 && ab <= 240 ? ab : 30; }
     t.kontaktName = text(d.kontaktName, 100); t.kontaktTel = text(d.kontaktTel, 40); t.kontaktMail = text(d.kontaktMail, 120);
@@ -1079,9 +1154,17 @@ var IS = (function () {
     w.bedarf = bedarf >= 1 && bedarf <= 10 ? bedarf : 2;
     w.beschreibung = text(d.beschreibung, 2000);
     w.packliste = text(d.packliste, 1000);
-    if (d.ablaufText !== undefined) w.ablauf = ablaufAusText(d.ablaufText);
+    if (d.ablaufText !== undefined) { var wa = workshopAblaufAusText(d.ablaufText); w.ablauf = wa.ablauf; w.varianten = wa.varianten; w.standardEigen = wa.standardEigen; }
     if (!d.id) T.db.workshops.push(w);
     return { id: w.id };
+  };
+  // Workshops aus den InnoSchool-Folien übernehmen (nur fehlende, vorhandene bleiben unverändert)
+  AKTIONEN['workshop.vorlagen'] = function (T, d) {
+    nurKoord(T);
+    var neu = fehlendeVorlagen(T.db).filter(function (v) { return !d.keys || d.keys.indexOf(v.key) >= 0; });
+    neu.forEach(function (v) { T.db.workshops.push(vorlageAlsWorkshop(v)); });
+    if (neu.length) protokoll(T, neu.length + (neu.length === 1 ? ' Workshop' : ' Workshops') + ' aus den InnoSchool-Folien übernommen');
+    return { neu: neu.length };
   };
   AKTIONEN['workshop.loeschen'] = function (T, d) {
     nurKoord(T);
@@ -1222,6 +1305,8 @@ var IS = (function () {
   function adminAnlegen(db, name, email, jetzt) {
     db = kopie(db);
     email = text(email, 120).toLowerCase();
+    // Neue Installation: gleich mit den InnoSchool-Workshops starten
+    if (!db.workshops.length && !db.personen.length) WORKSHOP_VORLAGEN.forEach(function (v) { db.workshops.push(vorlageAlsWorkshop(v)); });
     var p = null;
     db.personen.forEach(function (x) { if ((x.email || '').toLowerCase() === email) p = x; });
     if (!p) {
@@ -1371,7 +1456,7 @@ var IS = (function () {
   }
 
   return {
-    neueDb: neueDb, ablaufVorschlag: ablaufVorschlag, ablaufAnpassen: ablaufAnpassen, ablaufAusText: ablaufAusText, ablaufAlsText: ablaufAlsText, ablaufZeiten: ablaufZeiten, generischerAblauf: generischerAblauf, normalisieren: normalisieren, name: name, abwesend: abwesend, kommendeEinsaetze: kommendeEinsaetze, exportDaten: exportDaten, monateZwischen: monateZwischen, adminAnlegen: adminAnlegen, ausfuehren: ausfuehren, zeitlauf: zeitlauf, sichtFuer: sichtFuer, AKTIONEN: AKTIONEN,
+    neueDb: neueDb, WORKSHOP_VORLAGEN: WORKSHOP_VORLAGEN, workshopAblaufAusText: workshopAblaufAusText, workshopAblaufAlsText: workshopAblaufAlsText, schwerpunkte: schwerpunkte, vorlageAlsWorkshop: vorlageAlsWorkshop, fehlendeVorlagen: fehlendeVorlagen, ablaufVorschlag: ablaufVorschlag, ablaufAnpassen: ablaufAnpassen, ablaufAusText: ablaufAusText, ablaufAlsText: ablaufAlsText, ablaufZeiten: ablaufZeiten, generischerAblauf: generischerAblauf, normalisieren: normalisieren, name: name, abwesend: abwesend, kommendeEinsaetze: kommendeEinsaetze, exportDaten: exportDaten, monateZwischen: monateZwischen, adminAnlegen: adminAnlegen, ausfuehren: ausfuehren, zeitlauf: zeitlauf, sichtFuer: sichtFuer, AKTIONEN: AKTIONEN,
     phase: phase, besetzung: besetzung, darfZusagen: darfZusagen, dabei: dabei, ueberschneidung: ueberschneidung,
     person: person, istKoord: istKoord, istAdmin: istAdmin, schuleName: schuleName, workshopName: workshopName,
     terminTitel: terminTitel, terminKurz: terminKurz, details: details, namen: namen, startMs: startMs, endeMs: endeMs,
@@ -1408,13 +1493,8 @@ var DEMO = (function () {
       { id: 's4', ort: 'Graz', name: 'BORG Dreierschützengasse', adresse: 'Dreierschützengasse 15, 8020 Graz', kontaktName: 'Mag. Stefan Koller', kontaktTel: '+43 316 000004', kontaktMail: '' },
       { id: 's5', ort: 'Graz', name: 'BG/BRG Kirchengasse', adresse: 'Kirchengasse 5, 8010 Graz', kontaktName: 'Mag. Julia Fuchs', kontaktTel: '+43 316 000005', kontaktMail: 'fuchs@bg.at' }
     ];
-    db.workshops = [
-      { id: 'w1', ablauf: IS.ablaufAusText('10 Begrüßung & Erwartungen\n20 Was ist KI? (Input)\n40 KI ausprobieren an Stationen\n15 Pause\n25 Chancen & Risiken – Diskussion\n40 Eigene KI-Idee entwickeln\n20 Präsentation der Ideen\n10 Feedback & Abschluss'), packliste: '25 Stück 6-3-5-Bögen, Moderationskoffer, Flipchart-Papier, 25 Ideensteckbriefe', name: 'KI-Workshop', dauer: 180, bedarf: 2, beschreibung: 'Was ist KI? Ausprobieren, hinterfragen, selbst gestalten.' },
-      { id: 'w2', ablauf: IS.ablaufAusText('10 Begrüßung\n20 Einführung LEGO Spike\n35 Erste Programme\n10 Pause\n50 Challenge in Teams\n15 Präsentation\n10 Aufräumen & Feedback'), packliste: '6 Spike-Kästen, 6 Tablets, Verlängerungskabel', name: 'Robotik mit LEGO Spike', dauer: 150, bedarf: 2, beschreibung: '6 Spike-Kästen, Tablets mitnehmen.' },
-      { id: 'w3', ablauf: IS.ablaufAusText('10 Begrüßung\n25 Wie funktioniert 3D-Druck?\n60 Modellieren mit Tinkercad\n15 Pause\n60 Eigene Modelle\n10 Pause\n40 Drucken & Nachbearbeiten\n20 Abschluss & Feedback'), packliste: '2 Drucker, Filament, Laptop', name: '3D-Druck Basics', dauer: 240, bedarf: 3, beschreibung: '2 Drucker, Filament prüfen.' },
-      { id: 'w4', ablauf: IS.ablaufAusText('10 Begrüßung\n25 Verstehen & Beobachten\n20 Problem definieren\n30 Ideen finden (6-3-5)\n15 Pause\n45 Prototyp bauen\n25 Testen & Pitch\n10 Feedback & Abschluss'), packliste: 'Moderationskoffer, Post-its, Flipchart-Papier', name: 'Design Thinking', dauer: 180, bedarf: 2, beschreibung: '' },
-      { id: 'w5', ablauf: IS.ablaufAusText('10 Begrüßung\n15 Einführung Scratch\n30 Erste Schritte\n10 Pause\n40 Eigenes Spiel programmieren\n15 Vorstellen & Abschluss'), packliste: 'Arbeitsblätter, USB-Sticks', name: 'Coding mit Scratch', dauer: 120, bedarf: 2, beschreibung: 'Laptops der Schule, vorher WLAN klären.' }
-    ];
+    // Die echten InnoSchool-Workshops (aus den Folien), mit festen IDs für die Demo
+    db.workshops = IS.WORKSHOP_VORLAGEN.map(function (v) { var w = IS.vorlageAlsWorkshop(v); w.id = 'w' + v.key.slice(3); return w; });
     function t(id, n, beginn, ende, w, s, bedarf, auto, leute, extra) {
       var sch = IS.finde(db.schulen, s);
       var x = { id: id, datum: tag(n), beginn: beginn, ende: ende, workshopId: w, workshopText: '', schuleId: s, schuleText: '', bedarf: bedarf,
@@ -1422,17 +1502,17 @@ var DEMO = (function () {
         fahrerId: null, treffpunkt: '', notiz: '', status: 'geplant', erstellt: jetzt - 10 * D, vorrechtBis: jetzt - 8 * D, geoeffnetGemeldet: true,
         teilnehmer: leute.map(function (p) { return { personId: p, zeit: jetzt - 5 * D }; }), erinnert: {} };
       for (var k in extra) x[k] = extra[k];
-      x.aufbau = 30; x.ablauf = IS.ablaufVorschlag(IS.finde(db.workshops, x.workshopId), x.beginn, x.ende);
+      x.aufbau = 30; x.ablauf = IS.ablaufVorschlag(IS.finde(db.workshops, x.workshopId), x.beginn, x.ende, x.variante);
       db.termine.push(x);
     }
-    t('t1', 1, '08:30', '11:30', 'w1', 's1', 2, 'fh', ['flo', 'lis'], { leadId: 'flo', schueler: '22', autoVon: '07:30', autoBis: '12:30', thema: 'Nachhaltige Ernährung', klasse: '3B', treffpunkt: '7:45 Büro, FH-Parkplatz', erinnert: { vorher: true }, nachgefasst: true, gewarnt: false });
-    t('t2', 3, '09:00', '11:30', 'w2', 's2', 2, 'miet', ['max'], { schueler: '18', autoVon: '07:30', autoBis: '13:00', klasse: '4A', nachgefasst: true, gewarnt: true, notiz: 'Mietauto ist reserviert (Abholung 7:30).' });
-    t('t3', 6, '08:00', '12:00', 'w3', 's3', 3, 'eigen', ['ele', 'sar', 'tob'], { fahrerId: 'tob', leadId: 'ele', schueler: '24', autoVon: '06:45', autoBis: '13:30', thema: 'Diplomarbeiten', klasse: '2AHEL' });
-    t('t4', 10, '10:00', '13:00', 'w4', 's4', 2, 'fh', [], { erstellt: jetzt - 20 * H, vorrechtBis: jetzt + 28 * H, geoeffnetGemeldet: false });
-    t('t5', 14, '08:00', '11:00', 'w1', 's5', 2, 'fh', ['ann'], {});
-    t('t6', 21, '09:00', '11:00', 'w5', 's2', 2, 'kein', ['ele'], { erstellt: jetzt - 40 * H, vorrechtBis: jetzt + 8 * H, geoeffnetGemeldet: false });
-    t('t7', -5, '08:30', '11:30', 'w1', 's4', 2, 'fh', ['lis', 'max'], { fahrerId: 'max', leadId: 'lis', schueler: '20', autoVon: '07:30', autoBis: '12:30', erinnert: { vorher: true, vortag: true } });
-    t('t8', 17, '13:00', '15:00', 'w5', 's1', 2, 'kein', [], { status: 'abgesagt', schuleId: 's1' });
+    t('t1', 1, '08:30', '11:30', 'w001', 's1', 2, 'fh', ['flo', 'lis'], { leadId: 'flo', schueler: '22', autoVon: '07:30', autoBis: '12:30', klasse: '3B', treffpunkt: '7:45 Büro, FH-Parkplatz', erinnert: { vorher: true }, nachgefasst: true, gewarnt: false });
+    t('t2', 3, '09:00', '11:00', 'w005', 's2', 2, 'miet', ['max'], { schueler: '18', autoVon: '07:30', autoBis: '12:30', klasse: '4A', nachgefasst: true, gewarnt: true, notiz: 'Mietauto ist reserviert (Abholung 7:30).' });
+    t('t3', 6, '08:00', '11:30', 'w007', 's3', 3, 'eigen', ['ele', 'sar', 'tob'], { fahrerId: 'tob', leadId: 'ele', schueler: '24', autoVon: '06:45', autoBis: '13:00', thema: 'Diplomarbeiten', klasse: '5AHEL' });
+    t('t4', 10, '10:00', '13:00', 'w002', 's4', 2, 'fh', [], { variante: 'Vision, Mission, Strategie', erstellt: jetzt - 20 * H, vorrechtBis: jetzt + 28 * H, geoeffnetGemeldet: false });
+    t('t5', 14, '08:00', '10:30', 'wki', 's5', 2, 'fh', ['ann'], {});
+    t('t6', 21, '09:00', '11:00', 'w003', 's5', 2, 'kein', ['ele'], { erstellt: jetzt - 40 * H, vorrechtBis: jetzt + 8 * H, geoeffnetGemeldet: false });
+    t('t7', -5, '08:30', '11:30', 'w006', 's3', 2, 'fh', ['lis', 'max'], { fahrerId: 'max', leadId: 'lis', schueler: '20', autoVon: '07:30', autoBis: '12:30', klasse: '4AHEL', erinnert: { vorher: true, vortag: true } });
+    t('t8', 17, '13:00', '15:30', 'w000', 's1', 2, 'kein', [], { status: 'abgesagt', schuleId: 's1', thema: 'Nachhaltige Ernährung' });
 
     db.whatsapp.push({ id: 'wa1', zeit: jetzt - 20 * H, terminId: 't2', art: 'nachfassen', erledigt: false,
       text: 'Noch offen\n\n' + IS.terminKurz(db, IS.finde(db.termine, 't2')) + '\n\nWer kann? ' + IS.terminLink(db, IS.finde(db.termine, 't2')) });
@@ -1453,11 +1533,12 @@ var DEMO = (function () {
     ];
     function datei(n, nr, tage, wer, notiz) { var v = []; for (var k = 1; k <= nr; k++) v.push({ nr: k, zeit: jetzt - (tage + (nr - k) * 30) * D, wer: wer, dateiId: '', dateiPfad: '', inhalt: null, groesse: 1200000 + k * 90000, typ: 'application/pdf', notiz: k === nr ? notiz : '' }); return { id: 'd' + n.length + nr + tage, name: n, link: '', versionen: v }; }
     db.material = [
-      { id: 'm1', name: 'KI-Workshop', kategorie: 'Präsentationen', beschreibung: 'Folien und Übungen für 3 Stunden', workshopIds: ['w1'],
-        dateien: [datei('KI-Workshop_Folien.pdf', 2, 6, 'Elena Kazarov', 'Neue Übung zu Bildgeneratoren'), datei('Ideensteckbrief.pdf', 1, 40, 'Florian Leitner', '')] },
-      { id: 'm2', name: 'Robotik – Arbeitsblätter', kategorie: 'Arbeitsblätter', beschreibung: '', workshopIds: ['w2'], dateien: [datei('Spike_Arbeitsblaetter.pdf', 1, 40, 'Florian Leitner', '')] },
+      { id: 'm1', name: 'Junior Company Ideation – Folien', kategorie: 'Präsentationen', beschreibung: 'Deutsch und Englisch', workshopIds: ['w001'],
+        dateien: [datei('001 _Junior Company-Ideation_2026.pptx', 2, 6, 'Elena Kazarov', 'Methode à la Karten neu'), datei('001_Junior_Company-Ideation_2026_EN.pptx', 1, 60, 'Florian Leitner', '')] },
+      { id: 'm2', name: 'Junior Company Weiterentwicklung – Folien', kategorie: 'Präsentationen', beschreibung: 'Ausgeblendete Folien nur, wenn die Klasse Teil 1 nicht hatte', workshopIds: ['w002'], dateien: [datei('002 Junior Company - Weiterentwicklung_Neu.pptx', 1, 60, 'Florian Leitner', '')] },
+      { id: 'm5', name: 'Diplomarbeit – Folien Teil 1 und 2', kategorie: 'Präsentationen', beschreibung: '', workshopIds: ['w006', 'w007'], dateien: [datei('006 Diplomarbeitsworkshop-Teil 1.pptx', 1, 60, 'Elena Kazarov', ''), datei('007 Diplomarbeitsweiterentwicklungsworkshop.pptx', 1, 60, 'Elena Kazarov', '')] },
       { id: 'm3', name: 'Checkliste FH-Auto', kategorie: 'Organisation', beschreibung: 'Schlüssel, Fahrtenbuch, Tankkarte', workshopIds: [], dateien: [datei('Checkliste_FH-Auto.pdf', 1, 90, 'Elena Kazarov', '')] },
-      { id: 'm4', name: '6-3-5-Methode', kategorie: 'Methoden', beschreibung: 'Vorlage und Ablauf', workshopIds: ['w1', 'w4'], dateien: [datei('635_Vorlage.pdf', 3, 12, 'Florian Leitner', 'Größere Felder')] }
+      { id: 'm4', name: '6-3-5-Methode', kategorie: 'Methoden', beschreibung: 'Vorlage zum Ausdrucken', workshopIds: ['w000', 'w006'], dateien: [datei('635_Vorlage.pdf', 3, 12, 'Florian Leitner', 'Größere Felder')] }
     ];
     db.ideen = [
       { id: 'i1', titel: 'Pitch-Training Innovation@School', ort: 'Kärnten', auto: 'JA', zusatz: 'Ende April kontaktieren', status: 'offen', erstellt: jetzt - 20 * D },
@@ -1970,7 +2051,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = XLSX_EXPOR
     var t = IS.finde(S.db.termine, r.id);
     if (!t) return { titel: 'Termin', zurueck: true, html: leer('warn', 'Termin nicht gefunden', 'Vielleicht wurde er gelöscht.') };
     var j = jetzt(), ph = IS.phase(t, j), b = IS.besetzung(t), k = koord(), istDabei = IS.dabei(t, S.wer);
-    var html = '<section class="karte detail-kopf">' + datumBlock(t) + '<div><h2>' + h(IS.workshopName(S.db, t)) + '</h2><p>' + h(IS.datumLang(t.datum)) + ' · ' + h(t.beginn + '–' + t.ende) + '</p>' + pill(t) + '</div></section>';
+    var html = '<section class="karte detail-kopf">' + datumBlock(t) + '<div><h2>' + h(IS.workshopName(S.db, t)) + '</h2>' + (t.variante ? '<p class="leise klein">Schwerpunkt: ' + h(t.variante) + '</p>' : '') + '<p>' + h(IS.datumLang(t.datum)) + ' · ' + h(t.beginn + '–' + t.ende) + '</p>' + pill(t) + '</div></section>';
 
     // Hauptaktion
     if (ph === 'vorrecht') html += '<div class="info-band lila">' + ik('stern') + '<span>Vorrecht der Koordination bis <strong>' + h(IS.wannText(t.vorrechtBis)) + '</strong> (' + h(relativ(t.vorrechtBis)) + '). Danach bekommen alle automatisch eine Mitteilung.</span>' + (k ? '<button class="btn klein" data-a="freigeben" data-id="' + t.id + '">Jetzt für alle öffnen</button>' : '') + '</div>';
@@ -2016,12 +2097,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = XLSX_EXPOR
       (t.treffpunkt ? '<div class="zeile">' + ik('uhr') + '<span>Treffpunkt: ' + h(t.treffpunkt) + '</span></div>' : '') +
       (t.notiz ? '<div class="notiz">' + h(t.notiz) + '</div>' : '') + '</section>';
 
+    var wsInfo = IS.finde(S.db.workshops, t.workshopId);
     if (t.ablauf && t.ablauf.length) {
       var zp = IS.ablaufZeiten(t), auf = t.aufbau || 0, startMs = IS.lokalMs('2000-01-01', t.beginn);
       html += '<section class="karte"><div class="karte-kopf"><h3>Ablauf</h3><span class="leise klein">' + h(t.beginn + '–' + t.ende) + '</span></div><ol class="zeitplan">' +
         (auf ? '<li class="rand"><span class="zp-zeit">' + IS.zeitVon(startMs - auf * 60000) + '</span><span>Aufbau & Technik-Check</span><span class="zp-dauer">' + auf + ' Min.</span></li>' : '') +
         zp.map(function (z) { return '<li class="' + (z.pause ? 'pause' : '') + '"><span class="zp-zeit">' + z.von + '</span><span>' + h(z.titel) + '</span><span class="zp-dauer">' + z.dauer + ' Min.</span></li>'; }).join('') +
-        '<li class="rand"><span class="zp-zeit">' + (zp.length ? zp[zp.length - 1].bis : t.ende) + '</span><span>Ende · Abbau</span><span class="zp-dauer"></span></li></ol></section>';
+        '<li class="rand"><span class="zp-zeit">' + (zp.length ? zp[zp.length - 1].bis : t.ende) + '</span><span>Ende · Abbau</span><span class="zp-dauer"></span></li></ol>' +
+        (wsInfo && wsInfo.beschreibung ? '<p class="leise klein ws-hinweis">' + h(wsInfo.beschreibung) + '</p>' : '') + '</section>';
     }
     if (t.packliste) html += '<section class="karte"><div class="karte-kopf"><h3>Packliste</h3></div><div class="notiz blau-notiz">' + h(t.packliste) + '</div></section>';
     // Material zum Workshop
@@ -2169,6 +2252,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = XLSX_EXPOR
       S.db.workshops.map(function (w) { return '<option value="' + w.id + '"' + (t.workshopId === w.id ? ' selected' : '') + '>' + h(w.name) + '</option>'; }).join('') +
       '<option value="_frei"' + (frei && !t.workshopId ? ' selected' : '') + '>Anderer Workshop …</option></select></label>' +
       '<label class="feld' + (frei && !t.workshopId ? '' : ' versteckt') + '" id="ws-frei"><span>Name des Workshops</span><input name="workshopText" value="' + h(t.workshopText || '') + '"></label>' +
+      schwerpunktFeld(IS.finde(S.db.workshops, t.workshopId), t.variante) +
       '<label class="feld"><span>Schule</span><select name="schuleId" data-a="schule-wahl"><option value="">Bitte wählen …</option>' +
       S.db.schulen.map(function (s) { return '<option value="' + s.id + '"' + (t.schuleId === s.id ? ' selected' : '') + '>' + h(s.name) + '</option>'; }).join('') +
       '<option value="_frei"' + (frei && !t.schuleId ? ' selected' : '') + '>Andere Schule …</option></select></label>' +
@@ -2197,13 +2281,22 @@ if (typeof module !== 'undefined' && module.exports) module.exports = XLSX_EXPOR
     return { titel: neu ? 'Neuer Termin' : 'Termin bearbeiten', zurueck: true, html: html };
   }
 
+  function schwerpunktOptionen(w, wahl) {
+    var l = IS.schwerpunkte(w), da = l.some(function (x) { return x.name === wahl; });
+    return l.map(function (x, i) { var sel = da ? x.name === wahl : i === 0; return '<option value="' + h(x.name) + '"' + (sel ? ' selected' : '') + '>' + h(x.name || 'Standard') + '</option>'; }).join('');
+  }
+  function schwerpunktFeld(w, wahl) {
+    var opt = schwerpunktOptionen(w, wahl);
+    return '<label class="feld' + (opt ? '' : ' versteckt') + '" id="ws-schwerpunkt"><span>Schwerpunkt</span><select name="variante" data-a="schwerpunkt-wahl">' + opt + '</select></label>';
+  }
   function ablaufZeileHtml(x) {
     return '<div class="ablauf-zeile' + (x.pause ? ' pause' : '') + '" data-fest="' + (x.fest ? 1 : 0) + '"><span class="ab-zeit"></span>' +
       '<input class="ab-dauer" inputmode="numeric" value="' + h(x.dauer) + '" aria-label="Minuten"><span class="ab-min">Min.</span>' +
       '<input class="ab-titel" value="' + h(x.titel) + '" aria-label="Phase"><button type="button" class="icon-btn" data-a="ablauf-weg" aria-label="Phase entfernen">' + ik('x') + '</button></div>';
   }
   function ablaufFeld(t, neu) {
-    var liste = t.ablauf && t.ablauf.length ? t.ablauf : (t.beginn && t.ende ? IS.ablaufVorschlag(IS.finde(S.db.workshops, t.workshopId), t.beginn, t.ende) : []);
+    var wsT = IS.finde(S.db.workshops, t.workshopId), vT = t.variante || ((IS.schwerpunkte(wsT)[0] || {}).name || '');
+    var liste = t.ablauf && t.ablauf.length ? t.ablauf : (t.beginn && t.ende ? IS.ablaufVorschlag(wsT, t.beginn, t.ende, vT) : []);
     var auto = !(t.ablauf && t.ablauf.length) || (neu && !t.id && !(S.ui.vorlage && S.ui.vorlage.ablauf));
     return '<details class="unterteil ablauf-feld" open><summary>Ablauf / Zeitplan <span class="leise klein" id="ablauf-summe"></span></summary>' +
       '<p class="leise klein">Vorschlag passend zu Workshop und Dauer. Minuten oder Bezeichnung ändern, Phasen hinzufügen oder entfernen – die Uhrzeiten rechnen sich mit.</p>' +
@@ -2229,7 +2322,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = XLSX_EXPOR
     var liste = f.querySelector('#ablauf-liste'); if (!liste) return;
     var w = IS.finde(S.db.workshops, f.workshopId.value), min = ablaufMinuten(f);
     if (!min) return;
-    liste.innerHTML = IS.ablaufVorschlag(w, f.beginn.value, f.ende.value).map(ablaufZeileHtml).join('');
+    liste.innerHTML = IS.ablaufVorschlag(w, f.beginn.value, f.ende.value, f.variante ? f.variante.value : '').map(ablaufZeileHtml).join('');
     liste.dataset.auto = '1';
     ablaufAktualisieren(f);
   }
@@ -2288,8 +2381,11 @@ if (typeof module !== 'undefined' && module.exports) module.exports = XLSX_EXPOR
       html += '<div class="abschnitt-zeile"><p class="einleitung">Beim Anlegen eines Termins werden Adresse und Ansprechperson übernommen.</p><button class="btn blau" data-a="schule-neu">' + ik('plus') + 'Schule</button></div><div class="karte liste">' +
         (S.db.schulen.length ? S.db.schulen.map(function (s) { return '<button class="listen-zeile" data-a="schule-edit" data-id="' + s.id + '"><span class="av eckig">' + ik('schule') + '</span><span class="lz-text"><strong>' + h(s.name) + '</strong><span class="leise klein">' + h(s.kontaktName || 'Keine Ansprechperson') + (s.adresse ? ' · ' + h(s.adresse) : '') + '</span></span><span class="pfeil">›</span></button>'; }).join('') : '<p class="leise pad">Noch keine Schulen.</p>') + '</div>';
     } else {
-      html += '<div class="abschnitt-zeile"><p class="einleitung">Dauer und Personenzahl werden beim neuen Termin vorgeschlagen.</p><button class="btn blau" data-a="workshop-neu">' + ik('plus') + 'Workshop</button></div><div class="karte liste">' +
-        (S.db.workshops.length ? S.db.workshops.map(function (w) { return '<button class="listen-zeile" data-a="workshop-edit" data-id="' + w.id + '"><span class="av eckig">' + ik('stern') + '</span><span class="lz-text"><strong>' + h(w.name) + '</strong><span class="leise klein">' + Math.round(w.dauer / 6) / 10 + ' Std · ' + w.bedarf + ' Personen</span></span><span class="pfeil">›</span></button>'; }).join('') : '<p class="leise pad">Noch keine Workshops.</p>') + '</div>';
+      var fehlt = IS.fehlendeVorlagen(S.db);
+      html += '<div class="abschnitt-zeile"><p class="einleitung">Dauer, Personenzahl, Ablauf und Packliste werden beim neuen Termin vorgeschlagen.</p><button class="btn blau" data-a="workshop-neu">' + ik('plus') + 'Workshop</button></div>' +
+        (fehlt.length ? '<div class="info-band">' + ik('stern') + '<span><strong>' + (fehlt.length === IS.WORKSHOP_VORLAGEN.length ? 'Eure Workshops aus den Folien übernehmen?' : fehlt.length + (fehlt.length === 1 ? ' Workshop' : ' Workshops') + ' aus den Folien noch nicht in der Liste') + '</strong><br><span class="leise klein">' + h(fehlt.map(function (v) { return v.name; }).join(', ')) + ' – jeweils mit Ablauf und Packliste. Bestehende Workshops bleiben unverändert.</span></span><button class="btn blau klein" data-a="vorlagen-uebernehmen">Übernehmen</button></div>' : '') +
+        '<div class="karte liste">' +
+        (S.db.workshops.length ? S.db.workshops.map(function (w) { return '<button class="listen-zeile" data-a="workshop-edit" data-id="' + w.id + '"><span class="av eckig">' + ik('stern') + '</span><span class="lz-text"><strong>' + h(w.name) + '</strong><span class="leise klein">' + Math.round(w.dauer / 6) / 10 + ' Std · ' + w.bedarf + ' Personen' + (w.varianten && w.varianten.length ? ' · ' + IS.schwerpunkte(w).length + ' Schwerpunkte' : (w.ablauf && w.ablauf.length ? ' · ' + w.ablauf.length + ' Phasen' : '')) + '</span></span><span class="pfeil">›</span></button>'; }).join('') : '<p class="leise pad">Noch keine Workshops.</p>') + '</div>';
     }
     return { titel: 'Schulen & Workshops', zurueck: true, html: html };
   };
@@ -2735,6 +2831,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = XLSX_EXPOR
   A['link-neu'] = function (el) { frage('Neuen Link erzeugen?', 'Der alte Link funktioniert dann nicht mehr. Auf Geräten, die schon verbunden sind, muss der neue Link einmal geöffnet werden.', 'Neuen Link erzeugen', true).then(function (ok) { if (ok) tun('person.neuerLink', { id: el.dataset.id }, 'Neuer Link erstellt. Jetzt verschicken.'); }); };
   A['schule-neu'] = function () { dialog('Neue Schule', schuleFormular({})); };
   A['schule-edit'] = function (el) { dialog('Schule bearbeiten', schuleFormular(IS.finde(S.db.schulen, el.dataset.id))); };
+  A['vorlagen-uebernehmen'] = function () { tun('workshop.vorlagen', {}).then(function (r) { if (r && r.neu) toast(r.neu === 1 ? '1 Workshop übernommen' : r.neu + ' Workshops übernommen', 'ok'); }); };
   A['workshop-neu'] = function () { dialog('Neuer Workshop', workshopFormular({ dauer: 180, bedarf: 2 })); };
   A['workshop-edit'] = function (el) { dialog('Workshop bearbeiten', workshopFormular(IS.finde(S.db.workshops, el.dataset.id))); };
   A['listen-loeschen'] = function (el) { var art = el.dataset.v; frage('Löschen?', 'Bestehende Termine behalten den Namen.', 'Löschen', true).then(function (ok) { if (ok) tun(art + '.loeschen', { id: el.dataset.id }, 'Gelöscht').then(function (r) { if (r) schliessen(); }); }); };
@@ -2867,9 +2964,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = XLSX_EXPOR
   function workshopFormular(w) {
     return '<form class="formular" data-f="workshop">' + (w.id ? '<input type="hidden" name="id" value="' + w.id + '">' : '') +
       '<label class="feld"><span>Name</span><input name="name" required value="' + h(w.name || '') + '"></label><div class="reihe"><label class="feld"><span>Dauer (Minuten)</span><input name="dauer" inputmode="numeric" value="' + h(w.dauer) + '"></label><label class="feld"><span>Personen</span><input name="bedarf" inputmode="numeric" value="' + h(w.bedarf) + '"></label></div>' +
-      '<label class="feld"><span>Standard-Ablauf – eine Zeile pro Phase: Minuten und Bezeichnung</span><textarea name="ablaufText" rows="7" placeholder="10 Begrüßung&#10;20 Input&#10;40 Gruppenarbeit&#10;15 Pause&#10;40 Umsetzung&#10;10 Feedback">' + h(IS.ablaufAlsText(w.ablauf)) + '</textarea></label>' +
-      '<p class="leise klein" style="margin-top:-6px">Wird bei neuen Terminen an die tatsächliche Dauer angepasst. Begrüßung, Pausen und Abschluss bleiben gleich lang. Leer lassen = allgemeiner Vorschlag.</p>' +
-      '<label class="feld"><span>Packliste (wird bei neuen Terminen vorgeschlagen)</span><textarea name="packliste" rows="2">' + h(w.packliste || '') + '</textarea></label>' +
+      '<label class="feld"><span>Ablauf – eine Zeile pro Phase: Minuten und Bezeichnung</span><textarea name="ablaufText" rows="' + (w.varianten && w.varianten.length ? 16 : 10) + '" placeholder="10 Begrüßung&#10;20 Input&#10;40 Gruppenarbeit&#10;15 Pause&#10;40 Umsetzung&#10;10 Feedback">' + h(IS.workshopAblaufAlsText(w)) + '</textarea></label>' +
+      '<p class="leise klein" style="margin-top:-6px">Wird bei neuen Terminen an die tatsächliche Dauer angepasst. Begrüßung, Pausen und Abschluss bleiben gleich lang. Mehrere Schwerpunkte: jeweils eine Zeile <strong># Name</strong> darüber, dann kann man beim Termin wählen. Leer lassen = allgemeiner Vorschlag.</p>' +
+      '<label class="feld"><span>Packliste (wird bei neuen Terminen vorgeschlagen)</span><textarea name="packliste" rows="3">' + h(w.packliste || '') + '</textarea></label>' +
       '<label class="feld"><span>Beschreibung</span><textarea name="beschreibung" rows="2">' + h(w.beschreibung || '') + '</textarea></label><div class="knoepfe">' + (w.id ? '<button type="button" class="btn rot-text" data-a="listen-loeschen" data-v="workshop" data-id="' + w.id + '">Löschen</button>' : '') + '<button class="btn blau" type="submit">Speichern</button></div></form>';
   }
   function projektFormular(p) {
@@ -3026,7 +3123,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = XLSX_EXPOR
         if (!f.packliste.value || f.packliste.dataset.auto === '1') { f.packliste.value = w.packliste || ''; f.packliste.dataset.auto = '1'; }
         if (f.beginn.value) { var ende = IS.lokalMs('2000-01-01', f.beginn.value) + w.dauer * 60000; f.ende.value = IS.zeitVon(ende); }
       }
+      var sp = document.getElementById('ws-schwerpunkt'), spOpt = schwerpunktOptionen(w, '');
+      f.variante.innerHTML = spOpt; sp.classList.toggle('versteckt', !spOpt);
       var alw = f.querySelector('#ablauf-liste'); if (alw && alw.dataset.auto === '1') ablaufNeu(f);
+      return;
+    }
+    if (a === 'schwerpunkt-wahl') {
+      // bewusst gewählt: Ablauf immer neu vorschlagen
+      if (ablaufMinuten(el.form)) ablaufNeu(el.form);
       return;
     }
     if (a === 'schule-wahl') {

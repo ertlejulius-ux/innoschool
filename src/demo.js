@@ -24,13 +24,8 @@ var DEMO = (function () {
       { id: 's4', ort: 'Graz', name: 'BORG Dreierschützengasse', adresse: 'Dreierschützengasse 15, 8020 Graz', kontaktName: 'Mag. Stefan Koller', kontaktTel: '+43 316 000004', kontaktMail: '' },
       { id: 's5', ort: 'Graz', name: 'BG/BRG Kirchengasse', adresse: 'Kirchengasse 5, 8010 Graz', kontaktName: 'Mag. Julia Fuchs', kontaktTel: '+43 316 000005', kontaktMail: 'fuchs@bg.at' }
     ];
-    db.workshops = [
-      { id: 'w1', ablauf: IS.ablaufAusText('10 Begrüßung & Erwartungen\n20 Was ist KI? (Input)\n40 KI ausprobieren an Stationen\n15 Pause\n25 Chancen & Risiken – Diskussion\n40 Eigene KI-Idee entwickeln\n20 Präsentation der Ideen\n10 Feedback & Abschluss'), packliste: '25 Stück 6-3-5-Bögen, Moderationskoffer, Flipchart-Papier, 25 Ideensteckbriefe', name: 'KI-Workshop', dauer: 180, bedarf: 2, beschreibung: 'Was ist KI? Ausprobieren, hinterfragen, selbst gestalten.' },
-      { id: 'w2', ablauf: IS.ablaufAusText('10 Begrüßung\n20 Einführung LEGO Spike\n35 Erste Programme\n10 Pause\n50 Challenge in Teams\n15 Präsentation\n10 Aufräumen & Feedback'), packliste: '6 Spike-Kästen, 6 Tablets, Verlängerungskabel', name: 'Robotik mit LEGO Spike', dauer: 150, bedarf: 2, beschreibung: '6 Spike-Kästen, Tablets mitnehmen.' },
-      { id: 'w3', ablauf: IS.ablaufAusText('10 Begrüßung\n25 Wie funktioniert 3D-Druck?\n60 Modellieren mit Tinkercad\n15 Pause\n60 Eigene Modelle\n10 Pause\n40 Drucken & Nachbearbeiten\n20 Abschluss & Feedback'), packliste: '2 Drucker, Filament, Laptop', name: '3D-Druck Basics', dauer: 240, bedarf: 3, beschreibung: '2 Drucker, Filament prüfen.' },
-      { id: 'w4', ablauf: IS.ablaufAusText('10 Begrüßung\n25 Verstehen & Beobachten\n20 Problem definieren\n30 Ideen finden (6-3-5)\n15 Pause\n45 Prototyp bauen\n25 Testen & Pitch\n10 Feedback & Abschluss'), packliste: 'Moderationskoffer, Post-its, Flipchart-Papier', name: 'Design Thinking', dauer: 180, bedarf: 2, beschreibung: '' },
-      { id: 'w5', ablauf: IS.ablaufAusText('10 Begrüßung\n15 Einführung Scratch\n30 Erste Schritte\n10 Pause\n40 Eigenes Spiel programmieren\n15 Vorstellen & Abschluss'), packliste: 'Arbeitsblätter, USB-Sticks', name: 'Coding mit Scratch', dauer: 120, bedarf: 2, beschreibung: 'Laptops der Schule, vorher WLAN klären.' }
-    ];
+    // Die echten InnoSchool-Workshops (aus den Folien), mit festen IDs für die Demo
+    db.workshops = IS.WORKSHOP_VORLAGEN.map(function (v) { var w = IS.vorlageAlsWorkshop(v); w.id = 'w' + v.key.slice(3); return w; });
     function t(id, n, beginn, ende, w, s, bedarf, auto, leute, extra) {
       var sch = IS.finde(db.schulen, s);
       var x = { id: id, datum: tag(n), beginn: beginn, ende: ende, workshopId: w, workshopText: '', schuleId: s, schuleText: '', bedarf: bedarf,
@@ -38,17 +33,17 @@ var DEMO = (function () {
         fahrerId: null, treffpunkt: '', notiz: '', status: 'geplant', erstellt: jetzt - 10 * D, vorrechtBis: jetzt - 8 * D, geoeffnetGemeldet: true,
         teilnehmer: leute.map(function (p) { return { personId: p, zeit: jetzt - 5 * D }; }), erinnert: {} };
       for (var k in extra) x[k] = extra[k];
-      x.aufbau = 30; x.ablauf = IS.ablaufVorschlag(IS.finde(db.workshops, x.workshopId), x.beginn, x.ende);
+      x.aufbau = 30; x.ablauf = IS.ablaufVorschlag(IS.finde(db.workshops, x.workshopId), x.beginn, x.ende, x.variante);
       db.termine.push(x);
     }
-    t('t1', 1, '08:30', '11:30', 'w1', 's1', 2, 'fh', ['flo', 'lis'], { leadId: 'flo', schueler: '22', autoVon: '07:30', autoBis: '12:30', thema: 'Nachhaltige Ernährung', klasse: '3B', treffpunkt: '7:45 Büro, FH-Parkplatz', erinnert: { vorher: true }, nachgefasst: true, gewarnt: false });
-    t('t2', 3, '09:00', '11:30', 'w2', 's2', 2, 'miet', ['max'], { schueler: '18', autoVon: '07:30', autoBis: '13:00', klasse: '4A', nachgefasst: true, gewarnt: true, notiz: 'Mietauto ist reserviert (Abholung 7:30).' });
-    t('t3', 6, '08:00', '12:00', 'w3', 's3', 3, 'eigen', ['ele', 'sar', 'tob'], { fahrerId: 'tob', leadId: 'ele', schueler: '24', autoVon: '06:45', autoBis: '13:30', thema: 'Diplomarbeiten', klasse: '2AHEL' });
-    t('t4', 10, '10:00', '13:00', 'w4', 's4', 2, 'fh', [], { erstellt: jetzt - 20 * H, vorrechtBis: jetzt + 28 * H, geoeffnetGemeldet: false });
-    t('t5', 14, '08:00', '11:00', 'w1', 's5', 2, 'fh', ['ann'], {});
-    t('t6', 21, '09:00', '11:00', 'w5', 's2', 2, 'kein', ['ele'], { erstellt: jetzt - 40 * H, vorrechtBis: jetzt + 8 * H, geoeffnetGemeldet: false });
-    t('t7', -5, '08:30', '11:30', 'w1', 's4', 2, 'fh', ['lis', 'max'], { fahrerId: 'max', leadId: 'lis', schueler: '20', autoVon: '07:30', autoBis: '12:30', erinnert: { vorher: true, vortag: true } });
-    t('t8', 17, '13:00', '15:00', 'w5', 's1', 2, 'kein', [], { status: 'abgesagt', schuleId: 's1' });
+    t('t1', 1, '08:30', '11:30', 'w001', 's1', 2, 'fh', ['flo', 'lis'], { leadId: 'flo', schueler: '22', autoVon: '07:30', autoBis: '12:30', klasse: '3B', treffpunkt: '7:45 Büro, FH-Parkplatz', erinnert: { vorher: true }, nachgefasst: true, gewarnt: false });
+    t('t2', 3, '09:00', '11:00', 'w005', 's2', 2, 'miet', ['max'], { schueler: '18', autoVon: '07:30', autoBis: '12:30', klasse: '4A', nachgefasst: true, gewarnt: true, notiz: 'Mietauto ist reserviert (Abholung 7:30).' });
+    t('t3', 6, '08:00', '11:30', 'w007', 's3', 3, 'eigen', ['ele', 'sar', 'tob'], { fahrerId: 'tob', leadId: 'ele', schueler: '24', autoVon: '06:45', autoBis: '13:00', thema: 'Diplomarbeiten', klasse: '5AHEL' });
+    t('t4', 10, '10:00', '13:00', 'w002', 's4', 2, 'fh', [], { variante: 'Vision, Mission, Strategie', erstellt: jetzt - 20 * H, vorrechtBis: jetzt + 28 * H, geoeffnetGemeldet: false });
+    t('t5', 14, '08:00', '10:30', 'wki', 's5', 2, 'fh', ['ann'], {});
+    t('t6', 21, '09:00', '11:00', 'w003', 's5', 2, 'kein', ['ele'], { erstellt: jetzt - 40 * H, vorrechtBis: jetzt + 8 * H, geoeffnetGemeldet: false });
+    t('t7', -5, '08:30', '11:30', 'w006', 's3', 2, 'fh', ['lis', 'max'], { fahrerId: 'max', leadId: 'lis', schueler: '20', autoVon: '07:30', autoBis: '12:30', klasse: '4AHEL', erinnert: { vorher: true, vortag: true } });
+    t('t8', 17, '13:00', '15:30', 'w000', 's1', 2, 'kein', [], { status: 'abgesagt', schuleId: 's1', thema: 'Nachhaltige Ernährung' });
 
     db.whatsapp.push({ id: 'wa1', zeit: jetzt - 20 * H, terminId: 't2', art: 'nachfassen', erledigt: false,
       text: 'Noch offen\n\n' + IS.terminKurz(db, IS.finde(db.termine, 't2')) + '\n\nWer kann? ' + IS.terminLink(db, IS.finde(db.termine, 't2')) });
@@ -69,11 +64,12 @@ var DEMO = (function () {
     ];
     function datei(n, nr, tage, wer, notiz) { var v = []; for (var k = 1; k <= nr; k++) v.push({ nr: k, zeit: jetzt - (tage + (nr - k) * 30) * D, wer: wer, dateiId: '', dateiPfad: '', inhalt: null, groesse: 1200000 + k * 90000, typ: 'application/pdf', notiz: k === nr ? notiz : '' }); return { id: 'd' + n.length + nr + tage, name: n, link: '', versionen: v }; }
     db.material = [
-      { id: 'm1', name: 'KI-Workshop', kategorie: 'Präsentationen', beschreibung: 'Folien und Übungen für 3 Stunden', workshopIds: ['w1'],
-        dateien: [datei('KI-Workshop_Folien.pdf', 2, 6, 'Elena Kazarov', 'Neue Übung zu Bildgeneratoren'), datei('Ideensteckbrief.pdf', 1, 40, 'Florian Leitner', '')] },
-      { id: 'm2', name: 'Robotik – Arbeitsblätter', kategorie: 'Arbeitsblätter', beschreibung: '', workshopIds: ['w2'], dateien: [datei('Spike_Arbeitsblaetter.pdf', 1, 40, 'Florian Leitner', '')] },
+      { id: 'm1', name: 'Junior Company Ideation – Folien', kategorie: 'Präsentationen', beschreibung: 'Deutsch und Englisch', workshopIds: ['w001'],
+        dateien: [datei('001 _Junior Company-Ideation_2026.pptx', 2, 6, 'Elena Kazarov', 'Methode à la Karten neu'), datei('001_Junior_Company-Ideation_2026_EN.pptx', 1, 60, 'Florian Leitner', '')] },
+      { id: 'm2', name: 'Junior Company Weiterentwicklung – Folien', kategorie: 'Präsentationen', beschreibung: 'Ausgeblendete Folien nur, wenn die Klasse Teil 1 nicht hatte', workshopIds: ['w002'], dateien: [datei('002 Junior Company - Weiterentwicklung_Neu.pptx', 1, 60, 'Florian Leitner', '')] },
+      { id: 'm5', name: 'Diplomarbeit – Folien Teil 1 und 2', kategorie: 'Präsentationen', beschreibung: '', workshopIds: ['w006', 'w007'], dateien: [datei('006 Diplomarbeitsworkshop-Teil 1.pptx', 1, 60, 'Elena Kazarov', ''), datei('007 Diplomarbeitsweiterentwicklungsworkshop.pptx', 1, 60, 'Elena Kazarov', '')] },
       { id: 'm3', name: 'Checkliste FH-Auto', kategorie: 'Organisation', beschreibung: 'Schlüssel, Fahrtenbuch, Tankkarte', workshopIds: [], dateien: [datei('Checkliste_FH-Auto.pdf', 1, 90, 'Elena Kazarov', '')] },
-      { id: 'm4', name: '6-3-5-Methode', kategorie: 'Methoden', beschreibung: 'Vorlage und Ablauf', workshopIds: ['w1', 'w4'], dateien: [datei('635_Vorlage.pdf', 3, 12, 'Florian Leitner', 'Größere Felder')] }
+      { id: 'm4', name: '6-3-5-Methode', kategorie: 'Methoden', beschreibung: 'Vorlage zum Ausdrucken', workshopIds: ['w000', 'w006'], dateien: [datei('635_Vorlage.pdf', 3, 12, 'Florian Leitner', 'Größere Felder')] }
     ];
     db.ideen = [
       { id: 'i1', titel: 'Pitch-Training Innovation@School', ort: 'Kärnten', auto: 'JA', zusatz: 'Ende April kontaktieren', status: 'offen', erstellt: jetzt - 20 * D },

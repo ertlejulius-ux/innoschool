@@ -491,3 +491,4 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .zeitplan li.pause span:nth-child(2) { color: var(--text-2); font-style: italic; }
 .zeitplan li.rand { color: var(--text-3); }
 .zeitplan li.rand span { color: var(--text-3); }
+.ws-hinweis { margin: 10px 0 0; }

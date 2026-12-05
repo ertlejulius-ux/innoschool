@@ -219,3 +219,41 @@ test('Ablaufplan: Vorlage wird an die Dauer angepasst, feste Phasen bleiben, Sum
   assert.ok(db.termine[0].ablauf[1].pause);
   assert.deepStrictEqual(IS.ablaufZeiten(db.termine[0]).map((z) => z.von + '-' + z.bis), ['09:00-10:00', '10:00-10:10']);
 });
+
+test('Workshop-Vorlagen aus den Folien: Summen stimmen, Schwerpunkte, Übernehmen nur fehlender', () => {
+  for (const v of IS.WORKSHOP_VORLAGEN) {
+    const w = IS.vorlageAlsWorkshop(v);
+    for (const a of [w.ablauf].concat(w.varianten.map((x) => x.ablauf))) assert.strictEqual(a.reduce((s, x) => s + x.dauer, 0), v.dauer, v.name);
+    for (const sp of IS.schwerpunkte(w).concat([{ name: '' }])) {
+      const l = IS.ablaufVorschlag(w, '08:00', '11:30', sp.name);
+      assert.strictEqual(l.reduce((s, x) => s + x.dauer, 0), 210, v.name + ' ' + sp.name);
+    }
+  }
+  const jc = IS.vorlageAlsWorkshop(IS.WORKSHOP_VORLAGEN.find((v) => v.key === 'is-002'));
+  assert.deepStrictEqual(IS.schwerpunkte(jc).map((x) => x.name), ['Produkt weiterentwickeln', 'Vision, Mission, Strategie', 'Logo & Marketing']);
+  assert.ok(IS.ablaufVorschlag(jc, '08:00', '11:00', 'Logo & Marketing').some((x) => /Morphologische/.test(x.titel)));
+  assert.ok(IS.ablaufVorschlag(jc, '08:00', '11:00', 'gibt es nicht').some((x) => /SCAMPER/.test(x.titel)));
+  // Text mit Abschnitten hin und zurück
+  const t = IS.workshopAblaufAlsText(jc), zurueck = IS.workshopAblaufAusText(t);
+  assert.strictEqual(zurueck.varianten.length, 3); assert.strictEqual(IS.workshopAblaufAlsText(Object.assign({}, jc, zurueck)), t);
+  // Übernehmen: vorhandener Name wird nicht doppelt angelegt, zweites Mal passiert nichts
+  let db = basis();
+  db = run(db, 'flo', 'workshop.speichern', { name: 'Pitch Training', dauer: 90, bedarf: 2 }).db;
+  assert.throws(() => run(db, 'lis', 'workshop.vorlagen', {}), /Koordination/);
+  let r = run(db, 'flo', 'workshop.vorlagen', {}); db = r.db;
+  assert.strictEqual(r.ergebnis.neu, IS.WORKSHOP_VORLAGEN.length - 1);
+  assert.strictEqual(db.workshops.filter((w) => /pitch/i.test(w.name)).length, 1);
+  assert.strictEqual(run(db, 'flo', 'workshop.vorlagen', {}).ergebnis.neu, 0);
+  // Termin mit Schwerpunkt
+  const w2 = db.workshops.find((w) => w.vorlage === 'is-002');
+  db = run(db, 'flo', 'termin.speichern', { datum: '2027-01-20', beginn: '09:00', ende: '12:00', bedarf: 2, workshopId: w2.id, variante: 'Vision, Mission, Strategie', schuleText: 'Y', auto: 'kein' }).db;
+  assert.strictEqual(db.termine[0].variante, 'Vision, Mission, Strategie');
+  // Workshop mit eigenem Standard und Schwerpunkten speichern
+  db = run(db, 'flo', 'workshop.speichern', { id: w2.id, name: w2.name, dauer: 180, bedarf: 2, ablaufText: '10 Start\n160 Arbeit\n10 Ende\n\n# Kurz\n5 Start\n50 Arbeit\n5 Ende' }).db;
+  const w3 = db.workshops.find((w) => w.id === w2.id);
+  assert.deepStrictEqual(IS.schwerpunkte(w3).map((x) => x.name), ['', 'Kurz']);
+  // Neue Installation startet mit den Vorlagen
+  const neu = IS.adminAnlegen(IS.neueDb(), 'Julius', 'j@x.at', jetzt0).db;
+  assert.strictEqual(neu.workshops.length, IS.WORKSHOP_VORLAGEN.length);
+  assert.strictEqual(IS.adminAnlegen(neu, 'Julius', 'j@x.at', jetzt0).db.workshops.length, IS.WORKSHOP_VORLAGEN.length);
+});

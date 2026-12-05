@@ -12,6 +12,7 @@ Workshop-Termine planen und besetzen – fürs Handy gemacht.
 - **Abwesenheiten**, **Ideen-Liste** (Anfragen ohne Datum, auch im Excel-Export), **Statistik** (Einsätze, Lead, Fahrten pro Person).
 - **Personen löschen** (kommende Einsätze werden vorher angezeigt und ausgetragen; Name bleibt in vergangenen Terminen).
 - **Ablaufplan**: beim Anlegen ein Zeitplan-Vorschlag passend zu Workshop und Dauer (Standard-Ablauf je Workshop hinterlegbar), im Termin als Zeitplan sichtbar.
+- **Eure Workshops aus den Folien 2026**: Ideenfindung (Muster), Junior Company Ideation, Junior Company Weiterentwicklung (Schwerpunkte Produkt · Vision/Mission/Strategie · Logo & Marketing), Pitch-Training, Volksschule „NEU kann man lernen“, Diplomarbeit Teil 1 und Teil 2, KI-Workshop – jeweils mit Ablauf, Packliste und Hinweisen. Neue Installationen haben sie sofort; bei einer bestehenden Installation unter *Schulen & Workshops → Workshops → Übernehmen* (vorhandene Workshops bleiben unverändert). Mehrere Schwerpunkte im Ablauf mit Zeilen `# Name` anlegen.
 - **Kalender fürs Team**: eigene Einsätze hervorgehoben, andere Termine ausgegraut.
 - **Hell/Dunkel**: folgt dem Gerät oder fest einstellbar.
 

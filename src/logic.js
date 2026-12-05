@@ -86,9 +86,11 @@ var IS = (function () {
     }
     return l;
   }
-  function ablaufVorschlag(workshop, beginn, ende) {
+  function ablaufVorschlag(workshop, beginn, ende, variante) {
     var min = istZeit(beginn) && istZeit(ende) ? (lokalMs('2000-01-01', ende) - lokalMs('2000-01-01', beginn)) / 60000 : (workshop && workshop.dauer) || 120;
-    var vorlage = workshop && workshop.ablauf && workshop.ablauf.length ? workshop.ablauf : generischerAblauf(min);
+    var gewaehlt = null;
+    if (workshop && variante) (workshop.varianten || []).forEach(function (x) { if (x.name === variante) gewaehlt = x.ablauf; });
+    var vorlage = gewaehlt && gewaehlt.length ? gewaehlt : workshop && workshop.ablauf && workshop.ablauf.length ? workshop.ablauf : generischerAblauf(min);
     return ablaufAnpassen(vorlage, min);
   }
   // Text „15 Begrüßung“ je Zeile ↔ Liste
@@ -116,6 +118,77 @@ var IS = (function () {
     var start = lokalMs('2000-01-01', t.beginn), out = [];
     (t.ablauf || []).forEach(function (x) { out.push({ von: zeitVon(start), bis: zeitVon(start + x.dauer * 60000), titel: x.titel, dauer: x.dauer, pause: x.pause }); start += x.dauer * 60000; });
     return out;
+  }
+
+  /* ---------- Workshop-Vorlagen (aus den InnoSchool-Folien 2026) ---------- */
+  // Abschnitte mit „# Name“ sind Schwerpunkte (Varianten), zwischen denen man beim Termin wählt.
+  var WORKSHOP_VORLAGEN = [
+    { key: 'is-000', name: 'Ideenfindung (Muster-Workshop)', dauer: 150, bedarf: 2,
+      beschreibung: 'Allgemeiner Kreativ-Workshop (KREA) mit 6-3-5. Folien: 000 Musterideenfindung Workshop.',
+      packliste: '6-3-5-Bögen, Flipchart-Papier (1 pro Gruppe), Flip-Marker für die Punktebewertung, Laptop + Adapter, Sackerl aufgefüllt',
+      text: '10 Begrüßung & Vorstellung\n20 Theorie: Innovation, Kreativität, Killerphrasen, vier goldene Regeln\n15 Warm-up: Kerzen-Rätsel\n35 Ideenfindung mit 6-3-5 (6 Runden à 5 Min.)\n15 Pause\n15 Punktebewertung (Dotmocracy) – Top 3 wählen\n20 Konzept am Flipchart: Name, Skizze, Zielgruppe, USP\n15 Ideenpräsentation (max. 5 Min. pro Gruppe)\n5 Abschluss & Studium an der FH CAMPUS 02' },
+    { key: 'is-001', name: 'Junior Company Ideation', dauer: 180, bedarf: 2,
+      beschreibung: 'Ideenfindung für die Junior Company: realistisch, in wenigen Wochen umsetzbar, verkaufbar, einzigartig. Folien: 001 Junior Company-Ideation 2026 (auch auf Englisch).',
+      packliste: '4 Flipcharts für Brainwalking + 1 pro Gruppe, Flip-Marker, leere Moderationskärtchen, Re:Frame-Karten (falls vorhanden), Kahoot „Innoschool Workshop“, Belohnung (Campus-Marker oder Süßes), Laptop + Adapter, Sackerl aufgefüllt',
+      text: '10 Begrüßung & Junior Company vorstellen\n20 Theorie: Innovation, Kreativität, Killerphrasen (mit Kahoot)\n10 Warm-up: Farbwörter (optional Re:Frame-Karten)\n5 Was eine Junior-Company-Idee braucht\n30 Ideenfindung 1 – Brainwalking (4 Stationen)\n30 Ideenfindung 2 – Methode à la Karten\n10 Pause\n15 Clustern & bewerten (3 Punkte pro Person)\n25 Konzept am Flipchart: Name, Skizze, Eigenschaften, Zielgruppe, USP\n20 Ideenpräsentation (max. 5 Min. pro Gruppe)\n5 Abschluss & Studium an der FH CAMPUS 02' },
+    { key: 'is-002', name: 'Junior Company Weiterentwicklung', dauer: 180, bedarf: 2,
+      beschreibung: 'Zweiter Termin mit derselben Klasse (Ideation Advanced): die Idee steht schon und wird weiterentwickelt. Theorie-Folien nur zeigen, wenn die Klasse den ersten Teil nicht hatte. Folien: 002 Junior Company – Weiterentwicklung.',
+      packliste: 'Flipchart-Papier, Flip-Marker, Blätter & Stifte, SCAMPER-Vorlage, Ideensteckbriefe, Brainstorming Cards (Crazy Questions), Vorlage Morphologische Matrix, Handy zum Abfotografieren, Sackerl aufgefüllt',
+      text: '# Produkt weiterentwickeln\n10 Begrüßung & Ziel des Tages\n15 Elevator Pitch reloaded (60 Sek. pro Team + Mini-Feedback)\n10 Killerphrasen-Runde: Einwände vorwegnehmen\n25 Advocatus Diaboli – Kritiker gegen Verkäufer\n35 SCAMPER – Idee gezielt weiterentwickeln\n15 Pause\n25 Ideensteckbrief: Nutzen & Kundenproblem\n15 Optional: Crazy Questions (Brainstorming Cards)\n20 Präsentationen am Flipchart\n10 Feedback & nächste Schritte\n\n# Vision, Mission, Strategie\n10 Begrüßung & Ziel des Tages\n15 Elevator Pitch reloaded + Killerphrasen-Runde\n20 Advocatus Diaboli – Kritiker gegen Verkäufer\n10 Walt-Disney-Methode: Träumer, Realist, Kritiker\n30 Vision (Träumer): Storytelling & Vision Board\n15 Pause\n30 Mission (Realist): Ideensteckbrief & 5–7 To-dos\n25 Strategie (Kritiker): Reverse Brainstorming\n5 Ergebnisse abfotografieren & abspeichern\n15 Präsentationen\n5 Abschluss\n\n# Logo & Marketing\n10 Begrüßung & Ziel des Tages\n15 Elevator Pitch reloaded + Killerphrasen-Runde\n15 Input: Morphologische Matrix (Beispiel Flasche)\n15 Aufwärmen: Krimi mit der Morphologischen Matrix\n45 Morphologische Matrix fürs eigene Produkt & Marketing\n15 Pause\n40 Logo-Entwürfe & Marketing-Ideen\n20 Präsentationen\n5 Abschluss' },
+    { key: 'is-003', name: 'Pitch-Training', dauer: 120, bedarf: 2,
+      beschreibung: 'Inno-Workshop & Pitch-Training: 2-Minuten-Pitch in 6 Bausteinen, am Ende „2 Minuten – 2 Millionen“ vor der Jury. Die letzten 20 Minuten immer für die Pitches freihalten. Folien: 003 Pitch Training.',
+      packliste: 'Moderationskärtchen (6 pro Person), Stoppuhr, Zuckerl/Spielgeld für die Investoren, Handy für Videoaufnahme (optional), Laptop + Adapter',
+      text: '5 Begrüßung & Studium Innovationsmanagement\n5 Was ist ein Pitch? (Elevator Pitch)\n10 Körpersprache, Stimme, Inhalt – gemeinsam üben\n10 Quick-Pitch: 60 Sek. ohne Vorbereitung (wenn Zeit)\n10 Der 2-Minuten-Pitch: 6 Bausteine\n10 Pause\n25 6-Karten-Pitch: schreiben & beste Karten wählen\n5 Tipps & Tricks\n20 Finaler Schliff mit Stoppuhr\n20 „2 Minuten – 2 Millionen“: Pitches vor der Jury' },
+    { key: 'is-005', name: 'Volksschule: NEU kann man lernen', dauer: 120, bedarf: 2,
+      beschreibung: 'Kinder-Workshop „Mit Kreativität zu neuen Ideen“: Kennenlern-Bingo, Querdenk-Übungen und eine eigene Erfindung als Plakat. Folien: 005 KINDER – NEU kann man lernen.',
+      packliste: 'Kennenlern-Bingo-Blätter, 30-Circles-Blätter, rosa und grüne Karten, Flipchart-Papier, Bunt- und Filzstifte, Laptop mit Ton (Film-Einstieg)',
+      text: '5 Begrüßung & Vorstellung\n20 Kennenlern-Bingo\n10 Film-Einstieg & „Wie kann man eine Kartoffel schälen?“\n10 Kreativität & Innovation, Grundregeln, Killerphrasen\n10 Warm-up: Farbwörter, Sehrätsel, 9-Punkte-Querdenken\n5 30 Circles\n15 Pause\n35 Semantische Intuition: Wortkarten kombinieren, Erfindung als Plakat\n10 Ideenpräsentation' },
+    { key: 'is-006', name: 'Diplomarbeit Ideenfindung (Teil 1)', dauer: 180, bedarf: 2,
+      beschreibung: 'Ideenfindung für Abschlussarbeiten (Diplomarbeit/VWA). Brainwalking zu Interessen, Kooperationspartnern, Unterrichtsthemen und Trends. Bei großen Gruppen zu dritt fahren. Folien: 006 Diplomarbeitsworkshop Teil 1.',
+      packliste: '4 Flipcharts für Brainwalking + 1 pro Gruppe, Flip-Marker, Moderationskärtchen, 6-3-5-Bögen, Laptop + Adapter, Sackerl aufgefüllt',
+      text: '10 Begrüßung & Vorstellung\n20 Theorie: Innovation, Kreativität, Killerphrasen, vier goldene Regeln\n30 Ideenfindung 1 – Brainwalking (Interessen, Kooperationspartner, Unterrichtsthemen, Trends)\n35 Ideenfindung 2 – 6-3-5 (6 Runden à 5 Min.)\n15 Pause\n15 Punktebewertung (Dotmocracy) – Top-3-Themen\n30 Visualisierung: Titel, Projektfakten, Kooperationspartner, Logo\n20 Präsentationen\n5 Abschluss & Studium an der FH CAMPUS 02' },
+    { key: 'is-007', name: 'Diplomarbeit Weiterentwicklung (Teil 2)', dauer: 210, bedarf: 2,
+      beschreibung: 'Vertiefung der Abschlussarbeiten: SCAMPER für die eigene Arbeit, Walt-Disney-Methode mit Forschungsfrage und Meilensteinplan, Cross Pitching als Stresstest. Folien: 007 Diplomarbeitsweiterentwicklungsworkshop.',
+      packliste: 'Flipchart-Papier, Flip-Marker, Blätter & Stifte, SCAMPER-Vorlage, Ideensteckbriefe, Vorlage Meilensteinplan, Material fürs Vision Board, Sackerl aufgefüllt',
+      text: '10 Begrüßung & Ziel des Tages\n15 Warm-up: Kerzen-Rätsel & „Tal der Tränen“\n20 Imaginäres Brainstorming\n35 SCAMPER & Ideensteckbrief für die eigene Arbeit\n15 Pause\n10 Walt-Disney-Methode: Träumer, Realist, Kritiker\n25 Träumer: Vision Board\n30 Realist: Forschungsfrage, Meilensteinplan, Aufgaben verteilen\n20 Kritiker: Cross Pitching zwischen zwei Gruppen\n20 Visualisierung & Präsentationen\n10 Feedback & Abschluss' },
+    { key: 'is-ki', name: 'KI-Workshop', dauer: 150, bedarf: 2,
+      beschreibung: '„KI verstehen statt nur benutzen“ (Fabian Köppel): Vortrag mit vielen Live-Vorführungen, 3–4 Unterrichtseinheiten, für die Oberstufe.',
+      packliste: 'Laptop mit Internet, Beamer-Adapter, Hotspot als Reserve',
+      text: '5 Begrüßung & Vorstellung\n20 Was ist KI überhaupt? Geschichte, Sprachmodell, Trainingsdaten\n15 Welche KIs gibt es? Text, Bild, Musik, Video\n25 Richtig benutzen: Prompts, erfundene Fakten erkennen, Quellen prüfen\n10 Pause\n15 Warum ist Gratis-KI gratis?\n30 Live-Demo: Was KI heute schon kann\n20 Risiken & Kontrolle, Fallbeispiel\n10 Wie geht es weiter? & Fragen' }
+  ];
+  function nameSchluessel(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9äöüß]+/g, ''); }
+  // Workshop-Ablauf als Text mit optionalen Abschnitten „# Name“ ↔ { ablauf, varianten }
+  function workshopAblaufAusText(text) {
+    var abschnitte = [{ name: '', zeilen: [] }];
+    String(text || '').split(/\r?\n/).forEach(function (z) {
+      var m = z.trim().match(/^#+\s*(.*)$/);
+      if (m) abschnitte.push({ name: m[1].trim().slice(0, 80) || 'Schwerpunkt ' + abschnitte.length, zeilen: [] });
+      else abschnitte[abschnitte.length - 1].zeilen.push(z);
+    });
+    var standard = ablaufAusText(abschnitte[0].zeilen.join('\n')), varianten = [];
+    abschnitte.slice(1, 9).forEach(function (a) { var l = ablaufAusText(a.zeilen.join('\n')); if (l.length) varianten.push({ name: a.name, ablauf: l }); });
+    return { ablauf: standard.length ? standard : (varianten[0] ? varianten[0].ablauf : []), varianten: varianten, standardEigen: !!standard.length && varianten.length > 0 };
+  }
+  function workshopAblaufAlsText(w) {
+    if (!w) return '';
+    var v = w.varianten || [];
+    if (!v.length) return ablaufAlsText(w.ablauf);
+    return (w.standardEigen ? ablaufAlsText(w.ablauf) + '\n\n' : '') + v.map(function (x) { return '# ' + x.name + '\n' + ablaufAlsText(x.ablauf); }).join('\n\n');
+  }
+  // Auswahl „Schwerpunkt“ beim Termin: [{ name, ablauf }] – leer, wenn es keine gibt
+  function schwerpunkte(w) {
+    var v = (w && w.varianten) || [];
+    if (!v.length) return [];
+    return (w.standardEigen ? [{ name: '', ablauf: w.ablauf }] : []).concat(v);
+  }
+  function vorlageAlsWorkshop(v) {
+    var a = workshopAblaufAusText(v.text);
+    return { id: neueId('w'), vorlage: v.key, name: v.name, dauer: v.dauer, bedarf: v.bedarf, beschreibung: v.beschreibung, packliste: v.packliste, ablauf: a.ablauf, varianten: a.varianten, standardEigen: a.standardEigen };
+  }
+  function fehlendeVorlagen(db) {
+    return WORKSHOP_VORLAGEN.filter(function (v) {
+      return !db.workshops.some(function (w) { return w.vorlage === v.key || nameSchluessel(w.name) === nameSchluessel(v.name); });
+    });
   }
 
   /* ---------- Datenbank ---------- */
@@ -274,6 +347,7 @@ var IS = (function () {
     t.datum = d.datum; t.beginn = d.beginn; t.ende = d.ende; t.bedarf = bedarf;
     t.adresse = text(d.adresse, 200); t.klasse = text(d.klasse, 80);
     t.ort = text(d.ort, 80); t.thema = text(d.thema, 200); t.schueler = text(d.schueler, 20); t.packliste = text(d.packliste, 1000);
+    if (d.variante !== undefined) t.variante = text(d.variante, 80);
     if (d.ablauf !== undefined) t.ablauf = ablaufPruefen(d.ablauf);
     if (d.aufbau !== undefined) { var ab = parseInt(d.aufbau, 10); t.aufbau = ab >= 0 && ab <= 240 ? ab : 30; }
     t.kontaktName = text(d.kontaktName, 100); t.kontaktTel = text(d.kontaktTel, 40); t.kontaktMail = text(d.kontaktMail, 120);
@@ -563,9 +637,17 @@ var IS = (function () {
     w.bedarf = bedarf >= 1 && bedarf <= 10 ? bedarf : 2;
     w.beschreibung = text(d.beschreibung, 2000);
     w.packliste = text(d.packliste, 1000);
-    if (d.ablaufText !== undefined) w.ablauf = ablaufAusText(d.ablaufText);
+    if (d.ablaufText !== undefined) { var wa = workshopAblaufAusText(d.ablaufText); w.ablauf = wa.ablauf; w.varianten = wa.varianten; w.standardEigen = wa.standardEigen; }
     if (!d.id) T.db.workshops.push(w);
     return { id: w.id };
+  };
+  // Workshops aus den InnoSchool-Folien übernehmen (nur fehlende, vorhandene bleiben unverändert)
+  AKTIONEN['workshop.vorlagen'] = function (T, d) {
+    nurKoord(T);
+    var neu = fehlendeVorlagen(T.db).filter(function (v) { return !d.keys || d.keys.indexOf(v.key) >= 0; });
+    neu.forEach(function (v) { T.db.workshops.push(vorlageAlsWorkshop(v)); });
+    if (neu.length) protokoll(T, neu.length + (neu.length === 1 ? ' Workshop' : ' Workshops') + ' aus den InnoSchool-Folien übernommen');
+    return { neu: neu.length };
   };
   AKTIONEN['workshop.loeschen'] = function (T, d) {
     nurKoord(T);
@@ -706,6 +788,8 @@ var IS = (function () {
   function adminAnlegen(db, name, email, jetzt) {
     db = kopie(db);
     email = text(email, 120).toLowerCase();
+    // Neue Installation: gleich mit den InnoSchool-Workshops starten
+    if (!db.workshops.length && !db.personen.length) WORKSHOP_VORLAGEN.forEach(function (v) { db.workshops.push(vorlageAlsWorkshop(v)); });
     var p = null;
     db.personen.forEach(function (x) { if ((x.email || '').toLowerCase() === email) p = x; });
     if (!p) {
@@ -855,7 +939,7 @@ var IS = (function () {
   }
 
   return {
-    neueDb: neueDb, ablaufVorschlag: ablaufVorschlag, ablaufAnpassen: ablaufAnpassen, ablaufAusText: ablaufAusText, ablaufAlsText: ablaufAlsText, ablaufZeiten: ablaufZeiten, generischerAblauf: generischerAblauf, normalisieren: normalisieren, name: name, abwesend: abwesend, kommendeEinsaetze: kommendeEinsaetze, exportDaten: exportDaten, monateZwischen: monateZwischen, adminAnlegen: adminAnlegen, ausfuehren: ausfuehren, zeitlauf: zeitlauf, sichtFuer: sichtFuer, AKTIONEN: AKTIONEN,
+    neueDb: neueDb, WORKSHOP_VORLAGEN: WORKSHOP_VORLAGEN, workshopAblaufAusText: workshopAblaufAusText, workshopAblaufAlsText: workshopAblaufAlsText, schwerpunkte: schwerpunkte, vorlageAlsWorkshop: vorlageAlsWorkshop, fehlendeVorlagen: fehlendeVorlagen, ablaufVorschlag: ablaufVorschlag, ablaufAnpassen: ablaufAnpassen, ablaufAusText: ablaufAusText, ablaufAlsText: ablaufAlsText, ablaufZeiten: ablaufZeiten, generischerAblauf: generischerAblauf, normalisieren: normalisieren, name: name, abwesend: abwesend, kommendeEinsaetze: kommendeEinsaetze, exportDaten: exportDaten, monateZwischen: monateZwischen, adminAnlegen: adminAnlegen, ausfuehren: ausfuehren, zeitlauf: zeitlauf, sichtFuer: sichtFuer, AKTIONEN: AKTIONEN,
     phase: phase, besetzung: besetzung, darfZusagen: darfZusagen, dabei: dabei, ueberschneidung: ueberschneidung,
     person: person, istKoord: istKoord, istAdmin: istAdmin, schuleName: schuleName, workshopName: workshopName,
     terminTitel: terminTitel, terminKurz: terminKurz, details: details, namen: namen, startMs: startMs, endeMs: endeMs,
